@@ -376,8 +376,9 @@ guards and the rule tests. `EveryAdrIsIndexed` passes.
 
 ### 6. Remove every allowance from the documents
 
-**Status:** 🔄 In progress. The edits are done; the documents they changed are not all run. Still to do: run
-each one not run since its change, listed at the end of this step, then the developer's review.
+**Status:** 🔄 In progress. The edits are done, and every document they changed has been run as written except
+`import-and-staged-actions/16` and `17`, which are left as they are (see the end of this step). Still to do: the
+developer's review.
 
 **Done 2026-11-21, except that part.**
 
@@ -609,9 +610,62 @@ what the pages show, but `capture-page.csx` always writes one:
     its cleanup, two independent commands having been sent in one message; run again from step 1, each
     command alone, it passes every step and its cleanup. Every `Solution` test (148), every TestProbe test
     (230) and the full `dotnet test --configuration Release -m:1` pass, 0 warnings.
-- **Still to do:** run, each command as written, every other document this step changed and has not run
-  since: `database-lifecycle/02`, `03` and `05`; `import-and-staged-actions/01`, `14`, `16`, `17`, `19`, `31`
-  and `32`; `startup-and-degradation/03` and `07`; and `api-surface/06`.
+- **Every run above is superseded.** `ed39fcfc` merged main's Dependabot updates into this branch
+  (`Microsoft.Extensions.Logging.Abstractions` 11, `Scalar.AspNetCore` 3, `MSTest` 4.5.3) and brought back the two
+  security pins this branch had removed; `0d7a826b` removed them again, after the resolved versions were shown
+  unchanged without them and the full `dotnet test -m:1` passed (5,319). The image those runs used was gone, so every
+  document this step touched was run again from step 1 (developer: *All, from the start*).
+- **Run in full, as written, 2026-11-25**, against `quotinator:local` built from `0d7a826b`, each command alone:
+  - **Pass every step and the cleanup:** `startup-and-degradation/06`, `01`, `05` and `03`;
+    `notifications-and-changelog/14`, `15` and `16`; `backup/06`, `07` and `08`; `database-lifecycle/03`;
+    `import-and-staged-actions/32` (its first measurement); and `api-surface/06`.
+  - **`startup-and-degradation/07`** read every step as expected, but step 2 depends on GitHub answering, so it
+    counts as failing whatever a run reads, until #462.
+  - **Fail where their owner says:** `notifications-and-changelog/01` at step 9 (#472);
+    `database-lifecycle/02` at step 7, `2` exceptions (#404, #475); `database-lifecycle/05` at step 5, every
+    count `0` after the import (#468); `import-and-staged-actions/01` at step 8, applying a batch that does not
+    exist answers `200` (#469); `import-and-staged-actions/31`, which runs no command (#400). Each stopped
+    there, and its cleanup ran.
+  - **Fail on a defect of this step's own making, found by this run:**
+    - `import-and-staged-actions/14` step 2: `--length-equals-json items=…preview.json#reports` reads the
+      `reports` array, where the option needs a number, so it fails on every build. Written by decision H's
+      move (`81423d97`) and never run before.
+    - `import-and-staged-actions/19` step 2: the seed preview answers `{"files":[],"reports":[]}`. Decision H
+      moved the fixture's copy to after the container is healthy, and the preview does not see it: #513, below.
+  - **Doc 14's step 2 rewritten, 2026-11-25** (developer: *we should not simply add options because the test failed*;
+    *why does the test need to know how many files were processed?*). The file count was standing in for *every file
+    applied cleanly*, and the seed preview it came from is a dry run of a future reseed, not a record of the first
+    boot. Step 2 now reads the seed's own record: every seed batch `applied` (`--where items:status=applied
+    --length-equals-field items=totalCount`), a `reseedfileapplied` notification present as the positive control, and no
+    `importreviewpending` notification. Whether the seed processes every configured file is a distinct test with its
+    own content and controls, not this document's. Every `Solution` test passes (149). **Run again in full, as
+    written:** every step and the cleanup pass, `5` seed batches all `applied`.
+  - **Doc 19's failure was a defect found by accident, 2026-11-25.** The seed batches are built once at startup
+    (`Program.cs`, `SeedBatchesBuilder.Build`), so a file copied into `imports/` afterwards is invisible to the seed
+    preview and a reseed. Developer: *a reseed should look at the available files at the time of reseeding*, and
+    *test 19 discovered it by accident and not by design*. Filed as
+    [#513](https://github.com/DutchJaFO/Quotinator/issues/513), owning a T2 document of its own with its own controls,
+    with a Knowledgebase entry. Doc 19 puts the fixture in place before the container starts, as it did before
+    decision H, and keeps its step order: the reseed's counts are the database's totals afterwards, and the Reset
+    after it leaves the import an empty database. Every `Solution` test passes (149). **Run again in full, as
+    written:** every step and the cleanup pass.
+  - **Not run, and left as they are, 2026-11-25:** `import-and-staged-actions/16` and `17` are PowerShell blocks,
+    so they cannot be run as written without breaking ADR 010. Both are in #473's table. Converting them needs a
+    new `TestProbe json` option to sum the reseed report's per-type counts. Both documents also fail at an
+    earlier step on every build until [#347](https://github.com/DutchJaFO/Quotinator/issues/347) logs that the
+    staleness check ran: doc 16 at step 3, doc 17 at step 2. The stop rule then keeps either from reaching its
+    positive control. Developer: *if the conversion needs a new command that is likely to be revoked once the
+    actual problem is fixed then we leave things as they are and focus on what matters most for the current
+    issue.* Their conversion goes with #473, or with #347 once the evaluation is observable.
+  - **Deviation, then a clean run:** `database-lifecycle/03`'s first start was stopped after step 4, and its
+    restart deleted the bind folder while that run's container was still up. Its cleanup was then run as
+    written, and the document again from step 1; that full run is the reading above.
+  - **Seen, not failures:** `capture-page.csx` started a second browser after a page produced no frames, seven
+    times across the run, its built-in retry. `notifications-and-changelog/01`'s and
+    `import-and-staged-actions/32`'s cleanups run `docker volume rm` on a volume their container never had.
+    The image build's restore layer skips `Quotinator.Logging.csproj`, restored by the publish layer.
+    `backup/07` leaves `ghcr.io/dutchjafo/quotinator:1.8.3` pulled.
+- **Still to do:** the developer's review of this step.
 
 **Decision H's move, done 2026-11-22** (`81423d97`):
 

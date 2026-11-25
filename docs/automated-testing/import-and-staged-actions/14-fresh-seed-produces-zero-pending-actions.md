@@ -28,8 +28,10 @@ step 5 adds one setting of its own in a second container.
 
 - **This is the zero-failures assertion for the bundled dataset.** Nothing staged awaiting review is
   the fact; the number of quotes seeded is not asserted, only that content exists.
-- **Step 2 counts files, never rows**: it holds the seed's notifications to the number of files the seed preview lists,
-  read in the same run, so a source added or removed moves both sides together, and a source's size never enters it.
+- **Step 2 asserts a property of every file, never how many files there are.** Every seed batch ended `applied`, and no
+  file left anything for review; how many files the configuration names is a figure the bundled content decides, so it is
+  not asserted. Whether the seed processes every configured file at all, rather than silently skipping one, is a distinct
+  question for a test of its own, with its own content and controls.
 - **Sources are read through the REST server**, so nothing stops the container or copies its database. Titles compare
   ignoring case, so a case-only difference counts as a duplicate: that is the point, since the alias mechanism exists to
   prevent exactly that.
@@ -56,19 +58,29 @@ never became healthy.
 ### 2. Read what the first boot reported seeding
 
 ```
-dotnet script scripts/testing/http.csx -- --url http://localhost:18614/api/v1/admin/database/seed/preview --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-14-out\preview.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18614/api/v1/import/batches?type=seed&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-14-out\batches.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-14-out\batches.json --greater-than totalCount=0 --where items:status=applied --length-equals-field items=totalCount
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18614/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-14-out\notifications.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-14-out\notifications.json --where items:metadataKind=reseedfileapplied --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-import-14-out\preview.json#reports
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-14-out\notifications.json --where items:metadataKind=reseedfileapplied --present items.0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-14-out\notifications.json --where items:metadataKind=importreviewpending --length-equals items=0
 ```
 
-**Expected:** one `reseedFileApplied` notification for every file the seed preview lists: each bundled file reported
-itself applied with nothing left to review. That is the seed's own report of what it did, written as it ran. A first-boot
-seed runs at startup rather than through an endpoint, so it has no response to read, and this is its primary result
-(#503, decision H). The counts other endpoints report afterwards are a secondary source, read by
-[`database-lifecycle/05`](../database-lifecycle/05-version-counts-follow-the-content.md) in a full run.
+**Expected:** every command exits `0`. The seed left at least one batch, and every seed batch it left reads `applied`.
+At least one file reported itself applied with nothing left to review, and no file reported something awaiting review.
 
-**On failure:** a file with no notification either left something to review, which
-`GET /import/actions?status=pending` names, or was not seeded. Stop: do not run step 3.
+The batches are the seed's own record of what it did, one per file it imported, and the notifications are what it
+reported as it ran. A first-boot seed runs at startup rather than through an endpoint, so it has no response to read,
+and these are its primary result (#503, decision H). The counts other endpoints report afterwards are a secondary
+source, read by [`database-lifecycle/05`](../database-lifecycle/05-version-counts-follow-the-content.md) in a full run.
+
+**The present `reseedfileapplied` row is the positive control for the `0`.** It shows the seed ran and reported, so no
+review notification means nothing was left for review rather than that nothing ran. That the same filter finds an
+`importreviewpending` row when one exists is
+[`notifications-and-changelog/14`](../notifications-and-changelog/14-every-kind-renders-what-its-layout-promises.md)'s
+step 1.
+
+**On failure:** a batch in a state other than `applied`, or a review notification, names the file that did not apply
+cleanly; `GET /import/actions?batchId=<id>` shows what it left. Stop: do not run step 3.
 
 ### 3. Confirm nothing is left staged awaiting review
 
@@ -147,11 +159,13 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`. These figures describe the bundled sources as
-they stood, and only the checks above are asserted.
+**Measured 2026-11-25** against `quotinator:local` built from `0d7a826b`, every command as written. These figures describe
+the bundled sources as they stood, and only the checks above are asserted.
 
 | Reading | Value |
 |---|---|
+| Seed batches | `5`, every one `applied` |
+| `reseedfileapplied` / `importreviewpending` notifications | present / `0` |
 | `status=pending`, and `status=PENDING` | `0` both ways |
 | `seed-sources` | 473 sources, 6 titles carrying more than one row, nothing flagged |
 | `seed-noops` after a reseed | 25 no-ops, 24 `Quote` and 1 `Source`, every one accounted for |

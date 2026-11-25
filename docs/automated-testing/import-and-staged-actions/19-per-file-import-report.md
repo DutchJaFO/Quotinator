@@ -11,14 +11,18 @@ This replaces the old flat `duplicates` count everywhere a seed or import operat
 checks (seed preview, reseed, reset, import and import preview) is reachable on one container. Each step reads the
 response of the endpoint it calls, which is the primary result of that call (#503, decision H).
 
-**Beyond the profile.** The container runs with `Quotinator__IncludeDefaultSources=false` and starts on an empty database
-with nothing in `{dataDir}/imports/`. Once it is healthy, step 1 copies in the
-[fixture](../database-lifecycle/fixtures/reset-content.json) that holds rows in every content category, so every entity type
-has something to report, and the endpoints seed it from there. That is the same file and the same empty database
-[`32`](32-a-first-boot-seed-reports-what-it-loaded.md) starts from, so the first-boot seed and the seed endpoints are proven
-on the same input. Whether the first-boot seed works is `32`'s question, not this document's. Step 5 uploads the same file,
-so a broken import blocks this document; that is the index's second honest resolution for a precondition, named here so a
-blocked run reads as that.
+**Beyond the profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, with the
+[fixture](../database-lifecycle/fixtures/reset-content.json) that holds rows in every content category in
+`{dataDir}/imports/` before it starts, so every entity type has something to report. That is the same file
+[`32`](32-a-first-boot-seed-reports-what-it-loaded.md) seeds, so the first-boot seed and the seed endpoints are proven on
+the same input. The first boot seeds it too, and no step here reads that: whether the first-boot seed works is `32`'s
+question. Step 5 uploads the same file, so a broken import blocks this document; that is the index's second honest
+resolution for a precondition, named here so a blocked run reads as that.
+
+**The file is in place before the container starts, because a seed reads the files found at startup.** A file copied in
+afterwards is not listed by the seed preview or loaded by a reseed until a restart, which is
+[#513](https://github.com/DutchJaFO/Quotinator/issues/513). This document's earlier form copied the fixture in after
+startup and met that defect by accident; it is not this document's subject, and #513 owns a test designed for it.
 
 ## Determinism
 
@@ -37,13 +41,11 @@ blocked run reads as that.
 ### 1. Create this test's own environment
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-19-data --delete C:\repos\Quotinator\.claude\temp\qt-import-19-out
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-19-data --delete C:\repos\Quotinator\.claude\temp\qt-import-19-out --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-content.json C:\repos\Quotinator\.claude\temp\qt-import-19-data\imports\reset-content.json --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-imports-manifest.json C:\repos\Quotinator\.claude\temp\qt-import-19-data\imports\manifest.json
 dotnet script scripts/testing/test-env.csx -- create --name qt-import-19 --port 18619 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-import-19-data --env Quotinator__IncludeDefaultSources=false
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-content.json C:\repos\Quotinator\.claude\temp\qt-import-19-data\imports\reset-content.json --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-imports-manifest.json C:\repos\Quotinator\.claude\temp\qt-import-19-data\imports\manifest.json
 ```
 
-**Expected:** the app reports healthy on an empty database, and the fixture and its manifest are in place for the
-endpoints to seed from.
+**Expected:** the fixture and its manifest are in place, and the app reports healthy.
 
 **On failure:** every step below reads this container. Stop rather than running them against an app that
 never became healthy.
@@ -65,8 +67,8 @@ dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-19-out\reseed.json --equals quotes=4 --equals sources=3 --equals characters=3 --equals people=2 --equals series=2 --equals seasons=2 --equals universes=2 --equals stageDirections=2 --equals soundCues=2 --equals conversations=2 --length-equals reports=1 --equals reports.0.fileName=reset-content.json --present reports.0.entityTypes.Quote
 ```
 
-**Expected:** `200`, with a row count for each category and one entry in the same per-file shape. The database was
-empty, so the counts are the fixture's own.
+**Expected:** `200`, with a row count for each category and one entry in the same per-file shape. The counts are the
+database's totals after the reseed, so they are the fixture's own whether or not the first boot had already loaded it.
 
 ### 4. Repeat against `POST /admin/database/reset`
 
@@ -131,8 +133,8 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, when the container seeded the fixture at first
-boot; the reseed then ran on a seeded database. It is measured again from the empty start when step 7 of #503 runs it.
+**Measured 2026-11-25** against `quotinator:local` built from `0d7a826b`, in this form, every command as written: every
+step passed, with the readings below. **Measured 2026-11-17** against `2fd67742`, with the same readings.
 
 | Surface | Answer | What it reported |
 |---|---|---|
