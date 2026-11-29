@@ -104,6 +104,10 @@ is wrong. An extra button means an action was wired to a notification that has n
 
 ## Observed effect
 
+**Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, with the page scripts at
+`b4f7bb3d`, every command run as written: the same readings as 2026-11-22, at data schema v30 and app
+schema v9, and the row's reading reported `visible: true`.
+
 **Measured 2026-11-22** against `quotinator:local` built from the working tree on `c683381c`, in this form,
 every command run as written.
 
