@@ -22,7 +22,7 @@
     <PackageVersion Include="MSTest" Version="4.5.3" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="Serilog" Version="4.4.0" />
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageVersion Include="Toolbelt.Blazor.I18nText" Version="14.1.1" />
   </ItemGroup>
