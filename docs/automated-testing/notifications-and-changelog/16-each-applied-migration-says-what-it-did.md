@@ -120,6 +120,11 @@ detail table. On the popup, rows of this kind are present, with the same two zer
 with a height, or the reading was taken against a pane with none and says nothing (see the index's *Does
 the browser actually have a viewport?*).
 
+**The two screenshots are the record of this kind's layout, for a person to review.**
+`migrationapplied-page.png` and `migrationapplied-popup.png` show each `migrationapplied` row as #371's
+layout requirement promises it: a title, a body naming what the migration did, and no detail control. The
+`json` commands are what pass or fail this step; the screenshots show what they read.
+
 **On failure:** fewer rows than step 2's sum means the page is not showing every row the API
 returns, which is a paging or rendering defect rather than a producer one. An `opensDetail` above `0`
 contradicts `NotificationTableTests.EveryMetadataKind_WithItsOwnPayload_RendersWhatItDeclares`, and one
