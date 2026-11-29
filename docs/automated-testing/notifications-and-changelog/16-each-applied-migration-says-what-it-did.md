@@ -103,32 +103,47 @@ line's wording changed, and every comparison after it would be against nothing.
 
 ### 3. Confirm the rows render on both surfaces, and carry no detail table
 
-Both surfaces are read by the same committed page script,
+Every row is counted by
 [`notification-rows-by-kind.js`](../../../scripts/testing/page-scripts/notification-rows-by-kind.js), which
-pairs each rendered row with its kind through the API, on the page or in the startup popup.
+pairs each rendered row with its kind through the API, on the page or in the startup popup. Those two reads
+take no screenshot: a list ordered newest first, with other kinds written by the same startup, does not
+put a `migrationapplied` row at any known position.
+
+The layout is captured by
+[`notification-row.js`](../../../scripts/testing/page-scripts/notification-row.js), which finds the first
+row whose title holds `Migration applied`, scrolls it into view, in the window or in the popup's own
+scrolling body, and crops the screenshot to that row. Where the row sits depends on the window size and on
+whatever else this run wrote, so the script also reports `visible`: whether the point at the row's centre
+belongs to the row, which is what makes the crop's aim checkable. One row per surface shows the layout; the
+counts cover the rest.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-page.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/notifications --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json --greater-than innerHeight=0 --equals-json byKind.migrationapplied.rows=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum --equals byKind.migrationapplied.emptyTitle=0 --equals byKind.migrationapplied.opensDetail=0 --equals byKind.migrationapplied.expandsInPlace=0
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/ --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-popup.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18516/notifications#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-page-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-row.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\page-row.json --contains "title=Migration applied" --equals visible=true --equals opensDetail=false --equals expandsInPlace=false --equals buttons=Dismiss
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/ --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json --greater-than innerHeight=0 --greater-than byKind.migrationapplied.rows=0 --equals byKind.migrationapplied.opensDetail=0 --equals byKind.migrationapplied.expandsInPlace=0
+dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18516/#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-popup-row.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-row.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-row.json --contains "title=Migration applied" --equals visible=true --equals opensDetail=false --equals expandsInPlace=false --equals buttons=
 ```
 
-**Expected:** both `json` commands exit `0`. On the page, the rows of this kind number step 2's sum, none
+**Expected:** every `json` command exits `0`. On the page, the rows of this kind number step 2's sum, none
 with an empty title, and none opens a detail dialog or expands one in place, because this kind declares no
 detail table. On the popup, rows of this kind are present, with the same two zeros. Both report a viewport
 with a height, or the reading was taken against a pane with none and says nothing (see the index's *Does
-the browser actually have a viewport?*).
+the browser actually have a viewport?*). The cropped row is a `migrationapplied` row on each surface, in
+view where the crop was taken, with no detail control; on the page it offers `Dismiss` alone, and in the popup no button.
 
-**The two screenshots are the record of this kind's layout, for a person to review.**
-`migrationapplied-page.png` and `migrationapplied-popup.png` show each `migrationapplied` row as #371's
-layout requirement promises it: a title, a body naming what the migration did, and no detail control. The
-`json` commands are what pass or fail this step; the screenshots show what they read.
+**The two row screenshots are for a person to review the layout #371 promises**: a title, and a body
+naming what the migration did. `migrationapplied-page-row.png` and `migrationapplied-popup-row.png` each
+show one row; the `json` commands are what pass or fail this step.
 
 **On failure:** fewer rows than step 2's sum means the page is not showing every row the API
 returns, which is a paging or rendering defect rather than a producer one. An `opensDetail` above `0`
 contradicts `NotificationTableTests.EveryMetadataKind_WithItsOwnPayload_RendersWhatItDeclares`, and one
-of the two is wrong.
+of the two is wrong. `visible: false` means something else covers the row where the crop was taken,
+so the image shows that instead and says nothing about the layout.
 
 ### 4. Restart again, and confirm no migration is announced twice
 
@@ -150,16 +165,26 @@ removed by a restart, which nothing in this path should do.
 
 ## Observed effect
 
-**Measured 2026-11-22** against `quotinator:local` built from the working tree on `c683381c`, in this form,
-every command run as written.
+**Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, in this form, every command run
+as written.
 
 1.8.3 started healthy with `799` quotes and wrote one notification of its own, carrying no
 `metadataKind` at all (that release predates typed metadata). Upgrading to this build, the log's two
 `applying … pending` lines summed to `31`; the `migrationapplied` notifications numbered `31`, with `31`
 distinct bodies, none empty, across both the `App` and `Data` phases. Both surfaces rendered all `31` with
-no empty title, no detail dialog and no in-place detail, each against a `1400` viewport. A second restart
-left the count at `31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was
-thrown at any read.
+no empty title, no detail dialog and no in-place detail, each against a `1400` viewport, among `33` rows in
+all: one `whatsnew` and the carried-forward `announcement`. The cropped row was `Migration applied (Data
+v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup; each
+image showed that one row, its title and a body naming what the migration did. That row sat near the top
+of both lists in this run, so the scroll into view had nothing to move. A second restart left the count at
+`31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was thrown at any read.
+
+The popup's 1000-pixel width wraps the row's date across two lines (`2026-11-` / `29 20:25`). It is not
+one of #371's requirements, and nothing in this document asserts it.
+
+**Measured 2026-11-22** and earlier on 2026-11-29, before the row crop: the same counts. The earlier
+2026-11-29 run's uncropped screenshots of the page and the popup held only the first `14` and `12` rows,
+which is why step 3 now crops to one row it has found.
 
 The counts are observed output, not assertions: the expectation is the log's own sum, and it moves
 whenever a migration is added.
