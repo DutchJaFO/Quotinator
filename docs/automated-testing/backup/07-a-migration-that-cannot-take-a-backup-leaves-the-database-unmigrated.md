@@ -233,10 +233,6 @@ readings in the table below. Step 3's dialog read `visible: true`, and the crop 
 counts all read `0`, as [the Knowledgebase records](../../knowledgebase/degraded-startup-shows-every-count-as-zero.md)
 for a degraded start.
 
-**Measured 2026-11-17** against `quotinator:local` built from `272fa048`: 55 commands, every one exiting
-`0`. This is the first run of steps 4, 6 and 7, of the endpoint and page halves of steps 2 and 3, and of
-step 5's clean stop.
-
 | Step | Observed |
 |---|---|
 | 1 | 1.8.3 healthy, `0` exceptions; `Recorded = 5` |
@@ -248,10 +244,9 @@ step 5's clean stop.
 | 7 | degraded again from `refused.db`; with the filler gone the call answered `200`, `backup.outcome = Succeeded`, `quotinatordata_v5_…Z.db`, `migrationsApplied = 31`, `appSchemaVersion = 9`; `/health` `200`; one file in `backups/`; `0` exceptions |
 | 8 | `totalCount = 795`; one backup, `quotinatordata_v5_…Z.db`, named for the version it protects; `schemaVersion = 9`, above step 1's `5`; `0` exceptions |
 
-**The first run of this form failed step 5**, and the fault was the document's: `destroy` is a SIGKILL,
+**An earlier form of this document failed step 5**, and the fault was the document's: `destroy` is a SIGKILL,
 which leaves the `-wal` behind, and DbInspector's read, then placed before the check, leaves an empty one
-of its own. Step 5 now stops the container cleanly and copies the file before reading it. Measured
-separately: the clean stop exited `0` in under a second with both sidecars gone.
+of its own. Step 5 now stops the container cleanly and copies the file before reading it.
 
 ## Canary
 

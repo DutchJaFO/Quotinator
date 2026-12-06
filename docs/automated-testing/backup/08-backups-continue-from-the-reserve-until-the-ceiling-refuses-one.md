@@ -264,60 +264,29 @@ first of those and checks both halves: the notices are gone and a backup is poss
 
 **Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
 working tree on `8a309665`, every command run as written: every step and the cleanup passed, with the
-readings in the table below, except that each backup cost `4714496` bytes and step 3 left `81184850` below
-the ceiling. Step 7's row read `visible: true`, and the crop holds the whole row, the caution directly
-under *Back up, then reseed*.
-
-**Measured 2026-11-08** on `feature/notification-system` (1.9.0-alpha), as written, every command
-exiting `0`:
+readings in the table below. Step 7's crop holds the whole row, the caution directly under *Back up, then
+reseed*.
 
 | Step | Observed |
 |---|---|
-| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4718592` bytes; `0` open quota warnings |
-| 3 | `reserveInUse = true` and `canBackUp = true`, `81180754` bytes left below the ceiling |
-| 4 | a second backup of `4718592` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.1 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
+| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4714496` bytes; `0` open quota warnings |
+| 3 | `reserveInUse = true` and `canBackUp = true`, `81184850` bytes left below the ceiling |
+| 4 | a second backup of `4714496` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.1 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
 | 5 | `0` exceptions; `1` open warning after the restart, `resolution` absent |
 | 6 | reset `200`; `1` open warning, `resolution` absent; the reseed row *The database holds no quotes* with `backupCaution = true` and `["backupthenreseed"]`; `0` rows offering an action without the caution |
-| 7 | `innerHeight = 1100`, `cautioned = 1`, buttons *Back up, then reseed* and *Dismiss* |
+| 7 | `innerHeight = 1100`, `cautioned = 1`, buttons *Back up, then reseed* and *Dismiss*, `visible = true` |
 | 8 | `reserveInUse = false`; `0` open, the newest resolved one `underquota` |
 | 9 | refresh `raised`, `1` open, `resolution` absent; refresh `cleared`, `0` open |
 | 10 | `409 BudgetExceeded`; `0` open quota warnings; `1` open `error`, `resolution` absent |
 | 11 | `canBackUp = true`, a backup taken; `0` open errors, `0` open quota warnings; `0` exceptions |
 
-The steps were numbered `6b` and `7` to `10` when this was measured; #503 renumbered them `7` to `11`, so the
-rows above carry the current numbers. No command changed.
+**A run against an image built from `7f83e92a`, the model #348 replaced, inverted all four of the
+observations this document turns on:** step 3 reported `canBackUp=False` while `fits=True` and 81 MB
+remained below the ceiling, step 4's backup was refused `409 BudgetExceeded`, no `backupquotareached` row
+existed at all, and `POST /notifications/refresh` answered `404`.
 
-**The conversion corrected one assertion of its own.** Its first run asserted the open warning's
-`resolution` as `null` and failed: the response omits the field rather than sending it as `null`. The
-assertion was then wrongly dropped, on the reasoning that `isDismissed` already showed the row open; but
-that filter only selects rows and asserts nothing about them, so the document no longer checked that an
-open notice is unresolved. TestProbe gained `--absent` for it, and every open warning and error the
-document reads now asserts `resolution` absent, against step 8's resolved row that carries one.
-
-**Measured 2026-09-27** against `quotinator:local`, and first run red against an image built from
-`7f83e92a`, the model #348 replaced.
-
-Both bands behave as the two-level model intends. A fresh install reports `canBackUp=True` with `used=0`
-and writes a real backup of roughly 4.7 MB. Filling to 92% of the 1 GB ceiling reports `reserveInUse=True`
-*and* `canBackUp=True` together, with about 81 MB still below the ceiling, and a backup is taken from that
-band rather than refused. It raises one `Warning` row titled *Backups have reached their quota*, whose
-body names what the folder holds, the quota it has passed and the ceiling it has not, and which links the
-`backups-have-reached-their-quota` Knowledgebase entry. A restart leaves it at exactly one, although the
-folder grew by a backup first. A Reset answers `200` from the reserve and, because it drops the row with
-every other table, the post-reset check raises it again; the reseed row it writes offers
-`backupthenreseed` with `backupCaution=true`, and the page renders the caution beneath that button. An
-API deletion clears the warning as `underquota` with no restart, and a fill and a removal performed on the
-host are picked up by `POST /notifications/refresh`, which needs no admin key. At the full ceiling `create`
-answers `409 BudgetExceeded`, and removing the filler restores `canBackUp=True` and a working backup.
-
-**The red run inverted all four of the observations this document turns on:** step 3 reported
-`canBackUp=False` while `fits=True` and 81 MB remained below the ceiling, step 4's backup was refused
-`409 BudgetExceeded`, no `backupquotareached` row existed at all, and `POST /notifications/refresh`
-answered `404`. Step 3's *On failure* text was wrong before that run and is corrected: it blamed
-`canBackUp=False` on overshooting the ceiling alone, which `fits=True` disproves.
-
-**This pass found one defect, and step 10's quota-warning count of `0` is the assertion added for it.** On
-the day of the run, past the *ceiling* the check raised the same body it raises inside the reserve: at
+**The first run, on 2026-09-27, found one defect, and step 10's quota-warning count of `0` is the assertion
+added for it.** Past the *ceiling* the check raised the same body it raises inside the reserve: at
 1.02 GB against a 1.00 GB ceiling, with `canBackUp=False`, the warning read *"Backups are still being
 taken, from the reserve below the ceiling of 1.00 GB, but once the folder reaches the ceiling a backup
 will be refused."* Both clauses are false there. The warning's condition is now the band it describes

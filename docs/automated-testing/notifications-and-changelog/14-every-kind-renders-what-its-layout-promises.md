@@ -279,21 +279,18 @@ so a listing taken the moment health answers `200` can precede it.
 ## Observed effect
 
 **Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, with the page scripts at
-`b4f7bb3d`, every command run as written: every step and the cleanup passed. The readings match the
-table below, except that the what's-new body rendered 6 line boxes under `pre-line` against 5 under
-`normal`. Every `notification-row.js` reading reported `visible: true`.
+`b4f7bb3d`, every command run as written: every step and the cleanup passed, with the readings below.
+Every `notification-row.js` reading reported `visible: true`.
 
 The expanded *reseeded cleanly* row in the popup (`reseedfileapplied-popup-detail.png`) was 850 px wide
-against 766 for the other rows, and its right edge was clipped, the status badge included. Nothing in
-this document asserts that, since the step 5 captures save no result.
-
-**Measured 2026-11-17** against `quotinator:local` built from `3205ba49`: 67 commands, every one exiting
-`0`.
+against 766 for the other rows, and its right edge was clipped, the status badge included:
+[#519](https://github.com/DutchJaFO/Quotinator/issues/519). Nothing in this document asserts that, since the
+step 5 captures save no result.
 
 | Kind | Trigger | Page | Popup |
 |---|---|---|---|
 | `Announcement` | cold start | no detail, `Dismiss` only | no detail, no button |
-| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail; its body renders 9 line boxes under `pre-line` against 5 under `normal` |
+| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail; its body renders 6 line boxes under `pre-line` against 5 under `normal` |
 | `DatabaseCreated` | cold start | no detail, `Dismiss` only | no detail, no button |
 | `ReseedFileApplied` | cold start, five bundled files | detail dialog: 8 headings, 2 rows and a `Total` row, every row one cell per heading; `Details, Dismiss` | expands in place, no button |
 | `ImportReviewPending` | the conflict fixture | detail dialog; `Details, Decide, Dismiss` | expands in place, no button |

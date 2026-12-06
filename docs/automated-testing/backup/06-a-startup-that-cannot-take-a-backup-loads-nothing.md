@@ -234,9 +234,6 @@ loads the content.
 working tree on `6f1e1141`, every command run as written: every step and the cleanup passed, with the
 readings below. Both step 4 rows read `visible: true`, and each crop holds the whole row.
 
-**Measured 2026-11-08** against `quotinator:local` built from `01ab4ef6`, in this form and in the
-PowerShell form it replaced, with the same readings.
-
 The seeded container reports `795` quotes and `25` genres. With the genre rows removed and the budget
 full, the next start loads nothing and stays healthy (`/health` `200`, quotes unchanged, genres `0`), and
 logs `seeding refused: no backup could be taken (BudgetExceeded)`. One active `actionrequired`
@@ -252,11 +249,8 @@ oldest backup, then back up and reseed* removes the filler, takes one backup and
 With the filler removed by hand, only *Back up, then reseed* is offered, and it writes one backup and
 reseeds. No `[Runtime - Exception]` line at any stop.
 
-**The earlier runs, 2026-09-26 and 2026-10-10**, measured the same behaviour, the first through the
-Reset-based setup #423 since retired. What follows was found on those first runs and is kept because each
-item is still held by a test.
-
-**The first runs found two application defects and three in this document.**
+**The first runs, in 2026-09, found two application defects and three in this document.** Each is kept
+because a test still holds it.
 
 The application logged the obstacle quoted, `("BudgetExceeded")`: Serilog quotes a string property
 unless the template marks it literal, and the unit tests read it through a logger that does not, so they
@@ -275,11 +269,6 @@ the import path with a notification writer that did nothing, which is why no uni
 
 The document's own faults then were a one-element list read without `@(...)`, a resolved row waited on
 after it had left the view, and a leftover filler that made the next cycle's own Reset refuse.
-
-**Also measured, and recorded rather than asserted: a startup's content-load backup is measured against
-the absolute ceiling, not the 90% operating quota.** A 95% filler leaves it room in the reserve, and the
-content loads. The notification's options consult the operating quota, so the two can disagree between
-90% and 100%. This document fills to the ceiling, where both refuse.
 
 ## Canary
 

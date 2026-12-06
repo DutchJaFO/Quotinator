@@ -206,11 +206,8 @@ then*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 ## Observed effect
 
 **Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
-working tree on `9699216d`, every command run as written and no screenshot taken. Steps 1 to 8 passed, with the
-readings in the table below. Step 9's second command failed, the reseed recommendation not listed: #472, as on
-2026-11-17. Per step 9's On failure line, step 10 was not run; the cleanup was.
-
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, with a browser driven by `capture-page.csx`.
+working tree on `9699216d`, every command run as written. Steps 1 to 8 passed. Step 9's second command failed,
+so step 10 was not run; the cleanup was.
 
 | Stage | Reading |
 |---|---|
@@ -229,8 +226,7 @@ readings in the table below. Step 9's second command failed, the reseed recommen
 | After Confirm | The Reset's own result record, `databaseactionresult`, titled *The database was reset* with a backup taken first |
 | The reseed recommendation after Confirm | **Not listed, where it should be: #472** |
 
-**No exception was logged before the stop, or after the restart before the malformed upload**, the Reset included. That upload's
-`JsonReaderException` was then logged once.
+**No exception was logged before the stop.** What was logged after the restart is step 10's to read, and it was not run.
 
 ## Canary
 

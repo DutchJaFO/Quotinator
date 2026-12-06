@@ -105,11 +105,8 @@ is wrong. An extra button means an action was wired to a notification that has n
 ## Observed effect
 
 **Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, with the page scripts at
-`b4f7bb3d`, every command run as written: the same readings as 2026-11-22, at data schema v30 and app
-schema v9, and the row's reading reported `visible: true`.
-
-**Measured 2026-11-22** against `quotinator:local` built from the working tree on `c683381c`, in this form,
-every command run as written.
+`b4f7bb3d`, every command run as written, with the readings below. The row's reading reported
+`visible: true`.
 
 A first boot on an empty volume wrote one `databasecreated` notification, titled *Database created*, its
 body *No database was found, so a new one was created at data schema v30 and app schema v9. There was
@@ -120,8 +117,7 @@ row rendered with its title as its own element, no detail control and `Dismiss` 
 
 The version numbers are observed output, not assertions: they move whenever a migration is added.
 
-**Measured 2026-10-11**, in the PowerShell form this replaced: the same readings, at data schema v28.
-**Against the pre-issue build the same first boot read `announcement=1 reseedfileapplied=5
+**Against the pre-issue build, on 2026-10-11, the same first boot read `announcement=1 reseedfileapplied=5
 whatsnew=1`**, with `databasecreated` absent, and the page carried no such row to find. The same
 browser instrument did locate the announcement row in that run (`control: true`, 7 rows), so the
 absence was the notification's and not the selector's.
