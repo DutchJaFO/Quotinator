@@ -91,15 +91,14 @@ is held at unit tier, by `OpenApiSpecEndpointTests.EveryTagAnEndpointUses_IsDecl
 ### 5. Render the notification pages
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications.png --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications.json --contains title=Notifications --greater-than rows=0 --equals announcementShown=true --equals stackTraceShown=false
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/ --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home.png --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/ --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home.json --equals readyShown=true --greater-than bodyCells=0 --equals announcementShown=true --equals statsShown=true --equals notificationsHeadingInMain=true --equals stackTraceShown=false
 ```
 
 **Expected:** `/notifications` lists rows, with the announcement's body among them, since the table renders the message rather
-than the title. `/` shows the startup-success wording, the same announcement and the stats. Neither shows a stack trace. The
-screenshots are evidence, and the reads are what fail.
+than the title. `/` shows the startup-success wording, the same announcement and the stats. Neither shows a stack trace.
 
 ### 6. Dismiss every active notification and re-read both pages
 
@@ -111,9 +110,9 @@ dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quot
 dotnet script scripts/testing/dismiss-notifications.csx -- --url http://localhost:18501/api/v1
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18501/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\list-dismissed.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\list-dismissed.json --greater-than totalCount=0 --equals items.0.isDismissed=true --equals items.1.isDismissed=true
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications-empty.png --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications-empty.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications-empty.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\notifications-empty.json --equals rows=0 --equals emptyFilterShown=true
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/ --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home-empty.png --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home-empty.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/ --script-file scripts/testing/page-scripts/notification-page-state.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home-empty.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\home-empty.json --equals readyShown=true --equals bodyCells=0 --equals notificationsHeadingInMain=false --equals statsShown=true
 ```
 
@@ -145,13 +144,13 @@ constrained to their enum's current members, so a failure means the enum moved a
 ### 8. Check the status column, the status filter, and the Action button
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\filters.png --script-file scripts/testing/page-scripts/notification-filters.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\filters.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --script-file scripts/testing/page-scripts/notification-filters.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\filters.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\filters.json --equals activeSelected=true --equals active.rows=1 --equals active.actionRowListed=true --contains "active.actionButtons=Reset the database" --equals all.action=Active --equals all.expired=Expired --equals all.dismissed=Dismissed --equals "all.obsolete=No longer applicable" --equals expiredOnly.rows=1 --equals expiredOnly.expiredRowListed=true
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\cancel.png --script-file scripts/testing/page-scripts/notification-action-cancel.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\cancel.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --script-file scripts/testing/page-scripts/notification-action-cancel.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\cancel.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\cancel.json --contains "before=Reset the database" --contains armed=Confirm --contains armed=Cancel --contains "afterCancel=Reset the database" --length-equals afterCancel=1
 dotnet script scripts/testing/http.csx -- --url http://localhost:18501/api/v1/quotes --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\quotes-after-cancel.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\quotes-after-cancel.json --equals totalCount=1
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\confirm.png --script-file scripts/testing/page-scripts/notification-action-confirm.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\confirm.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18501/notifications --script-file scripts/testing/page-scripts/notification-action-confirm.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\confirm.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\confirm.json --equals rowGone=true
 dotnet script scripts/testing/http.csx -- --url http://localhost:18501/api/v1/quotes --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-notif-01-out\quotes-after-confirm.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-01-out\quotes-after-confirm.json --equals totalCount=0
@@ -205,6 +204,11 @@ shared key ring; see [*A cookie from another key ring is replaced on the first p
 then*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ## Observed effect
+
+**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
+working tree on `9699216d`, every command run as written and no screenshot taken. Steps 1 to 8 passed, with the
+readings in the table below. Step 9's second command failed, the reseed recommendation not listed: #472, as on
+2026-11-17. Per step 9's On failure line, step 10 was not run; the cleanup was.
 
 **Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, with a browser driven by `capture-page.csx`.
 
