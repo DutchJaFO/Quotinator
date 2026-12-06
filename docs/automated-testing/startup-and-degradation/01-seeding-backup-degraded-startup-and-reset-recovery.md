@@ -45,6 +45,9 @@ before that. Its own justification named the missing gate that #277 supplied.
   afterwards. Editing a SQLite file underneath a running process is a different test with a different
   outcome.
 - **The backup count is compared before and after**, not asserted as an absolute.
+- **The page is read in a browser session that stays open until the cleanup's log read**, per the
+  index's *A test that reads a page keeps one browser session*. Opened after the last restart, in step
+  4, so no page is open across a stop.
 - **A backup protects a specific risky action, not a startup.** One is taken before a migration, so a
   partial failure still leaves a working database, and before a reseed, for the same reason. They exist
   so a user can recover, which is why Reset is what the app offers after a failed migration. A startup
@@ -167,7 +170,8 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18401/openapi/v
 dotnet script scripts/testing/http.csx -- --url http://localhost:18401/ --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18401/stats --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18401/notifications --expect 200 --status
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18401/ --out C:\repos\Quotinator\.claude\temp\qt-startup-01-out\home.png --script-file scripts/testing/page-scripts/degraded-home-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-01-out\home.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-01-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-01-out\browser-session.json --url http://localhost:18401/ --script-file scripts/testing/page-scripts/degraded-home-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-01-out\home.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-01-out\home.json --equals degradedTextPresent=true --equals stackTracePresent=false
 ```
 
@@ -231,7 +235,10 @@ the database is genuinely empty after a Reset.
 
 ## Observed effect
 
-**Measured 2026-11-16** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `ca7fecf7`, every command run as written: every step and the cleanup passed. The cleanup's
+log read came about three and a half minutes after step 4's capture, past the point where, without a
+session, two `TaskCanceledException`s had twice been logged.
 
 The fresh seed created the database and no `backups` directory, and the restart left it that way, with no
 exception logged before either. After `Quotinator_Quote` was dropped, the restart logged 2
@@ -296,6 +303,7 @@ or the recovery after it:
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-01 --since-mark C:\repos\Quotinator\.claude\temp\qt-startup-01-out\degraded.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-01-out\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-startup-01 --bind C:\repos\Quotinator\.claude\temp\qt-startup-01-data
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-startup-01-data --delete C:\repos\Quotinator\.claude\temp\qt-startup-01-out
 ```

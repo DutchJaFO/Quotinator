@@ -348,6 +348,24 @@ shutdown is what it observes. It says so in its `Determinism` section.
 answers on its port next, and the reconnect logs lines of its own, measured 2026-09-19, the same
 condition read 5 lines with the old page open and exactly 2 with it closed.
 
+### A test that reads a page keeps one browser session
+
+**Every page a test reads goes through one browser session, opened with `capture-page.csx --session
+<file> --open` before the first capture and closed with `--close` in the cleanup, after the last log
+read** (developer direction, 2026-12-06). The only exception is a test where changing sessions is part
+of what it observes, and it says so in its `Determinism` section. A stop or restart after a capture is
+not one: the session is closed before the stop, per the rule above, and a new one opened after it.
+
+**A session belongs to one test.** Every test runs in its own environment, so it opens its own session,
+recorded under its own output directory, and never reads through another test's.
+
+A capture without `--session` closes its browser when the command ends. The server keeps that page's
+disconnected circuit for three minutes, Blazor's default, then discards it and logs two
+`TaskCanceledException`s ([Knowledgebase](../knowledgebase/two-task-cancelled-exceptions-three-minutes-after-a-page-closes.md)). They land wherever the run has reached by then, so a log check reads `0` or
+`2` depending on how fast the document was run. Found live in `startup-and-degradation/01`, twice on
+2026-12-06: each time about three minutes after its capture, inside the window its cleanup reads. The
+documents that passed did so because their last log read came before the three minutes were up.
+
 **A `CryptographicException` / `AntiforgeryValidationException` pair appears only in a test that sets
 out to provoke it** (developer direction, 2026-09-19). Every container shares one key ring (see
 *Fresh*), so a browser's cookie from any earlier test still decrypts. A test that wants the pair starts
