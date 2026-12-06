@@ -88,16 +88,21 @@ catch. A reason without the migrate endpoint means the operator is not told how 
 ### 3. Confirm the degraded page links the Knowledgebase entry and offers the migration
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18387/#no-backup-could-be-taken" --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.png --height 1100 --script-file scripts/testing/page-scripts/knowledgebase-link.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json
+dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18387/#no-backup-could-be-taken" --height 1100 --script-file scripts/testing/page-scripts/knowledgebase-link.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json --greater-than innerHeight=0 --equals href=https://github.com/DutchJaFO/Quotinator/blob/main/docs/knowledgebase/no-backup-could-be-taken.md --equals "text=How to resolve this (Knowledgebase)"
 dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18387/ --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.png --height 1100 --script-file scripts/testing/page-scripts/migration-repair-controls.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json --greater-than resumeButtons=0 --greater-than withoutBackupButtons=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json --greater-than resumeButtons=0 --greater-than withoutBackupButtons=0 --equals visible=true
 ```
 
 **Expected:** both `json` commands exit `0`: a non-zero viewport and a link to the entry reading *How to
 resolve this (Knowledgebase)*; then at least one *Resume the migration* and one *Migrate without a backup*
-button. `degraded-home.png` shows the startup error popup with the reason and the link, and
-`repair-controls.png` the two buttons beside *Reset the database*.
+button, in a startup popup that is visible.
+
+**`repair-controls.png` is cropped to the popup's dialog, for a person to review its layout**: the reason,
+the link, and the two buttons beside *Reset the database*. The `json` commands pass or fail the step; the
+other captures in this document take no screenshot.
+
+**On failure:** `visible: false` means something covers the dialog.
 
 ### 4. Resume without confirming while there is still no room, which must refuse
 
@@ -153,7 +158,7 @@ the copy would not be the whole database; stop.
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-07 --port 18387 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-07 --wait-listening
 dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18387/api/v1/health --field status --in unhealthy,healthy --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\health-again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\health-again.json --equals status=unhealthy
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18387/ --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.png --height 1100 --script-file scripts/testing/page-scripts/migration-confirm-without-backup.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json
+dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18387/ --height 1100 --script-file scripts/testing/page-scripts/migration-confirm-without-backup.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json --equals reasonGone=true
 dotnet script scripts/testing/http.csx -- --url http://localhost:18387/api/v1/health --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18387/api/v1/version --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\version-confirmed.json
@@ -221,6 +226,12 @@ and nothing thrown.
 migration would satisfy them all without this one. It is the restart the reason names beside the endpoint.
 
 ## Observed effect
+
+**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
+working tree on `4ffc0f66`, every command run as written: every step and the cleanup passed, with the
+readings in the table below. Step 3's dialog read `visible: true`, and the crop holds the whole dialog. Its
+counts all read `0`, as [the Knowledgebase records](../../knowledgebase/degraded-startup-shows-every-count-as-zero.md)
+for a degraded start.
 
 **Measured 2026-11-17** against `quotinator:local` built from `272fa048`: 55 commands, every one exiting
 `0`. This is the first run of steps 4, 6 and 7, of the endpoint and page halves of steps 2 and 3, and of
