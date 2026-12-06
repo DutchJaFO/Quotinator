@@ -155,15 +155,19 @@ and finds a row.**
 
 ```
 dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18388/notifications --out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.png --height 1100 --script-file scripts/testing/page-scripts/reserve-caution.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json --greater-than innerHeight=0 --equals cautioned=1 --contains "buttons=Back up, then reseed"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json --greater-than innerHeight=0 --equals cautioned=1 --contains "buttons=Back up, then reseed" --equals visible=true
 ```
 
-**Expected:** the `json` command exits `0`: one row carries the caution, and its buttons include *Back up,
-then reseed*, so the caution is rendered beside the choice it qualifies rather than only carried over
-REST. `reserve-caution.png` is the artefact to look at.
+**Expected:** the `json` command exits `0`: one row carries the caution, scrolled into view and visible,
+and its buttons include *Back up, then reseed*, so the caution is rendered beside the choice it qualifies
+rather than only carried over REST.
+
+**`reserve-caution.png` is cropped to that row, for a person to review its layout.** The `json` command
+passes or fails the step.
 
 **On failure:** `cautioned=0` with step 6 passing means the response and the page disagree, which is the
-specific drift `NotificationActionOptions.TakesABackup` exists to prevent.
+specific drift `NotificationActionOptions.TakesABackup` exists to prevent. `visible: false` means something
+covers the row where it was scrolled to.
 
 ### 8. Removing a backup through the application clears the warning, with no restart
 
@@ -257,6 +261,12 @@ first of those and checks both halves: the notices are gone and a backup is poss
 `0` is evidence because step 10 read the same filter and found it.
 
 ## Observed effect
+
+**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
+working tree on `8a309665`, every command run as written: every step and the cleanup passed, with the
+readings in the table below, except that each backup cost `4714496` bytes and step 3 left `81184850` below
+the ceiling. Step 7's row read `visible: true`, and the crop holds the whole row, the caution directly
+under *Back up, then reseed*.
 
 **Measured 2026-11-08** on `feature/notification-system` (1.9.0-alpha), as written, every command
 exiting `0`:
