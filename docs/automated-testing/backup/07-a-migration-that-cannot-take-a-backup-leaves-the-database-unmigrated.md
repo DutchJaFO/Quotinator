@@ -42,6 +42,9 @@ route on the same refused database, and keeps the restart as the control that fr
 - **The degraded start is waited on by its `status` field**, since the startup wait page answers `503`
   too.
 - **The log is read before each stop.**
+- **Pages are read through one browser session per run of the container**: steps 3 to 5, and step 6. Each
+  is opened once that run's start has been waited on, and closed after the log read that ends the run and
+  before the stop, so the page never reconnects to the next run on the same port.
 
 ## Explicitly not covered here
 
@@ -88,9 +91,10 @@ catch. A reason without the migrate endpoint means the operator is not told how 
 ### 3. Confirm the degraded page links the Knowledgebase entry and offers the migration
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18387/#no-backup-could-be-taken" --height 1100 --script-file scripts/testing/page-scripts/knowledgebase-link.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --url "http://localhost:18387/#no-backup-could-be-taken" --height 1100 --script-file scripts/testing/page-scripts/knowledgebase-link.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\degraded-home.json --greater-than innerHeight=0 --equals href=https://github.com/DutchJaFO/Quotinator/blob/main/docs/knowledgebase/no-backup-could-be-taken.md --equals "text=How to resolve this (Knowledgebase)"
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18387/ --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.png --height 1100 --script-file scripts/testing/page-scripts/migration-repair-controls.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --url http://localhost:18387/ --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.png --height 1100 --script-file scripts/testing/page-scripts/migration-repair-controls.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\repair-controls.json --greater-than resumeButtons=0 --greater-than withoutBackupButtons=0 --equals visible=true
 ```
 
@@ -122,6 +126,7 @@ endpoint does not exist on this build (the #490 canary below).
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-07 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --close
 docker stop -t 15 qt-backup-07
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-backup-07 --bind C:\repos\Quotinator\.claude\temp\qt-backup-07
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-absent C:\repos\Quotinator\.claude\temp\qt-backup-07\quotinatordata.db-wal --copy C:\repos\Quotinator\.claude\temp\qt-backup-07\quotinatordata.db C:\repos\Quotinator\.claude\temp\qt-backup-07-out\refused.db
@@ -158,13 +163,15 @@ the copy would not be the whole database; stop.
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-07 --port 18387 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-07 --wait-listening
 dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18387/api/v1/health --field status --in unhealthy,healthy --out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\health-again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\health-again.json --equals status=unhealthy
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18387/ --height 1100 --script-file scripts/testing/page-scripts/migration-confirm-without-backup.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --url http://localhost:18387/ --height 1100 --script-file scripts/testing/page-scripts/migration-confirm-without-backup.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\confirmed.json --equals reasonGone=true
 dotnet script scripts/testing/http.csx -- --url http://localhost:18387/api/v1/health --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18387/api/v1/version --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-07-out\version-confirmed.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-07-out\version-confirmed.json --greater-than-json database.schemaVersion=C:\repos\Quotinator\.claude\temp\qt-backup-07-out\version-before.json#0.Recorded
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-07\backups "*.db" 1 --expect-length C:\repos\Quotinator\.claude\temp\qt-backup-07\backups\filler.db 1073741824
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-07 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-07-out\browser-session.json --close
 ```
 
 **Expected:** the restart degrades again on the same refused migration; on the page, *Migrate without a
@@ -227,9 +234,11 @@ migration would satisfy them all without this one. It is the restart the reason 
 
 ## Observed effect
 
-**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
-working tree on `4ffc0f66`, every command run as written: every step and the cleanup passed, with the
-readings in the table below. Step 3's dialog read `visible: true`, and the crop holds the whole dialog. Its
+**Measured 2026-12-08** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `806dce1f`, every command run as written, pages read through one browser session per run
+of the container, each closed after the log read and before the stop: every step and the cleanup passed,
+with the readings in the table below, and no `[Runtime - Exception]` line at any read. Step 3's dialog
+read `visible: true`, and the crop holds the whole dialog. Its
 counts all read `0`, as [the Knowledgebase records](../../knowledgebase/degraded-startup-shows-every-count-as-zero.md)
 for a degraded start.
 
@@ -243,10 +252,6 @@ for a degraded start.
 | 6 | degraded again; `reasonGone = true` after *Migrate without a backup* and *Confirm*; `/health` `200`; `schemaVersion = 9`; `backups/` holding only the filler; `0` exceptions |
 | 7 | degraded again from `refused.db`; with the filler gone the call answered `200`, `backup.outcome = Succeeded`, `quotinatordata_v5_…Z.db`, `migrationsApplied = 31`, `appSchemaVersion = 9`; `/health` `200`; one file in `backups/`; `0` exceptions |
 | 8 | `totalCount = 795`; one backup, `quotinatordata_v5_…Z.db`, named for the version it protects; `schemaVersion = 9`, above step 1's `5`; `0` exceptions |
-
-**An earlier form of this document failed step 5**, and the fault was the document's: `destroy` is a SIGKILL,
-which leaves the `-wal` behind, and DbInspector's read, then placed before the check, leaves an empty one
-of its own. Step 5 now stops the container cleanly and copies the file before reading it.
 
 ## Canary
 
