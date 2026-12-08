@@ -359,8 +359,8 @@ not one: the session is closed before the stop, per the rule above, and a new on
 **Around every stop the order is: read the log, close the session, stop.** The log is read while the page
 is still open, so nothing the close causes can land inside a window the test counts, and the page is gone
 before the application is, so it never reconnects to the next one. The cleanup follows the same order with
-`destroy` as its stop. A session is opened only once the container reports healthy, before its first
-capture.
+`destroy` as its stop. A session is opened only once the container's start has been waited on (healthy,
+or the degraded state the test expects), before its first capture.
 
 **A session belongs to one test.** Every test runs in its own environment, so it opens its own session,
 recorded under its own output directory, and never reads through another test's.
