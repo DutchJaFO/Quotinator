@@ -61,8 +61,8 @@ the one option that keeps a restore point.
 - **The log is read before each stop.**
 - **Pages are read through one browser session per run of the container**, per the index's *A test that
   reads a page keeps one browser session*: steps 3 to 5, step 6, and step 7. Each stop forces a new one, so
-  the session is closed before the log read that precedes the stop, and that read shows whether closing
-  logged anything. The last is closed in the cleanup, after its log read.
+  each session is closed after the log read that precedes the stop and before the stop itself; the last is
+  closed the same way in the cleanup, before `destroy`.
 
 ## Steps
 
@@ -177,8 +177,8 @@ telling them what they were agreeing to.
 ### 6. Remove the oldest backup, then back up and reseed, through the page
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
@@ -209,8 +209,8 @@ a restore point given up for nothing.
 ### 7. Resolve the obstacle by hand, and confirm backing up first is offered and works
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
@@ -240,8 +240,8 @@ loads the content.
 ## Observed effect
 
 **Measured 2026-12-08** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `0e194420`, every command run as written, pages read through one browser session per run
-of the container: every step and the cleanup passed, with the readings below. Both step 4 rows read
+working tree on `b3538d4b`, every command run as written, pages read through one browser session per run
+of the container, each closed after the log read and before the stop: every step and the cleanup passed, with the readings below. Both step 4 rows read
 `visible: true`, and each crop holds the whole row.
 
 The seeded container reports `795` quotes and `25` genres. With the genre rows removed and the budget

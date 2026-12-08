@@ -356,6 +356,12 @@ read** (developer direction, 2026-12-06). The only exception is a test where cha
 of what it observes, and it says so in its `Determinism` section. A stop or restart after a capture is
 not one: the session is closed before the stop, per the rule above, and a new one opened after it.
 
+**Around every stop the order is: read the log, close the session, stop.** The log is read while the page
+is still open, so nothing the close causes can land inside a window the test counts, and the page is gone
+before the application is, so it never reconnects to the next one. The cleanup follows the same order with
+`destroy` as its stop. A session is opened only once the container reports healthy, before its first
+capture.
+
 **A session belongs to one test.** Every test runs in its own environment, so it opens its own session,
 recorded under its own output directory, and never reads through another test's.
 
