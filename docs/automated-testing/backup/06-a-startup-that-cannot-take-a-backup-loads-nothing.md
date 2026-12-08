@@ -59,6 +59,10 @@ the one option that keeps a restore point.
   removal takes it away again, and whose option takes one more.
 - **The startup popup renders once per process run**, so it is read before the Notifications page.
 - **The log is read before each stop.**
+- **Pages are read through one browser session per run of the container**, per the index's *A test that
+  reads a page keeps one browser session*: steps 3 to 5, step 6, and step 7. Each stop forces a new one, so
+  the session is closed before the log read that precedes the stop, and that read shows whether closing
+  logged anything. The last is closed in the cleanup, after its log read.
 
 ## Steps
 
@@ -108,7 +112,8 @@ than the genre rows, and every assertion below reads a state this document never
 ### 3. Confirm the refusal is a notification offering exactly the options that can run
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused.json --equals active=1 --equals type=actionrequired --equals dismissTriggerKey=reseed --equals availableActions=removeoldestbackupthenreseed,reseedwithoutbackup
 ```
 
@@ -124,9 +129,9 @@ The exact list asserts both halves.
 ### 4. Confirm both surfaces render the options and the Knowledgebase link
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/#Content was not loaded" --out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\popup.png --height 1100 --script-file scripts/testing/page-scripts/notification-row-by-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\popup.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/#Content was not loaded" --out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\popup.png --height 1100 --script-file scripts/testing/page-scripts/notification-row-by-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\popup.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\popup.json --equals found=true --equals visible=true --greater-than innerHeight=0 --equals buttonCount=0 --contains links=docs/knowledgebase/no-backup-could-be-taken.md
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#Content was not loaded" --out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\page.png --height 1100 --script-file scripts/testing/page-scripts/notification-row-by-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded" --out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\page.png --height 1100 --script-file scripts/testing/page-scripts/notification-row-by-text.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\page.json --equals found=true --equals visible=true --greater-than innerHeight=0 --equals "buttons=Remove the oldest backup, then back up and reseed | Reseed without a backup | Dismiss" --contains links=docs/knowledgebase/no-backup-could-be-taken.md
 ```
 
@@ -144,15 +149,15 @@ the API or from the action they run.
 ### 5. Reseed without a backup, through the page: asked first, then run and recorded
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#Content was not loaded|Reseed without a backup" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\without-backup.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Reseed without a backup" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\without-backup.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\without-backup.json --equals confirmOffered=true --contains asked=BudgetExceeded --greater-than askedLinks=0 --equals sawRunning=true --equals finished=true --equals "outcome=The reseed ran without a backup (BudgetExceeded), so there is no restore point for it."
 dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json --greater-than 0.Genres=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-after-without.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-after-without.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-after-without.json --equals active=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "reseed proceeding WITHOUT a backup \(BudgetExceeded\)" --at-least 1
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-without.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-without.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-without.json --equals count=1 --equals type=warning --equals action=Reseed --equals outcome=Completed --equals restorePoint=Skipped --equals backupObstacle=BudgetExceeded --equals "title=The database was reseeded without a backup"
 ```
 
@@ -172,21 +177,23 @@ telling them what they were agreeing to.
 ### 6. Remove the oldest backup, then back up and reseed, through the page
 
 ```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-again.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-again.json --equals active=1
 dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json --equals 0.Genres=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#Content was not loaded|Remove the oldest backup, then back up and reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\remove-oldest.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Remove the oldest backup, then back up and reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\remove-oldest.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\remove-oldest.json --equals confirmOffered=true --equals sawRunning=true --equals finished=true --absent outcome
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-absent C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 1
 dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json --greater-than 0.Genres=0
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-remove.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-remove.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-remove.json --equals count=2 --equals type=success --equals action=Reseed --equals outcome=Completed --equals restorePoint=Succeeded --equals "title=The database was reseeded"
 ```
 
@@ -202,20 +209,22 @@ a restore point given up for nothing.
 ### 7. Resolve the obstacle by hand, and confirm backing up first is offered and works
 
 ```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-resolved.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-resolved.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-resolved.json --equals active=1 --equals availableActions=backupthenreseed
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18386/notifications#Content was not loaded|Back up, then reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Back up, then reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json --equals confirmOffered=true --equals sawRunning=true --equals finished=true
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 2
 dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json --greater-than 0.Genres=0
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json --equals count=3 --equals type=success --equals action=Reseed --equals restorePoint=Succeeded
 ```
 
@@ -230,9 +239,10 @@ loads the content.
 
 ## Observed effect
 
-**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
-working tree on `6f1e1141`, every command run as written: every step and the cleanup passed, with the
-readings below. Both step 4 rows read `visible: true`, and each crop holds the whole row.
+**Measured 2026-12-08** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `0e194420`, every command run as written, pages read through one browser session per run
+of the container: every step and the cleanup passed, with the readings below. Both step 4 rows read
+`visible: true`, and each crop holds the whole row.
 
 The seeded container reports `795` quotes and `25` genres. With the genre rows removed and the budget
 full, the next start loads nothing and stays healthy (`/health` `200`, quotes unchanged, genres `0`), and
@@ -247,7 +257,7 @@ will leave no restore point…* with the link, then reseeds the genres, writes n
 proceeding WITHOUT a backup (BudgetExceeded)` and records one `BackupSkipped` audit entry. *Remove the
 oldest backup, then back up and reseed* removes the filler, takes one backup and reseeds; both are audited.
 With the filler removed by hand, only *Back up, then reseed* is offered, and it writes one backup and
-reseeds. No `[Runtime - Exception]` line at any stop.
+reseeds. No `[Runtime - Exception]` line at any session close, stop or the cleanup.
 
 **The first runs, in 2026-09, found two application defects and three in this document.** Each is kept
 because a test still holds it.
@@ -295,6 +305,7 @@ exists to catch. Step 2's log line fails there on wording alone.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-backup-06 --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06 --delete C:\repos\Quotinator\.claude\temp\qt-backup-06-out
 ```
