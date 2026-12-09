@@ -39,6 +39,9 @@ written, and step 10 does the same for the ceiling.
   this document, that finds a row.
 - **The warning is one row however often its condition is checked**, so every count below is of open
   rows, never of checks performed.
+- **Pages are read through one browser session**, opened in step 7 once step 5's restart has been waited
+  on, and closed at the end of step 11, after the log read and before the cleanup's stop. Step 5's stop
+  has no session open.
 - **The log is read before each stop.**
 
 ## Steps
@@ -154,7 +157,8 @@ and finds a row.**
 ### 7. The page shows the caution beside the option that takes the backup
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18388/notifications --out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.png --height 1100 --script-file scripts/testing/page-scripts/reserve-caution.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-08-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-08-out\browser-session.json --url http://localhost:18388/notifications --out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.png --height 1100 --script-file scripts/testing/page-scripts/reserve-caution.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\reserve-caution.json --greater-than innerHeight=0 --equals cautioned=1 --contains "buttons=Back up, then reseed" --equals visible=true
 ```
 
@@ -250,10 +254,11 @@ dotnet script scripts/testing/http.csx -- --url "http://localhost:18388/api/v1/n
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-remedied.json --where items:metadataKind=backupmaxexceeded --where items:isDismissed=false --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-remedied.json --where items:metadataKind=backupquotareached --where items:isDismissed=false --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-08 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-08-out\browser-session.json --close
 ```
 
 **Expected:** every command exits `0`: a backup can be taken again and one is, neither the error nor the
-quota warning is open, and nothing was thrown.
+quota warning is open, nothing was thrown, and the browser session is closed.
 
 **This closes the loop the warning promises.** Its body tells the operator to delete older backups or
 raise the quota, and says the notice clears itself once the folder is back under. This step performs the
@@ -262,23 +267,24 @@ first of those and checks both halves: the notices are gone and a backup is poss
 
 ## Observed effect
 
-**Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the page scripts from the
-working tree on `8a309665`, every command run as written: every step and the cleanup passed, with the
-readings in the table below. Step 7's crop holds the whole row, the caution directly under *Back up, then
-reseed*.
+**Measured 2026-12-09** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `cb28b3f2`, every command run as written, the page read through one browser session
+opened in step 7 and closed after step 11's log read, before the cleanup's stop: every step and the
+cleanup passed, with the readings in the table below. Step 7's crop holds the whole row, the caution
+directly under *Back up, then reseed*.
 
 | Step | Observed |
 |---|---|
-| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4714496` bytes; `0` open quota warnings |
-| 3 | `reserveInUse = true` and `canBackUp = true`, `81184850` bytes left below the ceiling |
-| 4 | a second backup of `4714496` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.1 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
+| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4698112` bytes; `0` open quota warnings |
+| 3 | `reserveInUse = true` and `canBackUp = true`, `81201234` bytes left below the ceiling |
+| 4 | a second backup of `4698112` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.0 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
 | 5 | `0` exceptions; `1` open warning after the restart, `resolution` absent |
 | 6 | reset `200`; `1` open warning, `resolution` absent; the reseed row *The database holds no quotes* with `backupCaution = true` and `["backupthenreseed"]`; `0` rows offering an action without the caution |
 | 7 | `innerHeight = 1100`, `cautioned = 1`, buttons *Back up, then reseed* and *Dismiss*, `visible = true` |
 | 8 | `reserveInUse = false`; `0` open, the newest resolved one `underquota` |
 | 9 | refresh `raised`, `1` open, `resolution` absent; refresh `cleared`, `0` open |
 | 10 | `409 BudgetExceeded`; `0` open quota warnings; `1` open `error`, `resolution` absent |
-| 11 | `canBackUp = true`, a backup taken; `0` open errors, `0` open quota warnings; `0` exceptions |
+| 11 | `canBackUp = true`, a backup taken; `0` open errors, `0` open quota warnings; `0` exceptions; the session closed |
 
 **A run against an image built from `7f83e92a`, the model #348 replaced, inverted all four of the
 observations this document turns on:** step 3 reported `canBackUp=False` while `fits=True` and 81 MB
