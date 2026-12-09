@@ -81,6 +81,11 @@ reads the kinds from the API, and
 pairs each rendered row with its kind, on the page or in the startup popup. Images land in
 `.claude/temp/qt-notif-14/`, gitignored: this run's evidence, produced again by the next.
 
+**Pages are read through one browser session per run of the container that reads one**: steps 1 to 3,
+step 4 after the overshoot is cleared, steps 5 to 7, and step 8. Each opens once that run's start has been
+waited on and closes after the log read that ends the run, before its stop. The degraded run in step 4 reads
+no page and has none.
+
 **Nothing passes or fails on an image.** The image records what an assertion cannot describe (spacing,
 wrapping, whether a body that reads correctly also looks like one); the scripts' results are what fail.
 
@@ -96,7 +101,8 @@ lines are behind it, and the last is given its positive control: the malformed u
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-14-bind --delete C:\repos\Quotinator\.claude\temp\qt-notif-14 --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-14
 dotnet script scripts/testing/stage-import-conflict.csx -- --imports C:\repos\Quotinator\.claude\temp\qt-notif-14-bind\imports
 dotnet script scripts/testing/test-env.csx -- create --name qt-notif-14 --port 19514 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-14-bind --env Quotinator__AdminApiKey=t2-308
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-first-start.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-first-start.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-first-start.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-first-start.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-first-start.json --equals "kindList=announcement=1 databasecreated=1 importreviewpending=1 reseedfileapplied=5 whatsnew=1"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
@@ -111,17 +117,17 @@ rendering for a row nobody can obtain. Stop and report which trigger produced no
 ### 2. Read the page: what each kind shows
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\page.png --width 1280 --height 1400 --full-page --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\page-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\page.png --width 1280 --height 1400 --full-page --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\page-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\page-by-kind.json --equals rows=9 --equals byKind.reseedfileapplied.rows=5 --equals byKind.reseedfileapplied.opensDetail=5 --equals byKind.importreviewpending.opensDetail=1 --equals byKind.importreviewpending.extraButtons=Decide --equals byKind.announcement.opensDetail=0 --equals byKind.whatsnew.opensDetail=0 --equals byKind.databasecreated.opensDetail=0 --equals byKind.reseedfileapplied.expandsInPlace=0 --equals byKind.importreviewpending.expandsInPlace=0 --equals byKind.reseedfileapplied.emptyBody=0 --equals byKind.reseedfileapplied.titleInsideBody=0 --equals byKind.importreviewpending.emptyBody=0 --equals byKind.importreviewpending.titleInsideBody=0 --equals byKind.announcement.emptyBody=0 --equals byKind.announcement.titleInsideBody=0 --equals byKind.whatsnew.emptyBody=0 --equals byKind.whatsnew.titleInsideBody=0 --equals byKind.databasecreated.emptyBody=0 --equals byKind.databasecreated.titleInsideBody=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#operation IDs" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\announcement-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\announcement-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#operation IDs" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\announcement-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\announcement-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\announcement-page.json --equals buttons=Dismiss
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#new (unreleased)" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\whatsnew-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\whatsnew-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#new (unreleased)" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\whatsnew-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\whatsnew-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\whatsnew-page.json --equals buttons=Dismiss
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#Database created" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\databasecreated-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\databasecreated-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#Database created" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\databasecreated-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\databasecreated-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\databasecreated-page.json --equals buttons=Dismiss
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#reseeded cleanly" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#reseeded cleanly" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page.json --equals "buttons=Details, Dismiss"
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#needs review" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#needs review" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-page.json --equals "buttons=Details, Decide, Dismiss"
 ```
 
@@ -138,7 +144,7 @@ kinds whose payload carries counts open detail, and the kinds whose payload does
 ### 3. Open a detail dialog and confirm it describes itself
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#reseeded cleanly" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page-detail.png --width 1280 --height 1000 --script-file scripts/testing/page-scripts/notification-detail-dialog.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\detail.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#reseeded cleanly" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-page-detail.png --width 1280 --height 1000 --script-file scripts/testing/page-scripts/notification-detail-dialog.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\detail.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\detail.json --equals "title=Source file reseeded cleanly" --greater-than headers=0 --greater-than bodyRows=0 --equals footRows=1 --equals everyRowMatchesHeaders=true
 ```
 
@@ -157,6 +163,7 @@ line.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --close
 docker stop -t 15 qt-notif-14
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-notif-14-bind\quotinatordata.db --sql "INSERT INTO System_ConsumerSchemaVersion (Version, AppliedAt) SELECT MAX(Version) + 1, '2026-01-01 00:00:00' FROM System_ConsumerSchemaVersion;"
 docker start qt-notif-14
@@ -166,9 +173,10 @@ dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claud
 docker start qt-notif-14
 dotnet script scripts/testing/http.csx -- --url http://localhost:19514/api/v1/health --wait-for 200 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-overshoot.mark
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-overshoot.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-overshoot.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-overshoot.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-overshoot.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-overshoot.json --equals "kindList=announcement=1 databasecreated=1 importreviewpending=1 reseedfileapplied=5 schemaversionovershoot=1 whatsnew=1"
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#schema version" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#schema version" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-page.json --equals opensDetail=false --equals "buttons=Reset the database, Dismiss"
 ```
 
@@ -184,14 +192,16 @@ check the insert reported a row before reading anything into the rendering.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-overshoot.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --close
 docker restart qt-notif-14
 dotnet script scripts/testing/http.csx -- --url http://localhost:19514/api/v1/health --wait-for 200 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-restart.mark
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-by-kind.json --equals rows=10 --equals anyButton=false --equals byKind.reseedfileapplied.expandsInPlace=5 --equals byKind.importreviewpending.expandsInPlace=1 --equals byKind.announcement.expandsInPlace=0 --equals byKind.whatsnew.expandsInPlace=0 --equals byKind.databasecreated.expandsInPlace=0 --equals byKind.schemaversionovershoot.expandsInPlace=0 --equals byKind.reseedfileapplied.opensDetail=0 --equals byKind.importreviewpending.opensDetail=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/#reseeded cleanly|expand" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-popup-detail.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/#needs review|expand" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-popup-detail.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/#schema version" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-popup.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/#reseeded cleanly|expand" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedfileapplied-popup-detail.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/#needs review|expand" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\importreviewpending-popup-detail.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/#schema version" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\schemaversionovershoot-popup.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
 ```
 
 **Expected:** nothing thrown since the overshoot was cleared; the `json` command exits `0`: ten rows (step
@@ -205,15 +215,16 @@ neither `ShowActionColumn` nor `ShowDismissAction`, so every row there is read-o
 is what asserts that absence: a row that grew a button in the popup would be a surface difference nobody
 decided.
 
-**The popup is per browser session, not per application run**, so each capture is a session of its own and
-none needs a restart. The restart above is what produces this step's mark.
+**The popup is shown once per process run until something dismisses it** (`StartupUxState`), and no
+capture here dismisses it, so every tab in the session reads it again. The restart above is what produces
+this step's mark.
 
 ### 6. Confirm a body's line breaks survive
 
 The what's-new body carries one line per changelog highlight.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\line-breaks.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\line-breaks.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\line-breaks.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\line-breaks.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\line-breaks.json --equals whiteSpace=pre-line --equals breaksHonoured=true
 ```
 
@@ -228,9 +239,9 @@ has nothing to declare about it.
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-restart.mark --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/http.csx -- --method POST --url "http://localhost:19514/api/v1/admin/database/reset?allowNoBackup=true" --api-key t2-308 --expect 200 --status
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-reset.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-reset.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-reset.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-reset.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-reset.json --equals kindList=reseedrecommended=1
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#no quotes" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-page.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#no quotes" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-page.png --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-page.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-page.json --equals opensDetail=false --equals "buttons=Back up, then reseed, Dismiss"
 ```
 
@@ -249,19 +260,22 @@ the database as the reset left it, and the recommendation stays active.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-restart.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --close
 docker restart qt-notif-14
 dotnet script scripts/testing/http.csx -- --url http://localhost:19514/api/v1/health --wait-for 200 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-second-restart.mark
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/notifications#whatsnew" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-final.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-final.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/notifications#whatsnew" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-final.png --script-file scripts/testing/page-scripts/notification-kinds.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-final.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\kinds-final.json --equals "kindList=announcement=1 reseedrecommended=1 whatsnew=1" --equals dismissedList=none
 dotnet script scripts/testing/http.csx -- --url "http://localhost:19514/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-14\quotes.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\quotes.json --equals totalCount=0
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-final.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-final.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url http://localhost:19514/ --out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-final.png --width 1000 --height 1200 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-final.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-14\popup-final.json --equals anyButton=false --equals byKind.reseedrecommended.rows=1 --equals byKind.reseedrecommended.expandsInPlace=0 --equals byKind.reseedrecommended.emptyBody=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:19514/#no quotes" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-popup.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --url "http://localhost:19514/#no quotes" --out C:\repos\Quotinator\.claude\temp\qt-notif-14\reseedrecommended-popup.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-second-restart.mark --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:19514/api/v1/import --api-key t2-308 --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-14 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-14\after-second-restart.mark --pattern "thrown: JsonReaderException" --at-least 1
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-14\browser-session.json --close
 ```
 
 **Expected:** every command exits `0`. The kinds read `announcement`, `reseedrecommended` and `whatsnew`,
@@ -278,9 +292,11 @@ so a listing taken the moment health answers `200` can precede it.
 
 ## Observed effect
 
-**Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, with the page scripts at
-`b4f7bb3d`, every command run as written: every step and the cleanup passed, with the readings below.
-Every `notification-row.js` reading reported `visible: true`.
+**Measured 2026-12-09** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `bcc5e985`, every command run as written, pages read through one browser session per run of
+the container that reads one, each closed after that run's last log read and before its stop: every step
+and the cleanup passed, with the readings below. Every `notification-row.js` reading reported
+`visible: true`.
 
 The expanded *reseeded cleanly* row in the popup (`reseedfileapplied-popup-detail.png`) was 850 px wide
 against 766 for the other rows, and its right edge was clipped, the status badge included:
@@ -290,7 +306,7 @@ step 5 captures save no result.
 | Kind | Trigger | Page | Popup |
 |---|---|---|---|
 | `Announcement` | cold start | no detail, `Dismiss` only | no detail, no button |
-| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail; its body renders 6 line boxes under `pre-line` against 5 under `normal` |
+| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail; its body renders 9 line boxes under `pre-line` against 5 under `normal` |
 | `DatabaseCreated` | cold start | no detail, `Dismiss` only | no detail, no button |
 | `ReseedFileApplied` | cold start, five bundled files | detail dialog: 8 headings, 2 rows and a `Total` row, every row one cell per heading; `Details, Dismiss` | expands in place, no button |
 | `ImportReviewPending` | the conflict fixture | detail dialog; `Details, Decide, Dismiss` | expands in place, no button |
