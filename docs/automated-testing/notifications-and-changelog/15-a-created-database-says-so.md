@@ -36,6 +36,9 @@ companion document's count depends on.
 `reenter` replaces the container, so step 1 reads its `[Runtime - Exception]` count before step 2
 re-enters.
 
+**Pages are read through one browser session**, opened in step 3 once step 2's restart has been waited
+on, and closed in the cleanup after its log read and before its stop. Step 2's stop has no session open.
+
 ## Steps
 
 ### 1. Cold start on an empty volume, and confirm the creation notification
@@ -85,9 +88,10 @@ pairs each rendered row with its kind through the API, and
 title holds the text in the URL fragment.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18515/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-page.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\page-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --url http://localhost:18515/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-page.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\page-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\page-by-kind.json --greater-than innerHeight=0 --equals byKind.databasecreated.rows=1 --equals byKind.databasecreated.emptyTitle=0 --equals byKind.databasecreated.titleInsideBody=0 --equals byKind.databasecreated.opensDetail=0 --equals byKind.databasecreated.extraButtons=
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18515/notifications#Database created" --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --url "http://localhost:18515/notifications#Database created" --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json --equals buttons=Dismiss
 ```
 
@@ -104,9 +108,10 @@ is wrong. An extra button means an action was wired to a notification that has n
 
 ## Observed effect
 
-**Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, with the page scripts at
-`b4f7bb3d`, every command run as written, with the readings below. The row's reading reported
-`visible: true`.
+**Measured 2026-12-10** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `681559d7`, every command run as written, the page read through one browser session opened
+in step 3 and closed in the cleanup after its log read and before its stop, with the readings below. The
+row's reading reported `visible: true`.
 
 A first boot on an empty volume wrote one `databasecreated` notification, titled *Database created*, its
 body *No database was found, so a new one was created at data schema v30 and app schema v9. There was
@@ -142,9 +147,11 @@ Remove the container, image and worktree afterwards.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-15
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-15
 ```
 
-**Expected:** the `log` command exits `0`, nothing thrown before the stop. The container's named volume goes
+**Expected:** the `log` command exits `0`, nothing thrown before the stop, and the browser session is
+closed. The container's named volume goes
 with it, so no database survives this document, and the output directory is removed.
