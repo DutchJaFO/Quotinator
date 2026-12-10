@@ -45,6 +45,10 @@ created this database, and 1.8.3 has no such producer.
 `reenter` replaces the container, so step 1 reads its `[Runtime - Exception]` count before step 2
 re-enters, and step 2 counts only what was logged since.
 
+**Pages are read through one browser session**, opened in step 3 once step 2's upgrade has been waited
+on, and closed in step 4 after its first log read and before its restart. The 1.8.3 run in step 1 and the
+run after step 4's restart read no page and have none.
+
 ## Steps
 
 ### 1. Create a released-shape database on the previous published tag
@@ -118,13 +122,14 @@ belongs to the row, which is what makes the crop's aim checkable. One row per su
 counts cover the rest.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/notifications --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --url http://localhost:18516/notifications --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\page-by-kind.json --greater-than innerHeight=0 --equals-json byKind.migrationapplied.rows=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum --equals byKind.migrationapplied.emptyTitle=0 --equals byKind.migrationapplied.opensDetail=0 --equals byKind.migrationapplied.expandsInPlace=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18516/notifications#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-page-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-row.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --url "http://localhost:18516/notifications#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-page-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\page-row.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\page-row.json --contains "title=Migration applied" --equals visible=true --equals opensDetail=false --equals expandsInPlace=false --equals buttons=Dismiss
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18516/ --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --url http://localhost:18516/ --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-by-kind.json --greater-than innerHeight=0 --greater-than byKind.migrationapplied.rows=0 --equals byKind.migrationapplied.opensDetail=0 --equals byKind.migrationapplied.expandsInPlace=0
-dotnet script scripts/testing/capture-page.csx -- --url "http://localhost:18516/#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-popup-row.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-row.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --url "http://localhost:18516/#Migration applied" --out C:\repos\Quotinator\.claude\temp\qt-notif-16\migrationapplied-popup-row.png --width 1000 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-row.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\popup-row.json --contains "title=Migration applied" --equals visible=true --equals opensDetail=false --equals expandsInPlace=false --equals buttons=
 ```
 
@@ -149,13 +154,15 @@ so the image shows that instead and says nothing about the layout.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18516/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-16\again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\again.json --where items:metadataKind=migrationapplied --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** every command exits `0`: nothing thrown before the stop, and the `migrationapplied` count is
+**Expected:** every command exits `0`: nothing thrown before the stop, the browser session is closed before
+the restart, and the `migrationapplied` count is
 step 2's sum, unchanged. Nothing was pending this time, so nothing was applied and nothing is reported;
 and even had the producer run, each migration's identity is its phase and version, so none of them could
 be written twice. Nothing was thrown by the replaced container.
@@ -165,8 +172,9 @@ removed by a restart, which nothing in this path should do.
 
 ## Observed effect
 
-**Measured 2026-11-29** against `quotinator:local` built from `0d7a826b`, in this form, every command run
-as written.
+**Measured 2026-12-10** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `1f260efe`, every command run as written, the pages read through one browser session
+opened in step 3 and closed in step 4 after its first log read and before its restart.
 
 1.8.3 started healthy with `799` quotes and wrote one notification of its own, carrying no
 `metadataKind` at all (that release predates typed metadata). Upgrading to this build, the log's two
@@ -174,22 +182,13 @@ as written.
 distinct bodies, none empty, across both the `App` and `Data` phases. Both surfaces rendered all `31` with
 no empty title, no detail dialog and no in-place detail, each against a `1400` viewport, among `33` rows in
 all: one `whatsnew` and the carried-forward `announcement`. The cropped row was `Migration applied (Data
-v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup; each
-image showed that one row, its title and a body naming what the migration did. That row sat near the top
-of both lists in this run, so the scroll into view had nothing to move. A second restart left the count at
-`31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was thrown at any read.
-
-The popup's 1000-pixel width wraps the row's date across two lines (`2026-11-` / `29 20:25`). It is not
-one of #371's requirements, and nothing in this document asserts it.
-
-**Measured 2026-11-22** and earlier on 2026-11-29, before the row crop: the same counts. The earlier
-2026-11-29 run's uncropped screenshots of the page and the popup held only the first `14` and `12` rows,
-which is why step 3 now crops to one row it has found.
+v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup. That row
+sat near the top of both lists in this run, so the scroll into view had nothing to move. A second restart
+left the count at `31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was
+thrown at any read.
 
 The counts are observed output, not assertions: the expectation is the log's own sum, and it moves
 whenever a migration is added.
-
-**Measured 2026-10-11**, in the PowerShell form this replaced: the same readings, at `29` migrations.
 
 **Against the pre-issue build the same upgrade read `migrations this run says it applied: 28` and
 `migrationapplied notifications: 0`.** The derived expectation being non-zero there is what makes this
