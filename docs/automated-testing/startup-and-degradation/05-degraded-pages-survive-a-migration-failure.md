@@ -48,6 +48,9 @@ render the degraded state, which is this document's subject; what changed is onl
 - **The page reads go through `capture-page.csx`.** It cannot read the browser console, so the console
   assertion is made from what a page script can read: every request the page issued, with its status
   (`performance.getEntriesByType('resource')`), and whether Blazor's own error banner is showing.
+- **Pages are read through one browser session**, opened in step 5 once step 2 has waited for the
+  degraded state, and closed at the start of step 6 before its restart. The 1.8.2 run and the recovered
+  run read no page through the browser and have none.
 - **Never assert a count, while degraded or after the remedy.** The first is a value read from a
   database the application could not open (index: *A degraded application is not expected to answer
   from its database*); the second depends on the bundled sources, which this test does not own. Step 6
@@ -172,14 +175,15 @@ Each page is read by the same committed page script,
 [`degraded-page-unwritable-data.js`](../../../scripts/testing/page-scripts/degraded-page-unwritable-data.js).
 
 ```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-05-out\browser-session.json --open
 dotnet script scripts/testing/http.csx -- --url http://localhost:18405/ --expect 200 --status
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18405/ --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\home.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\home.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-05-out\browser-session.json --url http://localhost:18405/ --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\home.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\home.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-05-out\home.json --equals reasonShown=true --equals stackTrace=false --equals errorUiShown=false --equals failuresOtherThan503=0
 dotnet script scripts/testing/http.csx -- --url http://localhost:18405/stats --expect 200 --status
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18405/stats --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\stats.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\stats.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-05-out\browser-session.json --url http://localhost:18405/stats --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\stats.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\stats.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-05-out\stats.json --equals reasonShown=true --equals stackTrace=false --equals errorUiShown=false --equals failuresOtherThan503=0
 dotnet script scripts/testing/http.csx -- --url http://localhost:18405/notifications --expect 200 --status
-dotnet script scripts/testing/capture-page.csx -- --url http://localhost:18405/notifications --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-05-out\browser-session.json --url http://localhost:18405/notifications --out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications.png --script-file scripts/testing/page-scripts/degraded-page-unwritable-data.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications.json --equals reasonShown=true --equals stackTrace=false --equals errorUiShown=false --equals failuresOtherThan503=0
 ```
 
@@ -198,6 +202,7 @@ page made that broke rather than being refused.
 ### 6. Apply the remedy, and confirm the container recovers with its content
 
 ```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-05-out\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-startup-05 --port 18405 --image quotinator:local
 dotnet script scripts/testing/http.csx -- --url http://localhost:18405/api/v1/health --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18405/api/v1/quotes --expect 200 --status
@@ -216,7 +221,7 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18405/api/v1/no
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-05-out\notifications-api.json --contains items=migrationapplied
 ```
 
-**Expected:** the seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. `/health` and all three pages answer `200`, and both TestProbe commands exit `0`: the sentinel quote from step 1 is still there, and the notifications list holds a notification of kind `migrationapplied`, which the application writes for each migration it applies.
+**Expected:** the browser session is closed before the restart. The seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. `/health` and all three pages answer `200`, and both TestProbe commands exit `0`: the sentinel quote from step 1 is still there, and the notifications list holds a notification of kind `migrationapplied`, which the application writes for each migration it applies.
 
 **This is the positive control and the remedy proof in one step.** Every assertion above is about a
 degraded container, so without a passing case this document would stay green against a build that
@@ -228,8 +233,9 @@ remedy does not work. A missing sentinel means the remedy cost the operator thei
 
 ## Observed effect
 
-**Measured 2026-11-16** against `quotinator:local` built from `2fd67742`, upgrading a `1.8.2` volume holding
-the sentinel quote.
+**Measured 2026-12-11** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `016aac79`, upgrading a `1.8.2` volume holding the sentinel quote, every command run as
+written, the pages read through one browser session opened in step 5 and closed at the start of step 6.
 
 The process stays up and `/health` settles at `503 unhealthy` with the data-directory reason:
 
