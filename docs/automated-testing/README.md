@@ -139,15 +139,13 @@ of what the user was told; the audit trail is the database's record of its own a
 them, indirect evidence at best; a log line says what the application believed it did. Each can lead to
 the proof, and none stands in for it. Found 2026-11-13 (#348): three documents counted audit rows as
 evidence, and the `Purged` row the seed writes turned out to be written whatever the purge removed, so a
-rising count had never shown that anything existed to remove. Where a document must read a log line
-because nothing else exposes a decision, it says so, and the gap is the application's to close.
+rising count had never shown that anything existed to remove. A log line is never evidence: the log is
+read only for an unhandled exception. Where nothing but the log exposes a decision, the gap is the
+application's to close.
 
 **A test cannot distinguish causes the application does not expose.** Where the answer is cause 3 and
 the missing observation is the application's own, the fix belongs in the application: normal logging
-should not be swallowing a decision an operator would want to know about. A test may raise the log
-level to see it (`Quotinator__LogLevel=debug`, as
-[`11-batch-id-validation-and-request-log-status.md`](import-and-staged-actions/11-batch-id-validation-and-request-log-status.md)
-does), but raising the level cannot conjure a line nobody writes.
+should not be swallowing a decision an operator would want to know about.
 
 ### A document is reviewed every time it is used, and converted before it runs
 
@@ -328,9 +326,21 @@ all: the state has to be constructed. And a test whose precondition comes from a
 break, where a fixture is what keeps the test runnable while that path is being fixed (see *Depending
 on content is not the same as depending on another test* above).
 
-### Read the log before the application stops
+### Read the log only to check for unhandled exceptions, and before the application stops
 
-**A container's log is read for `[Runtime - Exception]` lines before anything stops or restarts it,
+**The log is read for one thing: an exception nothing handled** (developer direction, 2026-12-12), the
+`[Runtime - Exception] <id> not handled (<where>)` line the application writes from its request
+middleware, a background thread, or an unobserved task. Everything else a test proves is expected in the
+response of the endpoint it calls; where a response does not carry it, that is the application's gap to
+close, not a line for the test to read.
+
+**And only with a positive control in the same run.** A count of `0` reads the same whether nothing went
+unhandled or the pattern could never have matched, as on a build that does not write the line at all (see
+*A negative assertion needs a positive control in the same run* below). A test with no way to produce an
+unhandled exception of its own reads no log. Reading it because a stop is coming up, with nothing the test
+proves depending on it, is looking for exceptions at a convenient moment, not testing.
+
+**Where a test does read the log, it reads it before anything stops or restarts the container,
 `docker stop`, `docker restart`, or `test-env.csx destroy`** (developer direction, 2026-09-19). Stopping
 the application logs exceptions of its own: a `SocketException (125)` for each port it listens on, on
 every stop, and an `OperationCanceledException` for each page still connected. Read afterwards, they are
@@ -352,11 +362,11 @@ condition read 5 lines with the old page open and exactly 2 with it closed.
 
 **Every page a test reads goes through one browser session, opened with `capture-page.csx --session
 <file> --open` before the first capture and closed with `--close` in the cleanup, after the last log
-read** (developer direction, 2026-12-06). The only exception is a test where changing sessions is part
+read where the test has one** (developer direction, 2026-12-06). The only exception is a test where changing sessions is part
 of what it observes, and it says so in its `Determinism` section. A stop or restart after a capture is
 not one: the session is closed before the stop, per the rule above, and a new one opened after it.
 
-**Around every stop the order is: read the log, close the session, stop.** The log is read while the page
+**Around every stop the order is: read the log where the test reads it, close the session, stop.** The log is read while the page
 is still open, so nothing the close causes can land inside a window the test counts, and the page is gone
 before the application is, so it never reconnects to the next one. The cleanup follows the same order with
 `destroy` as its stop. A session is opened only once the container's start has been waited on (healthy,
