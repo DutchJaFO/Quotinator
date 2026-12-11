@@ -60,7 +60,8 @@
 //                         where 503 is the expected outcome.
 //
 // destroy options:
-//   --name  <name>        Container name; removes it and its <name>-data volume (required)
+//   --name  <name>        Container name; removes it, its anonymous volume and its <name>-data volume
+//                         (required)
 //   --bind                Declares the container used a bind mount, so there is no named volume to
 //                         remove. The directory itself is the document's to clean up.
 
@@ -126,7 +127,7 @@ string? bind  = Value("--bind");
 
 if (command == "destroy")
 {
-    Run($"rm -f {name}", ignoreFailure: true);
+    Run($"rm -f -v {name}", ignoreFailure: true);
 
     // A bind-mounted test never creates the named volume, so removing it would always fail, and a
     // failure here would be reported as the test's, not as this script's.
@@ -165,7 +166,11 @@ if (!fresh) Run($"stop -t 15 {name}", ignoreFailure: true, quiet: true);
 
 // The container always goes, on both commands: reenter is about keeping the *data*, and a container
 // still holding the database open would stop the new one from reading it.
-Run($"rm -f {name}", ignoreFailure: true, quiet: true);
+//
+// -v because the image declares VOLUME /app/data and the test mounts /data, so Docker gives every
+// container an anonymous volume that `rm -f` alone leaves behind. -v removes only anonymous volumes,
+// never the named <name>-data volume reenter keeps.
+Run($"rm -f -v {name}", ignoreFailure: true, quiet: true);
 
 // One DataProtection key ring for every test container, so a cookie the browser pane kept from an
 // earlier one still decrypts. Without it each container starts with its own keys, and the first page a
