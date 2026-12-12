@@ -19,7 +19,7 @@ namespace Quotinator.Api.Tests.OpenApi;
 /// live spec from #195's own T2 pass with a deterministic, repeatable assertion.
 /// </summary>
 [TestClass]
-public class OpenApiSpecEndpointTests
+public partial class OpenApiSpecEndpointTests
 {
     private static WebApplicationFactory<Program> CreateFactory() =>
         new QuotinatorWebApplicationFactory().WithWebHostBuilder(builder =>
@@ -247,6 +247,28 @@ public class OpenApiSpecEndpointTests
                 "…without dropping the count that reports real writes.");
         }
     }
+
+    /// <summary>
+    /// #534: on ASP.NET Core 11 the document is OpenAPI 3.2, the framework's default, which the developer chose
+    /// to publish rather than hold at 3.1. Microsoft's pages name the version only as <c>OpenAPI 3.2</c>, so a
+    /// patch number is accepted but not required.
+    /// </summary>
+    [TestMethod]
+    public async Task OpenApiDocument_DeclaresOpenApi32()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = factory.CreateClient();
+
+        JsonDocument? doc = await client.GetFromJsonAsync<JsonDocument>("/openapi/v1.json", TestContext.CancellationToken);
+
+        string? version = doc!.RootElement.GetProperty("openapi").GetString();
+
+        Assert.IsTrue(version is not null && OpenApi32Version().IsMatch(version),
+            $"/openapi/v1.json must declare OpenAPI 3.2; it declares '{version}'.");
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^3\.2(?:\.\d+)?$")]
+    private static partial System.Text.RegularExpressions.Regex OpenApi32Version();
 
     public TestContext TestContext { get; set; }
 }
