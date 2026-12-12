@@ -4,7 +4,11 @@ Summary of all CVEs this project has been alerted to. See [`docs/workflow/cve.md
 
 ## Active
 
-None.
+| CVE | Package | Version range | Status | Projects | Issue |
+|-----|---------|---------------|--------|----------|-------|
+| CVE-2026-128145 | `System.Text.Json` | >= 10.0.0, <= 10.0.15; = 11.0.0 | Patch Available | [Api](../../src/Quotinator.Api/CVE/CVE-2026-128145.md), [Api.Tests](../../tests/Quotinator.Api.Tests/CVE/CVE-2026-128145.md) | N/A |
+| CVE-2026-136570 | `System.Text.Json` | >= 10.0.0, <= 10.0.15; = 11.0.0 | Patch Available | [Api](../../src/Quotinator.Api/CVE/CVE-2026-136570.md), [Api.Tests](../../tests/Quotinator.Api.Tests/CVE/CVE-2026-136570.md) | N/A |
+| CVE-2026-136568 | `Microsoft.Extensions.Validation` | >= 10.0.0, <= 10.0.15 | Patch Available | [Api.Tests](../../tests/Quotinator.Api.Tests/CVE/CVE-2026-136568.md) | N/A |
 
 ## Archived
 
