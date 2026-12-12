@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 2)
+**Status:** In progress (step 3)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Developer's review of step 2, then step 3.** No question is open: decision A was answered 2026-12-12, and
+**Developer's review of step 3, then step 4.** No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -169,7 +169,7 @@ converted as the rule requires.
 
 ### 2. Write the four tests and confirm them red
 
-**Status:** 🔄 Waiting for the developer's review
+**Status:** ✅ Done: accepted by the developer 2026-12-12
 
 In `RepositoryStructureTests.DotnetPlatform.cs`, reading the files as text through the class's existing
 `RepoRoot` and `FindProjectFiles()`:
@@ -209,9 +209,28 @@ And in `tests/Quotinator.Api.Tests/OpenApi/OpenApiSpecEndpointTests.cs`:
 
 ### 3. Retarget every project to `net11.0`
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Waiting for the developer's review
 
 All 25 `.csproj` files. Build, and record every warning and error before step 4 changes anything else.
+
+**Done 2026-12-12, for review.**
+
+- Every `<TargetFramework>` in `src/` (10), `tests/` (13) and `tools/` (2) now reads `net11.0`; no project file,
+  `.props` or `.targets` names `net10.0`.
+- `dotnet build --configuration Release`: **0 errors, 57 warnings**, of two kinds:
+  - **45 `IDE0028`**, up from the 8 seen on `net10.0`. C# 15 is the default language on `net11.0`, so the analyzer
+    now also offers collection-expression arguments (`[with(comparer), …]`) wherever a collection is built with
+    a constructor argument and an initializer. The 37 new ones are in `src/` (Changelog, Data, Core, Api) and
+    `tools/Quotinator.Tools.TestProbe`, files this issue had not touched; step 6 covers them under its "any
+    further warning" clause, and this record is their report.
+  - **6 `NU1510`** (each printed twice): *"PackageReference … will not be pruned. This package is automatically
+    available and does not need to be referenced explicitly."* For `Microsoft.Extensions.Logging.Abstractions`
+    in Core, Data, Logging, Changelog and Core.Tests, and for `System.Text.Json` in Api. The second is the
+    security pin step 5 re-checks; the first is a package step 4 moves, and both are steps 4 to 6's to clear.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,320 passed, 3 failed**. The
+  three are the guards still waiting for their own steps: `Dockerfile_BuildsAndRunsOnDotnet11Images` (step 8),
+  `Ci_BuildsWithTheDotnet11Sdk` (step 7) and `OpenApiDocument_DeclaresOpenApi32` (step 4).
+  `EveryProject_TargetsNet11` is green.
 
 ### 4. Move the release-line packages to 11.x
 
