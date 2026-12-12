@@ -16,58 +16,71 @@ Nothing beyond the Fresh profile.
   fixture, the same way [`03-batch-id-mode-alias.md`](03-batch-id-mode-alias.md) obtains one, so the
   apply has a decided action to write. Borrowing a batch from another test would make this unrunnable
   alone. Until #411 it previewed the curated file, which since #373 stages only already-applied no-ops.
+- **The `detail` is asserted to name `batchId`.** The numeric-parameters message names the numeric
+  parameters and not `batchId`, so a `detail` naming `batchId` can only be the right message.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-11-out
 dotnet script scripts/testing/test-env.csx -- create --name qt-import-11 --port 18611
-$base = "http://localhost:18611/api/v1"
 ```
 
-**Expected:** the health poll returns, so the container is up.
+**Expected:** every command exits `0`: the health poll returns, so the container is up.
+
+**On failure:** every step below calls this container. Stop.
 
 ### 2. Call all three staged-action endpoints with no `batchId`
 
-```powershell
-foreach ($action in 'apply', 'discard', 'reverse') {
-  $problem = dotnet script scripts/testing/http.csx -- --method POST `
-    --url "$base/import/actions/$action" --expect 422 | ConvertFrom-Json
-  "$action -> $($problem.status): $($problem.detail)"
-}
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/actions/apply --expect 422 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply.json --contains detail=batchId
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/actions/discard --expect 422 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\discard.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\discard.json --contains detail=batchId
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/actions/reverse --expect 422 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\reverse.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\reverse.json --contains detail=batchId
 ```
 
-**Expected:** all three bodyless calls return `422` with a `detail` naming the missing `batchId`,
-**never** the generic "Numeric parameters..." message.
+**Expected:** every command exits `0`: all three bodyless calls return `422` with a `detail` naming the
+missing `batchId`, never the generic "Numeric parameters..." message.
 
 **On failure:** the numeric-parameters message means the binder rejected the call before the handler
 ran, which is how a required, non-nullable `batchId` behaves; read the endpoint's declaration of
 `batchId`. Any status other than `422` means the endpoint no longer rejects a missing `batchId` at all.
+Stop: do not run step 3.
 
 ### 3. Stage a batch for the happy path, this document's own
 
-```powershell
-$fixture = Join-Path $env:TEMP "qt-import-11-fixture"
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports $fixture | Out-Null
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import/preview" `
-              --file (Join-Path $fixture "conflicting.json") --duplicate-resolution skip `
-            | ConvertFrom-Json).batchId
-$batchId
+```
+dotnet script scripts/testing/stage-import-conflict.csx -- --imports C:\repos\Quotinator\.claude\temp\qt-import-11-out\fixture
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/preview --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\fixture\conflicting.json --duplicate-resolution skip --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json --not-empty batchId
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18611/api/v1/import/actions/apply?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply-url.txt
 ```
 
-**Expected:** a non-empty `batchId`, which the next step applies.
+**Expected:** every command exits `0`: the preview answers `200` with a non-empty `batchId`, and the apply
+URL carries it.
+
+**On failure:** with no `batchId` there is nothing for step 4 to apply. Stop.
 
 ### 4. Apply that batch with a real `batchId`
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/apply?batchId=$batchId" --expect 200 --status
+```
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply-url.txt --expect 200 --status
 ```
 
 **Expected:** `200`, proving the fix did not simply make the endpoint return `422` unconditionally.
 
+**On failure:** a `422` here means the endpoint rejects a `batchId` it was given. Stop.
+
 ## Observed effect
+
+**Measured 2026-12-12** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
+working tree on `b221d98d`, every command run as written: 13 commands in the steps and 2 in the cleanup,
+all exiting `0`. Each of the three bodyless calls answered `422` with the `detail` *You must provide a
+batchId.* The preview answered `200` with a `batchId`, and applying it answered `200`.
 
 **Found live via manual Visual Studio testing (T1), not by this suite.**
 
@@ -92,7 +105,9 @@ Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-11
-Remove-Item -LiteralPath $fixture -Recurse -Force
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-11
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-11-out
+```
+
+**Expected:** every command exits `0`.
