@@ -644,17 +644,19 @@
   <Folder Name="/CVE/" />
   <Folder Name="/CVE/Quotinator.Api/">
     <File Path="src/Quotinator.Api/CVE/.gitkeep" />
-    <File Path="src/Quotinator.Api/CVE/CVE-2026-128145.md" />
-    <File Path="src/Quotinator.Api/CVE/CVE-2026-136570.md" />
   </Folder>
   <Folder Name="/CVE/Quotinator.Api/archived/">
+    <File Path="src/Quotinator.Api/CVE/archived/CVE-2026-128145.md" />
+    <File Path="src/Quotinator.Api/CVE/archived/CVE-2026-136570.md" />
     <File Path="src/Quotinator.Api/CVE/archived/CVE-2026-49451.md" />
   </Folder>
   <Folder Name="/CVE/Quotinator.Api.Tests/">
     <File Path="tests/Quotinator.Api.Tests/CVE/.gitkeep" />
-    <File Path="tests/Quotinator.Api.Tests/CVE/CVE-2026-128145.md" />
-    <File Path="tests/Quotinator.Api.Tests/CVE/CVE-2026-136568.md" />
-    <File Path="tests/Quotinator.Api.Tests/CVE/CVE-2026-136570.md" />
+  </Folder>
+  <Folder Name="/CVE/Quotinator.Api.Tests/archived/">
+    <File Path="tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-128145.md" />
+    <File Path="tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md" />
+    <File Path="tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136570.md" />
   </Folder>
   <Folder Name="/CVE/Quotinator.Changelog/">
     <File Path="src/Quotinator.Changelog/CVE/.gitkeep" />
