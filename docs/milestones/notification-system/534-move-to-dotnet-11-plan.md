@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Developer's review of this plan, then execute from step 2.** No question is open: decision A was answered
+**Developer's review of this plan, then execute from step 1.** No question is open: decision A was answered
 2026-12-12, and B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -59,10 +59,10 @@ rate limiting.
 |---|---|---|
 | `Microsoft.AspNetCore.Mvc.Testing` | 10.0.16 | 11.0.1 |
 | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 11.0.1 |
-| `Microsoft.Data.Sqlite`, `Microsoft.Extensions.Http`, `Microsoft.Extensions.Logging.Abstractions` | 11.0.0 | latest 11.0.x, read in step 5 |
-| `Serilog.AspNetCore`, `Serilog.Extensions.Logging` | 11.0.1 | latest 11.0.x, read in step 5 |
-| `Microsoft.Extensions.Validation` (security pin) | 10.0.16 | removed, or 11.0.1 if still needed: step 6 |
-| `System.Text.Json` (security pin) | 11.0.1 | removed, or latest 11.0.x if still needed: step 6 |
+| `Microsoft.Data.Sqlite`, `Microsoft.Extensions.Http`, `Microsoft.Extensions.Logging.Abstractions` | 11.0.0 | latest 11.0.x, read in step 4 |
+| `Serilog.AspNetCore`, `Serilog.Extensions.Logging` | 11.0.1 | latest 11.0.x, read in step 4 |
+| `Microsoft.Extensions.Validation` (security pin) | 10.0.16 | removed, or 11.0.1 if still needed: step 5 |
+| `System.Text.Json` (security pin) | 11.0.1 | removed, or latest 11.0.x if still needed: step 5 |
 
 `Dapper`, `Dapper.Contrib`, `JsonSchema.Net`, `Microsoft.CodeAnalysis.CSharp`,
 `Microsoft.VisualStudio.Azure.Containers.Tools.Targets`, `MSTest`, `Scalar.AspNetCore`, `Serilog` and
@@ -81,21 +81,21 @@ rate limiting.
   updated. Affected documents: `src/Quotinator.Api/CVE/CVE-2026-128145.md` and `CVE-2026-136570.md`,
   `tests/Quotinator.Api.Tests/CVE/CVE-2026-128145.md`, `CVE-2026-136568.md` and `CVE-2026-136570.md`.
 - **`src/Quotinator.Api/CVE/archived/CVE-2026-49451.md`** (`Microsoft.OpenApi`) records that the advisory
-  also covers a `Microsoft.OpenApi` 3.x range. ASP.NET Core 11 brings 3.x, so step 6 reads which version
+  also covers a `Microsoft.OpenApi` 3.x range. ASP.NET Core 11 brings 3.x, so step 5 reads which version
   resolves and holds it against that range; a hit reopens the CVE per `cve.md`.
 
 ### Where .NET 10 is named
 
-Named as the platform, and changed by step 11: `CLAUDE.md` (Developer Context), `README.md` (stack table,
+Named as the platform, and changed by step 10: `CLAUDE.md` (Developer Context), `README.md` (stack table,
 prerequisites), `CONTRIBUTING.md`, `docs/docker.md`, `docs/ci-cd.md`, `docs/running-locally.md`,
 `docs/openapi.md`, `SOURCES.md` (`Microsoft.AspNetCore.OpenApi` row), the `AboutDescription` string in
 `UI.en-GB.json`, `UI.de.json` and `UI.nl.json`, `tests/Quotinator.Api.Tests/CVE/CVE-2026-136568.md`, and the
 header of `docs/security/README.md`'s Docker base image section (decision C). `.claude/hooks/session-start.sh`
-installs the SDK rather than naming it, and step 8 moves it (decision B).
+installs the SDK rather than naming it, and step 7 moves it (decision B).
 
 Named as history, and left as written: *since .NET 10 the exception-handler middleware…* in `Program.cs`,
 ADR 022, `docs/logging.md` and two test classes (still true; the tests that pin the behaviour run on .NET 11
-in step 12), the changelogs, and the dated scan records in `docs/security/README.md`.
+in step 11), the changelogs, and the dated scan records in `docs/security/README.md`.
 
 ### Test files the IDE0028 fixes touch
 
@@ -121,21 +121,26 @@ if wanted.
 **Answered 2026-12-12: accept 3.2.** `AddOpenApi` keeps the framework default; no `OpenApiVersion` is set.
 What follows from it:
 
-- The published contract changes, so step 14 gives it a changelog `highlights` entry, in plain words.
-- `Scalar.AspNetCore` 3.4.3 must render a 3.2 document: step 5 reads Scalar's own documentation for the
-  OpenAPI versions it supports, and asks before going further if it names no 3.2 support.
-- Verification row 6 asserts `3.2.0`, red until step 5 moves the package.
+- The published contract changes, so step 13 gives it a changelog `highlights` entry, in plain words.
+- **Scalar renders 3.2, checked 2026-12-12 against Scalar's own changelogs.** `Scalar.AspNetCore` 3.4.3
+  bundles `@scalar/api-reference` 1.87.0 (`integrations/dotnet/aspnetcore/CHANGELOG.md`). That package added
+  OpenAPI 3.2 features from 1.71.0 to 1.86.2 (*Support OpenAPI 3.2 `in: querystring` parameters*, 1.72.0, and
+  others), and `@scalar/openapi-parser` 0.23.0 *adds support for OpenAPI 3.2.0*; no later entry reverts it.
+  Scalar keeps its version.
+- Microsoft's pages say *OpenAPI 3.2* and `OpenApi3_2` but print no literal `openapi` value, so verification
+  row 6 asserts that the field reads `3.2` or `3.2.` followed by a patch number. It is red until step 4 moves
+  the package.
 
 ### B. `.claude/hooks/session-start.sh`
 
 It installs the .NET 10 SDK in Claude Code cloud sessions. **Not a question** (developer, 2026-12-12: *you
 were told to switch the entire project to dotnet 11*): the issue moves every build to .NET 11, and this is one
-of them. Step 8 moves it.
+of them. Step 7 moves it.
 
 ### C. `docs/security/README.md`'s Docker base image section
 
 Its table lists OS findings in `aspnet:10.0` on Ubuntu 24.04; the new image is Ubuntu 26.04. Not a question
-either, for the same reason: step 11 changes the section's header to `aspnet:11.0` and says the table
+either, for the same reason: step 10 changes the section's header to `aspnet:11.0` and says the table
 describes the image before the move, to be replaced at the next T4 scan, which belongs to milestone close.
 The dated records stay as history.
 
@@ -143,12 +148,7 @@ The dated records stay as history.
 
 ## Steps
 
-### 1. Answer decisions A, B and C
-
-**Status:** 🔄 Waiting for the developer's review: A answered 2026-12-12; B and C are in scope by the issue
-itself.
-
-### 2. Add the touched test files to the IDE0008/IDE0090 scoped lists
+### 1. Add the touched test files to the IDE0008/IDE0090 scoped lists
 
 **Status:** ⬜ Not started
 
@@ -156,7 +156,7 @@ itself.
 and `tests/Quotinator.Data.Tests/Diagnostics/SqlTextCaseGuardTests.cs` join both lists; each file is
 converted as the rule requires.
 
-### 3. Write the three structure tests and confirm them red
+### 2. Write the four tests and confirm them red
 
 **Status:** ⬜ Not started
 
@@ -172,24 +172,29 @@ In `RepositoryStructureTests.DotnetPlatform.cs`, reading the files as text throu
 - `Ci_BuildsWithTheDotnet11Sdk`: every `dotnet-version:` in `.github/workflows/*.yml` is `11.x`. Red today on
   `_build-test.yml`.
 
-The test proves the files say .NET 11; that the image built from them runs is step 13's.
+These prove the files say .NET 11; that the image built from them runs is step 12's.
 
-### 4. Retarget every project to `net11.0`
+And in `tests/Quotinator.Api.Tests/OpenApi/OpenApiSpecEndpointTests.cs`:
+
+- `OpenApiDocument_DeclaresOpenApi32`: the real `/openapi/v1.json`'s `openapi` field reads `3.2` or `3.2.`
+  followed by a patch number (decision A). Red today, which publishes 3.1.
+
+### 3. Retarget every project to `net11.0`
 
 **Status:** ⬜ Not started
 
-All 25 `.csproj` files. Build, and record every warning and error before step 5 changes anything else.
+All 25 `.csproj` files. Build, and record every warning and error before step 4 changes anything else.
 
-### 5. Move the release-line packages to 11.x
+### 4. Move the release-line packages to 11.x
 
 **Status:** ⬜ Not started
 
 `Directory.Packages.props` per the package table, each to the latest 11.0.x `dotnet package search` reports
 at the time. Fix what `Microsoft.OpenApi` 3.x breaks in `src/Quotinator.Api/OpenApi/` and `Program.cs`,
-checking each change against the 3.x API. Per decision A, the document's version is left at the 3.2 default,
-and Scalar's support for 3.2 is read from Scalar's own documentation.
+checking each change against the 3.x API. Per decision A, the document's version is left at the 3.2 default;
+`OpenApiDocument_DeclaresOpenApi32` turns green here.
 
-### 6. Re-check the two security pins
+### 5. Re-check the two security pins
 
 **Status:** ⬜ Not started
 
@@ -200,15 +205,15 @@ longer resolves as a package at all, stays removed and its CVE documents are clo
 needed is restored at its 11.x patched version and its documents updated to say why. The resolved
 `Microsoft.OpenApi` is held against CVE-2026-49451's ranges.
 
-### 7. Clear the analyzer warnings
+### 6. Clear the analyzer warnings
 
 **Status:** ⬜ Not started
 
 The eight `IDE0028`s, with the collection-expression-argument form C# 15 supports on `net11.0`, each read
-against the C# 15 documentation rather than taken from the fixer as given; and any further warning steps 4
-to 6 surfaced, each reported before it is fixed if it lies outside a file this issue touched.
+against the C# 15 documentation rather than taken from the fixer as given; and any further warning steps 3
+to 5 surfaced, each reported before it is fixed if it lies outside a file this issue touched.
 
-### 8. Move CI and the cloud-session hook to the .NET 11 SDK
+### 7. Move CI and the cloud-session hook to the .NET 11 SDK
 
 **Status:** ⬜ Not started
 
@@ -218,20 +223,20 @@ to 6 surfaced, each reported before it is fixed if it lies outside a file this i
   present, so an image carrying only a .NET 10 SDK would keep it and fail to build; the check becomes
   whether an 11.x SDK is installed. Its echo lines follow.
 
-### 9. Move the Docker image to the .NET 11 images
+### 8. Move the Docker image to the .NET 11 images
 
 **Status:** ⬜ Not started
 
 `docker/Dockerfile`: `sdk:11.0` and `aspnet:11.0`. `docker build -f docker/Dockerfile -t quotinator:local .`
 reports no warning.
 
-### 10. Run the structure tests green
+### 9. Run the structure tests green
 
 **Status:** ⬜ Not started
 
-The three tests of step 3.
+The three `RepositoryStructureTests` of step 2.
 
-### 11. Update the documentation
+### 10. Update the documentation
 
 **Status:** ⬜ Not started
 
@@ -239,23 +244,23 @@ Every file under *Where .NET 10 is named*, as decided in B and C. `docs/running-
 Studio release as Microsoft's .NET 11 pages do: *Visual Studio 2026*, with no minimum build, since Microsoft
 states none. The three `AboutDescription` strings change together (`TranslationCompletenessTests`).
 
-### 12. Full build, test run and vulnerability check
+### 11. Full build, test run and vulnerability check
 
 **Status:** ⬜ Not started
 
 `dotnet build --configuration Release`, `dotnet test --configuration Release --verbosity normal -m:1`, and
 `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`.
 
-### 13. T2 against the .NET 11 image
+### 12. T2 against the .NET 11 image
 
 **Status:** ⬜ Not started
 
 Scope, per the automated-testing README: the smoke set; `api-surface/04` (operation ids, the OpenAPI
 document), and `api-surface/06` (the antiforgery cookie, under the changed Blazor antiforgery validation).
-Each document run as written, each command alone, against `quotinator:local` from step 9. Reported as read
+Each document run as written, each command alone, against `quotinator:local` from step 8. Reported as read
 (ADR 029): a smoke step owned by #438, #469, #472 or #503 that fails keeps this row ❌.
 
-### 14. Record the change in the unreleased changelog
+### 13. Record the change in the unreleased changelog
 
 **Status:** ⬜ Not started
 
@@ -272,13 +277,13 @@ At *Waiting for release*: `changelog.en.json`, `.nl.json` and `.de.json` in lock
 | 2 | ❌ | The image builds on `sdk:11.0` and runs on `aspnet:11.0` | Unit test | `RepositoryStructureTests.Dockerfile_BuildsAndRunsOnDotnet11Images` |
 | 3 | ❌ | CI builds with the .NET 11 SDK | Unit test | `RepositoryStructureTests.Ci_BuildsWithTheDotnet11Sdk` |
 | 4 | ❌ | Every release-line package is on 11.x | Live | `dotnet package list --project Quotinator.slnx` lists no `Microsoft.*` or `Serilog.*` release-line package below 11.0.0 |
-| 5 | ❌ | Each security pin re-checked; an unneeded one removed and its CVE documents archived | Live | Step 6's two readings per pin, recorded in the step; `docs/security/README.md` matches |
-| 6 | ❌ | The OpenAPI document's version is as decision A answers | Unit test | `OpenApiSpecEndpointTests.OpenApiDocument_DeclaresOpenApi32`, reading `openapi: 3.2.0` from the real `/openapi/v1.json`; written with step 3's tests, red until step 5 |
+| 5 | ❌ | Each security pin re-checked; an unneeded one removed and its CVE documents archived | Live | Step 5's two readings per pin, recorded in the step; `docs/security/README.md` matches |
+| 6 | ❌ | The OpenAPI document's version is as decision A answers | Unit test | `OpenApiSpecEndpointTests.OpenApiDocument_DeclaresOpenApi32`, the real `/openapi/v1.json`'s `openapi` field is 3.2; written in step 2, red until step 4 |
 | 7 | ❌ | Documentation names .NET 11 as the platform | Live | `Grep` for `\.NET 10` outside the files listed as history returns nothing |
 | 8 | ❌ | Local build is clean | Live | `dotnet build --configuration Release`: `0 Warning(s)`, `0 Error(s)` |
 | 9 | ❌ | Tests pass with no warning | Live | `dotnet test --configuration Release --verbosity normal -m:1`: every test passes, `0 Warning(s)`, `0 Error(s)` |
 | 10 | ❌ | Docker build is clean | Live | `docker build -f docker/Dockerfile -t quotinator:local .` succeeds with no warning |
 | 11 | ❌ | No vulnerable package | Live | `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`: no vulnerable package in any project |
-| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 13's scope, every step passing |
+| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12's scope, every step passing |
 | 13 | ❌ | CI builds and tests on .NET 11 | Live | The branch's next CI run: *Build & Test* green on `11.x` |
 | 14 | ❌ | The add-on runs on the Ubuntu 26.04 image under the HA supervisor | T3 | Beta add-on installed from this release: starts, ingress loads, `/data` holds the database |
