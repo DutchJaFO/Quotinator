@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 1)
+**Status:** In progress (step 2)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Developer's review of step 1, then step 2.** No question is open: decision A was answered 2026-12-12, and
+**Developer's review of step 2, then step 3.** No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -150,7 +150,7 @@ The dated records stay as history.
 
 ### 1. Add the touched test files to the IDE0008/IDE0090 scoped lists
 
-**Status:** 🔄 Waiting for the developer's review
+**Status:** ✅ Done: accepted by the developer 2026-12-12
 
 `.editorconfig`: the new partial `tests/Quotinator.Api.Tests/Solution/RepositoryStructureTests.DotnetPlatform.cs`
 and `tests/Quotinator.Data.Tests/Diagnostics/SqlTextCaseGuardTests.cs` join both lists; each file is
@@ -169,7 +169,7 @@ converted as the rule requires.
 
 ### 2. Write the four tests and confirm them red
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Waiting for the developer's review
 
 In `RepositoryStructureTests.DotnetPlatform.cs`, reading the files as text through the class's existing
 `RepoRoot` and `FindProjectFiles()`:
@@ -189,6 +189,23 @@ And in `tests/Quotinator.Api.Tests/OpenApi/OpenApiSpecEndpointTests.cs`:
 
 - `OpenApiDocument_DeclaresOpenApi32`: the real `/openapi/v1.json`'s `openapi` field reads `3.2` or `3.2.`
   followed by a patch number (decision A). Red today, which publishes 3.1.
+
+**Done 2026-12-12, for review.**
+
+- `RepositoryStructureTests.DotnetPlatform.cs` holds the three structure tests. Their paths are computed inside
+  each test rather than as static fields, since static initialisers in different files of a partial class have
+  no defined order and `RepoRoot` lives in another file. `OpenApiSpecEndpointTests` gains
+  `OpenApiDocument_DeclaresOpenApi32` and becomes `partial` for its generated regex.
+- `OpenApiSpecEndpointTests.cs` was in the IDE0008 list but not the IDE0090 list; touched here, it joins the
+  second. Neither escalation reports anything in the two files.
+- **Red**, `dotnet test tests/Quotinator.Api.Tests --configuration Release`, 2026-12-12: 4 failed, 1,524 passed.
+  The four, each for the reason it exists:
+  - `EveryProject_TargetsNet11`: all 25 projects `targets net10.0`.
+  - `Dockerfile_BuildsAndRunsOnDotnet11Images`: `FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build` and
+    `FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime`.
+  - `Ci_BuildsWithTheDotnet11Sdk`: `_build-test.yml: dotnet-version '10.x'`.
+  - `OpenApiDocument_DeclaresOpenApi32`: the document declares `3.1.1`.
+- Build: no new warning; the three `IDE0028`s in this project are among step 6's eight.
 
 ### 3. Retarget every project to `net11.0`
 
