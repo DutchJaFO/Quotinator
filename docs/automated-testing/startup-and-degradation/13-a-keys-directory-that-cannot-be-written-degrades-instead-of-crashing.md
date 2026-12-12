@@ -42,7 +42,7 @@ with nothing telling them why.
 ### 1. Start with `keys/` mounted read-only, and confirm it degraded rather than died
 
 ```
-docker rm -f qt-startup-13
+docker rm -f -v qt-startup-13
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-startup-13 --delete C:\repos\Quotinator\.claude\temp\qt-startup-13-keys --delete C:\repos\Quotinator\.claude\temp\qt-startup-13-out --create-directory C:\repos\Quotinator\.claude\temp\qt-startup-13 --create-directory C:\repos\Quotinator\.claude\temp\qt-startup-13-keys
 docker run -d --name qt-startup-13 -p 18413:8080 -v C:\repos\Quotinator\.claude\temp\qt-startup-13:/data -v C:\repos\Quotinator\.claude\temp\qt-startup-13-keys:/data/keys:ro -e Quotinator__DataDir=/data -e Quotinator__AdminApiKey=smoketest -e Quotinator__AutoPurgeBundledImportActions=true -e Quotinator__AutoUpdateSources=false quotinator:local
 dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18413/api/v1/health --field status --in unhealthy,healthy --out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\health.json
@@ -86,7 +86,7 @@ degraded, every database read refuses, whichever fault did it.
 ### 3. Remove the sabotage, and confirm the container is healthy
 
 ```
-docker rm -f qt-startup-13
+docker rm -f -v qt-startup-13
 docker run -d --name qt-startup-13 -p 18413:8080 -v C:\repos\Quotinator\.claude\temp\qt-startup-13:/data -e Quotinator__DataDir=/data -e Quotinator__AdminApiKey=smoketest -e Quotinator__AutoPurgeBundledImportActions=true -e Quotinator__AutoUpdateSources=false quotinator:local
 dotnet script scripts/testing/http.csx -- --url http://localhost:18413/api/v1/health --wait-for 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18413/api/v1/quotes --expect 200 --status
@@ -108,11 +108,13 @@ writes its key ring, so the degraded state above is about the read-only mount an
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-12** against `quotinator:local` image `649b9dcf026c`, working tree on `ff90dbcd`, each
+command run from PowerShell as written: 26 commands in the steps and 2 in the cleanup, all exiting `0`.
 
 The process stays up and `/health` settles at `503 unhealthy` with the data-directory reason, no key file
 written. `/openapi/v1.json` answers `200` and all seven database reads `503`. With `keys/` writable again,
 the same data directory starts healthy, writes one key file, and every one of the seven reads answers `200`.
+After the cleanup, `docker volume ls` lists no volume the run created.
 
 **The reason names the data directory, not `keys/`.** The data directory here is writable; the reason is
 #326's, reused until [#455](https://github.com/DutchJaFO/Quotinator/issues/455) gives `keys/` a reason of
@@ -131,9 +133,10 @@ build that degraded unconditionally fails there.
 ## Cleanup
 
 ```
-docker rm -f qt-startup-13
+docker rm -f -v qt-startup-13
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-startup-13 --delete C:\repos\Quotinator\.claude\temp\qt-startup-13-keys --delete C:\repos\Quotinator\.claude\temp\qt-startup-13-out
 ```
 
-**Expected:** the container is gone and both directories are removed, so the next run starts from
-nothing.
+**Expected:** the container is gone with its anonymous volume, and the directories are removed, so the
+next run starts from nothing. `-v` matters on every removal here: the image declares a volume at
+`/app/data`, so each container gets an anonymous one, and `docker rm -f` alone leaves it behind.
