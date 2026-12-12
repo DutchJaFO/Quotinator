@@ -340,6 +340,21 @@ unhandled or the pattern could never have matched, as on a build that does not w
 unhandled exception of its own reads no log. Reading it because a stop is coming up, with nothing the test
 proves depending on it, is looking for exceptions at a convenient moment, not testing.
 
+**Until #506 and #525 land, the log reads documents already make stay** (developer direction,
+2026-12-12). No endpoint yet reports what they read, so removing them now would lose what they check:
+
+- Every `[Runtime - Exception]` count stays until [#506](https://github.com/DutchJaFO/Quotinator/issues/506)
+  reports the exception totals through an endpoint. #506 needs to know whether there are any to clean up
+  at all, and it reviews each document's count: whether it is needed, whether it moves to the totals, or
+  whether it needs a dedicated test of its own.
+- [`api-surface/05`](api-surface/05-a-thrown-exception-is-logged.md), whose subject is that a thrown
+  exception is logged, keeps its reads until #506, which may give it a better form.
+- [`notifications-and-changelog/16`](notifications-and-changelog/16-each-applied-migration-says-what-it-did.md)
+  keeps its `applying (\d+) pending` sum until [#525](https://github.com/DutchJaFO/Quotinator/issues/525)
+  reports the migrations a startup applied.
+
+No new document adds a log read on the strength of this exception.
+
 **Where a test does read the log, it reads it before anything stops or restarts the container,
 `docker stop`, `docker restart`, or `test-env.csx destroy`** (developer direction, 2026-09-19). Stopping
 the application logs exceptions of its own: a `SocketException (125)` for each port it listens on, on
