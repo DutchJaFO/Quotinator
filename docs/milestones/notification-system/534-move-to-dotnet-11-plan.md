@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 3)
+**Status:** In progress (step 4)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Developer's review of step 3, then step 4.** No question is open: decision A was answered 2026-12-12, and
+**Developer's review of step 4; then merge `feature/notification-system` (`6884d432`) into this branch when the developer says to, then step 5.** No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -80,6 +80,25 @@ rate limiting.
   Closed, document to `CVE/archived/`, its row to *Archived* in `docs/security/README.md`, `Quotinator.slnx`
   updated. Affected documents: `src/Quotinator.Api/CVE/CVE-2026-128145.md` and `CVE-2026-136570.md`,
   `tests/Quotinator.Api.Tests/CVE/CVE-2026-128145.md`, `CVE-2026-136568.md` and `CVE-2026-136570.md`.
+- **Pending merge from `feature/notification-system` (reported 2026-12-12, not yet on this branch).** `main`
+  has been merged into the milestone branch as `6884d432`. This branch takes it before step 5, when the
+  developer says to, and three things change here:
+  - **The three CVEs are already Closed on `main`.** CVE-2026-128145, CVE-2026-136570 and CVE-2026-136568 have
+    their documents under `src/Quotinator.Api/CVE/archived/` and `tests/Quotinator.Api.Tests/CVE/archived/`.
+    The non-archived copies are deleted, `docs/security/README.md` lists no Active CVE, and `Quotinator.slnx`
+    lists only the archived copies. The `System.Text.Json` 11.0.1 and `Microsoft.Extensions.Validation`
+    10.0.16 pins themselves remain, with comments pointing at the archived paths. Step 5 therefore re-checks
+    the pins against the archived documents. It does not close and move them again: a pin step 5 removes
+    updates its archived document to record the removal, and one still needed has its archived document say
+    why.
+  - **Step 4's package moves partly arrive with the merge.** The milestone branch also takes
+    `Microsoft.Data.Sqlite`, `Microsoft.Extensions.Http` and `Microsoft.Extensions.Logging.Abstractions` at
+    11.0.1, the same versions step 4 sets, so those three lines merge without a difference. It also takes
+    `JsonSchema.Net` 9.7.2 and `Scalar.AspNetCore` 3.5.0, which this issue does not move. The `Scalar`
+    version changes which `@scalar/api-reference` bundle decision A's OpenAPI 3.2 support was checked
+    against, so step 12's T2 pass is what confirms it.
+  - **Step 10's list** names `tests/Quotinator.Api.Tests/CVE/CVE-2026-136568.md`; after the merge that document
+    is at `tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md`.
 - **`src/Quotinator.Api/CVE/archived/CVE-2026-49451.md`** (`Microsoft.OpenApi`) records that the advisory
   also covers a `Microsoft.OpenApi` 3.x range. ASP.NET Core 11 brings 3.x, so step 5 reads which version
   resolves and holds it against that range; a hit reopens the CVE per `cve.md`.
@@ -209,7 +228,7 @@ And in `tests/Quotinator.Api.Tests/OpenApi/OpenApiSpecEndpointTests.cs`:
 
 ### 3. Retarget every project to `net11.0`
 
-**Status:** 🔄 Waiting for the developer's review
+**Status:** ✅ Done: accepted by the developer 2026-12-12
 
 All 25 `.csproj` files. Build, and record every warning and error before step 4 changes anything else.
 
@@ -234,12 +253,30 @@ All 25 `.csproj` files. Build, and record every warning and error before step 4 
 
 ### 4. Move the release-line packages to 11.x
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Waiting for the developer's review
 
 `Directory.Packages.props` per the package table, each to the latest 11.0.x `dotnet package search` reports
 at the time. Fix what `Microsoft.OpenApi` 3.x breaks in `src/Quotinator.Api/OpenApi/` and `Program.cs`,
 checking each change against the 3.x API. Per decision A, the document's version is left at the 3.2 default;
 `OpenApiDocument_DeclaresOpenApi32` turns green here.
+
+**Done 2026-12-12, for review.**
+
+- `dotnet package list --project Quotinator.slnx --outdated` gave each package's latest version.
+  `Directory.Packages.props` now has `Microsoft.AspNetCore.Mvc.Testing` and `Microsoft.AspNetCore.OpenApi` at
+  11.0.1 (from 10.0.16), and `Microsoft.Data.Sqlite`, `Microsoft.Extensions.Http` and
+  `Microsoft.Extensions.Logging.Abstractions` at 11.0.1 (from 11.0.0). `Serilog.AspNetCore` and
+  `Serilog.Extensions.Logging` are already the latest, at 11.0.1. `Microsoft.Extensions.Validation` is step 5's.
+  The same listing showed `Scalar.AspNetCore` 3.5.0, `JsonSchema.Net` 9.7.2 and `Microsoft.CodeAnalysis.CSharp`
+  5.12.0, which this issue does not move.
+- `Microsoft.OpenApi` now resolves to **3.11.0** in `Quotinator.Api`; step 5 holds it against CVE-2026-49451.
+- **`Microsoft.OpenApi` 3.x needed no code change.** `dotnet build --configuration Release`: 0 errors and the
+  same 57 warnings as step 3 (`IDE0028` and `NU1510` only); nothing in `src/Quotinator.Api/OpenApi/` or
+  `Program.cs` fails to compile against 3.x.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,321 passed, 2 failed**.
+  `OpenApiDocument_DeclaresOpenApi32` is green, and every other live-spec test in `OpenApiSpecEndpointTests`
+  passes on the 3.2 document. The two failures are step 7's `Ci_BuildsWithTheDotnet11Sdk` and step 8's
+  `Dockerfile_BuildsAndRunsOnDotnet11Images`.
 
 ### 5. Re-check the two security pins
 
