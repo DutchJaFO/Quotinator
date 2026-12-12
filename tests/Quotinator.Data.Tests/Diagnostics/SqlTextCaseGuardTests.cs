@@ -110,7 +110,7 @@ public class SqlTextCaseGuardTests
     [TestMethod]
     public void DiscoverTextColumnNames_PlainStringProperties_AreIncluded()
     {
-        var names = SqlTextCaseGuard.DiscoverTextColumnNames(typeof(FakeEntity));
+        IReadOnlySet<string> names = SqlTextCaseGuard.DiscoverTextColumnNames(typeof(FakeEntity));
 
         Assert.Contains("Name", [.. names]);
         Assert.Contains("Description", [.. names]);
@@ -124,7 +124,7 @@ public class SqlTextCaseGuardTests
     [TestMethod]
     public void DiscoverTextColumnNames_NonStringProperties_AreExcluded()
     {
-        var names = SqlTextCaseGuard.DiscoverTextColumnNames(typeof(FakeEntity)).ToList();
+        List<string> names = [.. SqlTextCaseGuard.DiscoverTextColumnNames(typeof(FakeEntity))];
 
         Assert.DoesNotContain("RecordId", names);
         Assert.DoesNotContain("Status", names, "An enum-typed property (even nullable) is not a string property and must be skipped automatically.");
