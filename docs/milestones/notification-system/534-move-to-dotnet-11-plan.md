@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** Planning
+**Status:** In progress (step 1)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Developer's review of this plan, then execute from step 1.** No question is open: decision A was answered
-2026-12-12, and B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
+**Developer's review of step 1, then step 2.** No question is open: decision A was answered 2026-12-12, and
+B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
 
@@ -150,11 +150,22 @@ The dated records stay as history.
 
 ### 1. Add the touched test files to the IDE0008/IDE0090 scoped lists
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Waiting for the developer's review
 
 `.editorconfig`: the new partial `tests/Quotinator.Api.Tests/Solution/RepositoryStructureTests.DotnetPlatform.cs`
 and `tests/Quotinator.Data.Tests/Diagnostics/SqlTextCaseGuardTests.cs` join both lists; each file is
 converted as the rule requires.
+
+**Done 2026-12-12, for review.**
+
+- Both paths appended to the IDE0008 list and the IDE0090 list.
+- `SqlTextCaseGuardTests.cs`: the escalation reported two `IDE0008`s (lines 113, 127), converted by hand to the
+  declared types, `IReadOnlySet<string>` and `List<string>`. The second exposed the expected `IDE0305`, fixed
+  with a spread (`[.. ]`, C# 12, valid on .NET 10 and 11). No `IDE0090` arose. Line 15's `IDE0028` is one of
+  the eight and stays for step 6.
+- `RepositoryStructureTests.DotnetPlatform.cs` does not exist yet; step 2 creates it under the escalation.
+- `dotnet build tests/Quotinator.Data.Tests --configuration Release`: only line 15's `IDE0028`.
+  `dotnet test tests/Quotinator.Data.Tests --configuration Release`: 1,646 passed, 0 failed.
 
 ### 2. Write the four tests and confirm them red
 
