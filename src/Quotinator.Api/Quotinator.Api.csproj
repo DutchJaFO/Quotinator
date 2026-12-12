@@ -32,6 +32,8 @@
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Extensions.Logging" />
+    <!-- CVE-2026-128145, CVE-2026-136570: pinned in Directory.Packages.props -->
+    <PackageReference Include="System.Text.Json" />
     <PackageReference Include="Toolbelt.Blazor.I18nText" />
   </ItemGroup>
 
