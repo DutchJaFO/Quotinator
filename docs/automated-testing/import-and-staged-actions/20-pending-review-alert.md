@@ -273,8 +273,7 @@ Read-Thrown
 
 **On failure:** a `CryptographicException` / `AntiforgeryValidationException` pair means the browser
 held a cookie from a container outside the suite's shared key ring; see [*A cookie from another key
-ring is replaced on the first page, and logged only
-then*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md), whose step 4 restores it.
+ring is replaced on the first page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ```powershell
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-review-20 --bind $bind

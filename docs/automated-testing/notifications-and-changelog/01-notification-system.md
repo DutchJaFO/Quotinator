@@ -206,8 +206,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-noti
 
 **On failure:** a count above zero is an issue, unless a Knowledgebase entry says otherwise. Report it with the line that names it.
 A `CryptographicException` / `AntiforgeryValidationException` pair means the browser held a cookie from a container outside the suite's
-shared key ring; see [*A cookie from another key ring is replaced on the first page, and logged only
-then*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
+shared key ring; see [*A cookie from another key ring is replaced on the first
+page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ## Observed effect
 

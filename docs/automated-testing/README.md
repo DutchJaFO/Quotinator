@@ -388,8 +388,8 @@ out to provoke it** (developer direction, 2026-09-19). Every container shares on
 its container with `--own-keys`, and must end by visiting a container on the shared ring: that visit
 logs the pair once and replaces the cookie, and the next logs nothing. Skipping it leaves the browser
 holding a cookie the shared ring cannot read, and the next browser-driven test reports it as its own.
-[*A cookie from another key ring is replaced on the first page, and logged only
-then*](api-surface/06-a-cookie-from-another-key-ring-is-replaced.md) is that test.
+[*A cookie from another key ring is replaced on the first
+page*](api-surface/06-a-cookie-from-another-key-ring-is-replaced.md) is that test.
 
 ### A test that needs a defective input must own that input
 
@@ -1267,7 +1267,7 @@ The tools this suite runs on:
 | 03 | [The Unicode-aware search flag reaches the running app](api-surface/03-unicode-aware-search-toggle.md) | no |
 | 04 | [Endpoint names and summaries follow the standard](api-surface/04-endpoint-naming-and-operation-ids.md) | no |
 | 05 | [A thrown exception is logged where the app actually runs](api-surface/05-a-thrown-exception-is-logged.md) | no |
-| 06 | [A cookie from another key ring is replaced on the first page, and logged only then](api-surface/06-a-cookie-from-another-key-ring-is-replaced.md) | no |
+| 06 | [A cookie from another key ring is replaced on the first page](api-surface/06-a-cookie-from-another-key-ring-is-replaced.md) | no |
 
 ### `identity-and-casing/`
 
