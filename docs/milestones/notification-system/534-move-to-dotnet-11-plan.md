@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Developer's review of step 4; then merge `feature/notification-system` (`6884d432`) into this branch when the developer says to, then step 5.** No question is open: decision A was answered 2026-12-12, and
+**Step 5.** No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -80,9 +80,12 @@ rate limiting.
   Closed, document to `CVE/archived/`, its row to *Archived* in `docs/security/README.md`, `Quotinator.slnx`
   updated. Affected documents: `src/Quotinator.Api/CVE/CVE-2026-128145.md` and `CVE-2026-136570.md`,
   `tests/Quotinator.Api.Tests/CVE/CVE-2026-128145.md`, `CVE-2026-136568.md` and `CVE-2026-136570.md`.
-- **Pending merge from `feature/notification-system` (reported 2026-12-12, not yet on this branch).** `main`
-  has been merged into the milestone branch as `6884d432`. This branch takes it before step 5, when the
-  developer says to, and three things change here:
+- **Merge from `feature/notification-system` (`6884d432`, merged here as `2037ca98` on 2026-12-12).** `main`
+  was merged into the milestone branch, and this branch took that merge before step 5, on the developer's
+  word. The only conflict was in `Directory.Packages.props`, and both sides were kept: `JsonSchema.Net` 9.7.2
+  from the milestone branch, `Mvc.Testing`/`OpenApi` 11.0.1 from step 4. The merged tree builds with 0 errors
+  and step 4's 57 warnings, and 5,321 tests pass, the two failures being steps 7 and 8's guards. Three things
+  change here:
   - **The three CVEs are already Closed on `main`.** CVE-2026-128145, CVE-2026-136570 and CVE-2026-136568 have
     their documents under `src/Quotinator.Api/CVE/archived/` and `tests/Quotinator.Api.Tests/CVE/archived/`.
     The non-archived copies are deleted, `docs/security/README.md` lists no Active CVE, and `Quotinator.slnx`
@@ -253,7 +256,7 @@ All 25 `.csproj` files. Build, and record every warning and error before step 4 
 
 ### 4. Move the release-line packages to 11.x
 
-**Status:** 🔄 Waiting for the developer's review
+**Status:** ✅ Done: accepted by the developer 2026-12-12
 
 `Directory.Packages.props` per the package table, each to the latest 11.0.x `dotnet package search` reports
 at the time. Fix what `Microsoft.OpenApi` 3.x breaks in `src/Quotinator.Api/OpenApi/` and `Program.cs`,
