@@ -1205,7 +1205,7 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [import-and-staged-actions/07-stagedirection-soundcue-modify.md](import-and-staged-actions/07-stagedirection-soundcue-modify.md) | The stored `text` after each of the three imports |
 | [import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md](import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md) | The stored `dateOfBirth` after each import, and the `IsDeleted` flip |
 | [import-and-staged-actions/09-character-source-many-to-many-identity.md](import-and-staged-actions/09-character-source-many-to-many-identity.md) | The baseline link count, and the delta each import produces |
-| [import-and-staged-actions/11-batch-id-validation-and-request-log-status.md](import-and-staged-actions/11-batch-id-validation-and-request-log-status.md) | The status the request log records for each of the three rejected calls |
+| [import-and-staged-actions/11-batch-id-validation.md](import-and-staged-actions/11-batch-id-validation.md) | The `detail` each of the three rejected calls returns, and the happy path's status |
 | [import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) | The id stored for the explicit-uppercase Add, and the Source matched through a differently-cased title |
 | [import-and-staged-actions/13-bulk-decide-via-file-export-import.md](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | The round trip's own row counts in both wire formats, and the malformed row's report |
 | [import-and-staged-actions/20-pending-review-alert.md](import-and-staged-actions/20-pending-review-alert.md) | The alert count per file, and each alert's state after its resolution |
@@ -1367,7 +1367,7 @@ different question in each.
 | 08 | [Person Modify, Complete blocking, and mixed-case id reversal](import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md) | no |
 | 09 | [Character↔Source links stay per-Source](import-and-staged-actions/09-character-source-many-to-many-identity.md) | no |
 | 10 | [A Source discovered from a quote carries that quote's date](import-and-staged-actions/10-source-date-from-resolving-quote.md) | no |
-| 11 | [A missing `batchId` is rejected, and the log reports the real status](import-and-staged-actions/11-batch-id-validation-and-request-log-status.md) | no |
+| 11 | [A missing `batchId` is rejected with the right message](import-and-staged-actions/11-batch-id-validation.md) | no |
 | 12 | [Character Modify, explicit ids on Add, case-insensitive Source matching](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) | no |
 | 13 | [Bulk-deciding a batch via file export and re-import](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | no |
 | 14 | [A fresh seed resolves every bundled file with nothing left pending](import-and-staged-actions/14-fresh-seed-produces-zero-pending-actions.md) | yes |
@@ -1419,7 +1419,7 @@ records and are not going to stop existing.
 | 16 | Folded into [identity-and-casing/02](identity-and-casing/02-quote-id-case-insensitive-lookup.md), since it was an explanatory note, not a test |
 | 17 | [identity-and-casing/04-read-time-presentation-of-string-typed-ids.md](identity-and-casing/04-read-time-presentation-of-string-typed-ids.md) |
 | 18 | [identity-and-casing/05-generic-repository-select-list-wrapping.md](identity-and-casing/05-generic-repository-select-list-wrapping.md) |
-| 19 | [import-and-staged-actions/11-batch-id-validation-and-request-log-status.md](import-and-staged-actions/11-batch-id-validation-and-request-log-status.md) |
+| 19 | [import-and-staged-actions/11-batch-id-validation.md](import-and-staged-actions/11-batch-id-validation.md) |
 | 20 | [import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) |
 | 21 | [import-and-staged-actions/13-bulk-decide-via-file-export-import.md](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) |
 | 22 | [import-and-staged-actions/14-fresh-seed-produces-zero-pending-actions.md](import-and-staged-actions/14-fresh-seed-produces-zero-pending-actions.md) |
