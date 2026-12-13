@@ -493,7 +493,7 @@ states none. The three `AboutDescription` strings change together (`TranslationC
 
 ### 12. T2 against the .NET 11 image
 
-**Status:** ⬜ Not started
+**Status:** 🔄 In progress
 
 Scope, per the automated-testing README: the smoke set; `api-surface/04` (operation ids, the OpenAPI
 document), and `api-surface/06` (the antiforgery cookie, under the changed Blazor antiforgery validation).
@@ -506,6 +506,16 @@ Each document run as written, each command alone, against `quotinator:local` fro
 
 At *Waiting for release*: `changelog.en.json`, `.nl.json` and `.de.json` in lockstep, #534 in
 `unreleased.issues`, and the markdown regenerated.
+
+### 14. Run CI on a push to any branch
+
+**Status:** 🔄 In progress
+
+Added 2026-12-13 by the developer, in scope because this branch has to be built and tested on CI before
+it is merged into `feature/notification-system`. `ci.yml` ran *Build & Test* only on a push to `main` or a
+pull request into `main`, so a pushed issue or milestone branch was never built. Its `push` trigger becomes
+`branches: ['**']`; the `pull_request` trigger into `main` stays, so the ruleset's required check is
+unchanged. `docs/ci-cd.md` says so. Verification row 13 is read from the first push of this branch.
 
 ---
 
