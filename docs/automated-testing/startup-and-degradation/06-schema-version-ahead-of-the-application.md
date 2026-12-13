@@ -300,7 +300,8 @@ means the Reset refused for want of a backup, which is a different fault with it
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, every step run unattended.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time.
 
 The container stays running and `/health` answers `503` with:
 
