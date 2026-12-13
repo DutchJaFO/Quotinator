@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 12)
+**Status:** In progress (step 13)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 12, then 13.** From step 5 on, a step whose full test run comes out as the plan expects is
+**Step 13, then 14's CI reading.** From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -493,16 +493,38 @@ states none. The three `AboutDescription` strings change together (`TranslationC
 
 ### 12. T2 against the .NET 11 image
 
-**Status:** 🔄 In progress
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 Scope, per the automated-testing README: the smoke set; `api-surface/04` (operation ids, the OpenAPI
 document), and `api-surface/06` (the antiforgery cookie, under the changed Blazor antiforgery validation).
 Each document run as written, each command alone, against `quotinator:local` from step 8. Reported as read
 (ADR 029): a smoke step owned by #438, #469, #472 or #503 that fails keeps this row ❌.
 
+**Done 2026-12-13**, against `quotinator:local` built from `a76f9275`: all 21 smoke documents, and
+`api-surface/04` and `06`. Each document's Observed effect records its reading.
+
+- **Passed:** `api-surface/01`, `02`, `04`, `06`; `import-and-staged-actions/14`, `19`, `32`;
+  `database-lifecycle/03`; `startup-and-degradation/03`, `05`, `06`, `08` to `15`;
+  `notifications-and-changelog/07`.
+- **Failed where an open issue owns it, the readings as on .NET 10:**
+  - `import-and-staged-actions/01`, on #469.
+  - `notifications-and-changelog/01` step 9, no reseed recommendation after a Reset from a notification,
+    on #472; step 10 not run, as the document directs.
+  - `startup-and-degradation/01` step 3's count, on #503.
+  Verification row 12 stays ❌ on these, per ADR 029.
+- **Found on the way and fixed under #534:** eight tests from #349 and #419 failed on Linux in CI. They now
+  assert each platform's own outcome (`48f4466a`), and the suite runs on Linux as a non-root user before a
+  push (`efddabda`, `docs/testing-policy.md`'s *A test holds on Windows and on Linux*).
+- **One deviation, `api-surface/04`:** its steps 2 to 6 are PowerShell blocks sharing `$operations`, so on
+  the developer's instruction they ran as written in one PowerShell session rather than one per command. It
+  ran twice, the second time to read the emitted `[Api - GetQuoteById]` line its awaiting-measurement row
+  asked for; the row is removed.
+- `startup-and-degradation/08`, `09` and `15` were awaiting #457's measurement: each now records the reason
+  #457 gave its layer.
+
 ### 13. Record the change in the unreleased changelog
 
-**Status:** ⬜ Not started
+**Status:** 🔄 In progress
 
 At *Waiting for release*: `changelog.en.json`, `.nl.json` and `.de.json` in lockstep, #534 in
 `unreleased.issues`, and the markdown regenerated.

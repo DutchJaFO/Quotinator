@@ -1,4 +1,4 @@
-##### *GENERATED FILE [2026-11-18 22:07 UTC]: do not edit by hand.*
+##### *GENERATED FILE [2026-12-13 17:03 UTC]: do not edit by hand.*
 
 # Changelog
 
@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Quotinator now checks its database thoroughly every time it starts, before it changes anything in it. If the file is damaged, cut short or not a database at all, it starts in a limited state and says what it found, instead of failing later with an error that hides the cause. For a large database or slow storage, a faster check is available as an option; a reset always runs the thorough one.
 - If an update needs a backup first and there is no room for one, Quotinator now starts in a limited state and asks you: free up space and carry on with a backup, or confirm that the update may run without one. Both can be done from the page it shows, without a restart.
 - When your database file is damaged, or cannot be opened, the message Quotinator shows now says what is actually wrong with it, and lists the fixes that work in the order to try them. It used to blame a mismatched database version, which was the wrong cause and could send you after a fault that was not there. A file that is only locked or unreadable for permission reasons is now recognised as possibly intact, so the message suggests restoring access before anything that replaces it.
+- Quotinator now runs on .NET 11. The machine-readable description of its API that tools generate clients from now follows version 3.2 of the OpenAPI standard instead of 3.1: if you generate a client from it, check that your tooling reads 3.2. The API itself is unchanged.
 
 ### Added
 - A schema integrity check at startup: the main database and the changelog database are each compared, case-sensitively, with the full schema their recorded version should have: tables, columns, foreign keys, indexes, views and triggers. A main database missing part of its schema, or holding part of it in a different shape, degrades startup with a reason naming each difference and a Knowledgebase entry; a changelog database that differs falls back to the changelog files. An addition beyond the schema is reported without degrading. `GET /api/v1/admin/database/integrity` runs the same comparison on request, and DbInspector's `integrity` command runs it against a database file (issue #305)
@@ -94,6 +95,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Quotinator's own automated test documents now all follow one template, held in place by guards that fail the build when a document leaves out a section, orders its sections differently, invents a section of its own, records an effect that was never measured, or does not say whether its result repeats: test maintenance with no effect on the application (issue #339)
 - Every automated test document now states how it was proven able to fail, and the documents whose recorded effect has never actually been measured are listed with the figure each one's next run has to read: test maintenance with no effect on the application (issue #339)
 - A Reset decides what to do with the old file by the same check: a sound copy is backed up, any other file is set aside, and the notification names the layer that failed. A recorded schema version ahead of this build is now compared against this build's schema as well, and the degraded reason says what that comparison cannot tell (issue #490)
+- Every project now targets .NET 11 (`net11.0`), the Docker image builds on `sdk:11.0` and runs on `aspnet:11.0` (Ubuntu 26.04), and CI builds with the `11.x` SDK (issue #534)
+- `/openapi/v1.json` is now published as OpenAPI 3.2, ASP.NET Core 11's default, instead of 3.1. Its routes, operation ids and schemas are unchanged; the Scalar reference reads it as before (issue #534)
+- `Microsoft.AspNetCore.OpenApi` and `Microsoft.AspNetCore.Mvc.Testing` updated from 10.0.16 to 11.0.1, which brings `Microsoft.OpenApi` 3.x, above CVE-2026-49451's 3.x fix (issue #534)
+- The `Microsoft.Extensions.Validation` security pin raised from 10.0.16 to 11.0.1: still needed on .NET 11 for CVE-2026-136568 (test only) (issue #534)
+- `Microsoft.CodeAnalysis.CSharp` updated from 5.9.0 to 5.12.0, the compiler the .NET 11 SDK uses (test only) (issue #534)
+- CI now builds and tests a push to any branch, not only `main`; pull requests into `main` are checked as before (issue #534)
+- The test suite also runs on Linux as a non-root user (`docker/Dockerfile.tests`), as CI and every deployment run it, and eight tests that held only on Windows now assert each platform's own outcome: test maintenance with no effect on the application (issue #534)
 
 ### Fixed
 - A database whose recorded schema version is ahead of this build now leaves the application degraded instead of serving from it. The state was previously read as a complete schema behind a stale counter, which this build has no way to establish: the migrations it never saw may have added, altered or removed anything (issue #350)
@@ -148,6 +156,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Removed
 - The `Quotinator__NotificationDefaultExpiryHours` setting has been removed. It set how long a notification stayed visible before expiring, which no longer applies now that notifications only expire when the one that created it says so: the setting had nothing left to control (issue #312)
+- The `System.Text.Json` security pin (CVE-2026-128145, CVE-2026-136570) and the `Microsoft.Extensions.Logging.Abstractions` references: on .NET 11 the shared framework supplies both, and NuGet prunes the packages (issue #534)
 
 ---
 
