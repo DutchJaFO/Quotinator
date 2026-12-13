@@ -31,7 +31,9 @@ A reusable workflow called by both `ci.yml` and `release.yml` via `workflow_call
 
 ### CI — `.github/workflows/ci.yml`
 
-Triggers on every push to `main` and every pull request targeting `main`.
+Triggers on every push to any branch and every pull request targeting `main`, so a branch is built and
+tested before it is merged anywhere, not only once it reaches `main` (#534). A branch with an open pull
+request into `main` therefore runs twice per push, once for the push and once for the pull request.
 
 Calls `_build-test.yml` as a single job named `build-and-test`. No other steps.
 
