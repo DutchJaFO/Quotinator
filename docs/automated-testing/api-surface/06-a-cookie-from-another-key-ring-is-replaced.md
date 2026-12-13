@@ -104,11 +104,12 @@ cookie on every page rather than once. Stop.
 
 ## Observed effect
 
-**Measured 2026-12-12** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `66f56664`, every command run as written: 17 commands in the steps and 4 in the cleanup,
-all exiting `0`. Every request answered `200`. Step 1's first visit set one cookie, an antiforgery cookie.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time: 17 commands in the steps and 4 in the cleanup, all exiting `0`. Every
+request answered `200`. Step 1's first visit set one cookie, an antiforgery cookie.
 The revisit in step 2, the shared-ring container in step 3 and the revisit in step 5 each set none. The
-own-keys container in step 4 set one: the replacement antiforgery cookie.
+own-keys container in step 4 set one: the replacement antiforgery cookie. The same was measured on .NET 10,
+2026-12-12, against image `649b9dcf026c` on `66f56664`.
 
 ## Canary
 

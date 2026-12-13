@@ -139,8 +139,24 @@ establishes Scalar does not transform the text. Nothing here needs to re-establi
 
 ## Observed effect
 
-Partially established: the log line is itself an observed effect and is asserted above. The rest of
-what the container emits while serving these requests has not been captured.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`).
+Step 1 ran on its own. Steps 2 to 6 ran as written in one PowerShell session, since steps 3, 4 and 6
+read the `$operations` that step 2 sets. The spec declared 62 operations. `GetAllImportBatches` and
+`GetAllFileResources` each counted 1, and `GetImportBatches` and `GetFileResources` each counted 0.
+`List people`, `List quotes` and `List series` each counted 1, and the three pre-standard forms 0. One
+`[Api - GetQuoteById]` and no `[Api - GetById]` were logged. There were 12 `by ID` summaries and no
+`by id`. Both totals are reported, not asserted: 62 and 12, against 52 and 11 when this document was
+written.
+
+The tag is emitted on one `INF` line per read, with the requested id and language:
+
+```
+INF: Quotinator.Api.Endpoints.QuoteEndpoints.Log[{ Id: 1455011088, Name: "LogIdWithLang" }] [Api - GetQuoteById] id="3fcbe1cb-efe1-8042-8086-c6467ed752da" lang=null
+```
+
+Read with `docker logs qt-api-04` before the cleanup, from a second run of the whole document, all of
+whose readings matched the first. Nothing else the container emits while serving these requests has been
+captured.
 
 ## Canary
 

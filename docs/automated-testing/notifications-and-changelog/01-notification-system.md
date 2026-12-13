@@ -211,10 +211,11 @@ page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ## Observed effect
 
-**Measured 2026-12-09** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `0acf794c`, every command run as written, pages read through one browser session per run of
-the container, the first closed after step 7's log read and before the stop, the second as the cleanup's
-first command. Steps 1 to 8 passed. Step 9's second command failed, so step 10 was not run; the cleanup was.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time, pages read through one browser session per run of the container, the
+first closed after step 7's log read and before the stop, the second as the cleanup's first command. Steps 1
+to 8 passed. Step 9's second command failed, so step 10 was not run; the cleanup was. Every reading below
+matches the one measured on .NET 10 on 2026-12-09, against image `649b9dcf026c` on `0acf794c`.
 
 | Stage | Reading |
 |---|---|
