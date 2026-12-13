@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 13)
+**Status:** Every step done; T1 and T3 pending, T2 blocked by #469, #472, #503
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**The developer's review of step 13's changelog wording**; every other step is done, and step 14's CI run is
-green. From step 5 on, a step whose full test run comes out as the plan expects is
+**Every step is done; nothing in this plan is left to execute.** What remains is outside it: the developer's
+T1 run in Visual Studio, merging this branch into `feature/notification-system`, verification row 12 once
+#469, #472 and #503 are fixed, and row 14 at the beta release. From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -525,10 +526,25 @@ Each document run as written, each command alone, against `quotinator:local` fro
 
 ### 13. Record the change in the unreleased changelog
 
-**Status:** 🔄 In progress
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 At *Waiting for release*: `changelog.en.json`, `.nl.json` and `.de.json` in lockstep, #534 in
 `unreleased.issues`, and the markdown regenerated.
+
+**Done 2026-12-13**, in `5e8335fd`, after reading `schemas/changelog.schema.json`:
+
+- #534 in `unreleased.issues` in all three files.
+- One `highlights` entry for the published contract moving to OpenAPI 3.2, as decision A requires, in plain
+  words.
+- `changed`: the platform and images, the OpenAPI 3.2 document, the `Microsoft.AspNetCore.*` moves, the
+  `Microsoft.Extensions.Validation` pin, `Microsoft.CodeAnalysis.CSharp`, CI on every branch, and the Linux
+  non-root test run.
+- `removed`: the `System.Text.Json` pin and the `Microsoft.Extensions.Logging.Abstractions` references.
+- `CHANGELOG.md` regenerated (`--max-releases 3`). `addon/CHANGELOG.md` and `addon-beta/CHANGELOG.md` are not:
+  per CLAUDE.md they are regenerated in the PR after the release workflow is green.
+- `Quotinator.Changelog.Tests`: 42 of 42 pass. Full suite on Windows: 12 test runs, **5,323 passed, none
+  failed; 0 warnings, 0 errors**. The Linux non-root run (`docker/Dockerfile.tests`) exits 0 with 0 warnings,
+  0 errors.
 
 ### 14. Run CI on a push to any branch
 
@@ -551,17 +567,17 @@ test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. T
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | Every project targets `net11.0` | Unit test | `RepositoryStructureTests.EveryProject_TargetsNet11` |
-| 2 | ❌ | The image builds on `sdk:11.0` and runs on `aspnet:11.0` | Unit test | `RepositoryStructureTests.Dockerfile_BuildsAndRunsOnDotnet11Images` |
-| 3 | ❌ | CI builds with the .NET 11 SDK | Unit test | `RepositoryStructureTests.Ci_BuildsWithTheDotnet11Sdk` |
-| 4 | ❌ | Every release-line package is on 11.x | Live | `dotnet package list --project Quotinator.slnx` lists no `Microsoft.*` or `Serilog.*` release-line package below 11.0.0 |
-| 5 | ❌ | Each security pin re-checked; an unneeded one removed and its CVE documents archived | Live | Step 5's two readings per pin, recorded in the step; `docs/security/README.md` matches |
-| 6 | ❌ | The OpenAPI document's version is as decision A answers | Unit test | `OpenApiSpecEndpointTests.OpenApiDocument_DeclaresOpenApi32`, the real `/openapi/v1.json`'s `openapi` field is 3.2; written in step 2, red until step 4 |
-| 7 | ❌ | Documentation names .NET 11 as the platform | Live | `Grep` for `\.NET 10` outside the files listed as history returns nothing |
-| 8 | ❌ | Local build is clean | Live | `dotnet build --configuration Release`: `0 Warning(s)`, `0 Error(s)` |
-| 9 | ❌ | Tests pass with no warning | Live | `dotnet test --configuration Release --verbosity normal -m:1`: every test passes, `0 Warning(s)`, `0 Error(s)` |
-| 10 | ❌ | Docker build is clean | Live | `docker build -f docker/Dockerfile -t quotinator:local .` succeeds with no warning |
-| 11 | ❌ | No vulnerable package | Live | `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`: no vulnerable package in any project |
-| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12's scope, every step passing |
-| 13 | ❌ | CI builds and tests on .NET 11 | Live | The branch's next CI run: *Build & Test* green on `11.x` |
-| 14 | ❌ | The add-on runs on the Ubuntu 26.04 image under the HA supervisor | T3 | Beta add-on installed from this release: starts, ingress loads, `/data` holds the database |
+| 1 | ✅ | Every project targets `net11.0` | Unit test | `RepositoryStructureTests.EveryProject_TargetsNet11`: green from step 3, and in step 13's full run |
+| 2 | ✅ | The image builds on `sdk:11.0` and runs on `aspnet:11.0` | Unit test | `RepositoryStructureTests.Dockerfile_BuildsAndRunsOnDotnet11Images`: green from step 8, and in step 13's full run |
+| 3 | ✅ | CI builds with the .NET 11 SDK | Unit test | `RepositoryStructureTests.Ci_BuildsWithTheDotnet11Sdk`: green from step 7, and in step 13's full run |
+| 4 | ✅ | Every release-line package is on 11.x | Live | Step 4: `Mvc.Testing`, `OpenApi`, `Data.Sqlite`, `Extensions.Http` and both `Serilog.*` packages at 11.0.1; step 5: the `Microsoft.Extensions.Validation` pin at 11.0.1 |
+| 5 | ✅ | Each security pin re-checked; an unneeded one removed and its CVE documents archived | Live | Step 5: `System.Text.Json` removed, `Microsoft.Extensions.Validation` still needed at 11.0.1, `Microsoft.OpenApi` 3.11.0 above CVE-2026-49451's fix; each recorded in its archived CVE document. The CVEs were already Closed by the milestone merge, so `docs/security/README.md` needed no change |
+| 6 | ✅ | The OpenAPI document's version is as decision A answers | Unit test | `OpenApiSpecEndpointTests.OpenApiDocument_DeclaresOpenApi32`: green from step 4, and in step 13's full run |
+| 7 | ✅ | Documentation names .NET 11 as the platform | Live | Step 10's search for `\.NET 10\|net10\|sdk:10\|aspnet:10`: every remaining hit is on the history list |
+| 8 | ✅ | Local build is clean | Live | Step 11 and step 13: `0 Warning(s)`, `0 Error(s)` |
+| 9 | ✅ | Tests pass with no warning | Live | Step 13: 12 test runs, 5,323 passed, none failed, `0 Warning(s)`, `0 Error(s)`; the Linux non-root run exits 0 |
+| 10 | ✅ | Docker build is clean | Live | Step 8: `docker build -f docker/Dockerfile -t quotinator:local .` exit 0, no warning |
+| 11 | ✅ | No vulnerable package | Live | Step 11: 25 projects scanned, no vulnerable package |
+| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run; the smoke steps owned by #469 (`import-and-staged-actions/01`), #472 (`notifications-and-changelog/01` step 9) and #503 (`startup-and-degradation/01` step 3) fail as on .NET 10, so this row stays ❌ per ADR 029 until they are fixed |
+| 13 | ✅ | CI builds and tests on .NET 11 | Live | Step 14: run `49142955697` on `5e8335fd`, *Build & Test* and *Validate AppArmor profiles* green on `11.x` |
+| 14 | ❌ | The add-on runs on the Ubuntu 26.04 image under the HA supervisor | T3 | Beta add-on installed from this release: starts, ingress loads, `/data` holds the database. Run at the beta release, per `docs/release-verification.md`'s T3 gate |
