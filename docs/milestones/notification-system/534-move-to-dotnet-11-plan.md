@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 5)
+**Status:** In progress (step 7)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,9 @@
 
 ## Next action
 
-**Developer's review of step 5, then step 6.** No question is open: decision A was answered 2026-12-12, and
+**Step 7, then 8 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
+done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
+and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -283,7 +285,7 @@ checking each change against the 3.x API. Per decision A, the document's version
 
 ### 5. Re-check the two security pins
 
-**Status:** 🔄 Waiting for the developer's review
+**Status:** ✅ Done 2026-12-13: tests as expected (the developer has the test results stand as the review)
 
 For each pin in turn: remove the `<PackageVersion>` and its versionless `<PackageReference>`, restore, and
 read `dotnet package list --project Quotinator.slnx --include-transitive` for the version that resolves and
@@ -318,11 +320,52 @@ each outcome is recorded in the archived documents; none moves, and `docs/securi
 
 ### 6. Clear the analyzer warnings
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 The eight `IDE0028`s, with the collection-expression-argument form C# 15 supports on `net11.0`, each read
 against the C# 15 documentation rather than taken from the fixer as given; and any further warning steps 3
 to 5 surfaced, each reported before it is fixed if it lies outside a file this issue touched.
+
+**Done 2026-12-13.**
+
+- **A planning mistake, recorded as the developer asked.** This step was placed after steps 3 to 5, so from
+  step 3 on the branch built with warnings, against CLAUDE.md's rule that the build has 0 warnings at any
+  time. The step also counted eight `IDE0028`s, the number the .NET 10 toolchain showed; on `net11.0` there
+  were 45, plus the `NU1510`s. Clearing the warnings belonged in the same step as the retarget that raised
+  them.
+- **Why the warnings were fixed without a separate report.** Every one was raised by this issue's own change,
+  C# 15 becoming the language version and package pruning on `net11.0`. None was a pre-existing warning in a
+  file this issue had not touched, which is the case the step reserves for a report.
+- **45 `IDE0028`s**, in 20 files, converted by `dotnet format style --diagnostics IDE0028`, each change read
+  against *What's new in C# 15*, the collection expressions reference and the collection expression arguments
+  feature specification:
+  - `new(comparer)` → `[with(comparer)]` for `Dictionary`, `HashSet`, and the `??=` in `ImportActionPlanner`.
+    A constructor target is bound by overload resolution, so the same constructor is called.
+  - `new(capacity)` → `[with(capacity)]` for `List` and `Dictionary`.
+  - `new(comparer) { a, b }` → `[with(comparer), a, b]` for `HashSet`, the form *What's new in C# 15* shows.
+  - In `SourceDataIntegrityTests`, `new JsonArray(node)` → `[with(node)]`. That calls the same
+    `JsonArray(params JsonNode?[])` constructor, so the array still holds the node. The three tests' own
+    assertions confirm it: a validation failure on duplicate or case-variant genres needs the quote present.
+- **5 `NU1510`s: `Microsoft.Extensions.Logging.Abstractions` removed** from `Quotinator.Changelog`, `.Core`,
+  `.Data`, `.Logging` and `Quotinator.Core.Tests`, and its `<PackageVersion>` with them. Per NuGet's *NU1510*
+  page, the warning is raised only when the reference can be removed completely, because the SDK provides
+  that assembly. The build and tests below confirm the API stays available.
+- **Boyscout lists.** `.editorconfig`'s scoped `IDE0008` list gains 4 files this step touched, and its
+  `IDE0090` list gains 8. That exposed 7 `var`s in `ChangelogService`; the fixer converted 5 and the 2
+  `out var`s and the multi-line `releases` were converted by hand. Its `.ToList()` then raised `IDE0305` and
+  became a spread.
+- **One test the conversions broke, and its fix.** `WebApplicationFactoryUsageGuardTests.RealProject_Source_CompilesWithoutErrors`
+  recompiles `Quotinator.Api.Tests` with `Microsoft.CodeAnalysis.CSharp`. At 5.9.0 that package treats
+  collection expression arguments as a preview feature (`CS8652`), so the conversions in
+  `ImportReviewPageTests` and `AutomatedTestingSuite` failed it. The .NET 11.0.101 SDK's own compiler is
+  Roslyn 5.12.0 (`sdk/11.0.101/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll`, product version
+  `5.12.0-1.26569.104`). 5.12.0 is also the latest on NuGet, so the package moves to 5.12.0 and the test
+  again compiles the project as the build does.
+- `dotnet build --configuration Release`: **0 warnings, 0 errors**.
+- `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`: no vulnerable package
+  in any of the 25 projects.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,321 passed, 2 failed**,
+  the two being step 7's and step 8's guards.
 
 ### 7. Move CI and the cloud-session hook to the .NET 11 SDK
 
