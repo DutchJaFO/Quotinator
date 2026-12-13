@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 4)
+**Status:** In progress (step 5)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 5.** No question is open: decision A was answered 2026-12-12, and
+**Developer's review of step 5, then step 6.** No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
 
 ---
@@ -283,7 +283,7 @@ checking each change against the 3.x API. Per decision A, the document's version
 
 ### 5. Re-check the two security pins
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Waiting for the developer's review
 
 For each pin in turn: remove the `<PackageVersion>` and its versionless `<PackageReference>`, restore, and
 read `dotnet package list --project Quotinator.slnx --include-transitive` for the version that resolves and
@@ -291,6 +291,30 @@ read `dotnet package list --project Quotinator.slnx --include-transitive` for th
 longer resolves as a package at all, stays removed and its CVE documents are closed per `cve.md`. A pin still
 needed is restored at its 11.x patched version and its documents updated to say why. The resolved
 `Microsoft.OpenApi` is held against CVE-2026-49451's ranges.
+
+**Done 2026-12-13, for review.** The three CVEs were already Closed and archived by the milestone merge, so
+each outcome is recorded in the archived documents; none moves, and `docs/security/README.md` is unchanged.
+
+- **`System.Text.Json`: removed.** Without the pin, `dotnet package list --include-transitive` lists no
+  `System.Text.Json` package for `Quotinator.Api` at all: on `net11.0` the shared framework supplies it and
+  NuGet prunes the package, which is what the pin's `NU1510` said. The `<PackageVersion>` and the versionless
+  reference in `Quotinator.Api.csproj` are gone; `src/Quotinator.Api/CVE/archived/CVE-2026-128145.md` and
+  `CVE-2026-136570.md` and their `Quotinator.Api.Tests` copies record the removal.
+- **`Microsoft.Extensions.Validation`: still needed, raised to 11.0.1.** Without the pin, `Quotinator.Api.Tests`
+  resolved 10.0.0 through `Toolbelt.Blazor.I18nText` 14.1.1's `Microsoft.AspNetCore.Components.Web` and
+  `.Forms` 10.0.0, and restore raised `NU1903` (GHSA-rqwp-67g9-2w53, affected >= 10.0.0, <= 10.0.15). Restored
+  at 11.0.1, outside that range, with its comment saying it is still needed on .NET 11; no `NU1510` for it.
+  `tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md` records it.
+- **`Microsoft.OpenApi` 3.11.0** is above CVE-2026-49451's 3.x fix at 3.5.4; recorded in
+  `src/Quotinator.Api/CVE/archived/CVE-2026-49451.md`, with the note that 3.x now builds without the `CS0200`
+  that held it back on .NET 10.
+- `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`: no vulnerable package in
+  any of the 25 projects.
+- `dotnet build --configuration Release`: 0 errors, 55 warnings: step 3's 45 `IDE0028`s and the five
+  `Microsoft.Extensions.Logging.Abstractions` `NU1510`s (each printed twice), all step 6's; the
+  `System.Text.Json` `NU1510` is gone.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,321 passed, 2 failed**,
+  the two being step 7's and step 8's guards.
 
 ### 6. Clear the analyzer warnings
 
