@@ -42,13 +42,15 @@ public class TempDirectoryTests
     /// the silent version of this cost a bisecting session to find.
     /// </summary>
     [TestMethod]
-    public void Dispose_WhenTheDirectoryIsHeldOpen_ReportsTheFailure()
+    public void Dispose_WhenTheDirectoryCannotBeRemoved_ReportsTheFailure()
     {
         TempDirectory directory = new("quotinator-tempdir-test-");
         string path = directory.Path;
+        string held = Path.Combine(path, "held.bin");
+        File.WriteAllBytes(held, []);
         int before = TempDirectory.CleanupFailures.Count;
 
-        using (File.Create(Path.Combine(path, "held.bin")))
+        using (new RemovalDenial(held))
             directory.Dispose();
 
         Assert.HasCount(before + 1, TempDirectory.CleanupFailures);
@@ -58,7 +60,7 @@ public class TempDirectoryTests
 
     /// <summary>
     /// And a deletion that worked reports nothing. Pairs with
-    /// <see cref="Dispose_WhenTheDirectoryIsHeldOpen_ReportsTheFailure"/>: without this, that test passes
+    /// <see cref="Dispose_WhenTheDirectoryCannotBeRemoved_ReportsTheFailure"/>: without this, that test passes
     /// against an implementation that records a failure every single time it disposes, which would make
     /// the report meaningless exactly when it matters.
     /// </summary>

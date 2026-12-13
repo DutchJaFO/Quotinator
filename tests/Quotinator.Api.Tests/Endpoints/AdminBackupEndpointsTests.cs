@@ -3,6 +3,7 @@ using System.Text.Json;
 using Quotinator.Data.Entities;
 using Quotinator.Data.Enums;
 using Quotinator.Data.Notifications;
+using Quotinator.Data.Testing.Database;
 
 namespace Quotinator.Api.Tests.Endpoints;
 
@@ -191,7 +192,8 @@ public class AdminBackupEndpointsTests
     }
 
     /// <summary>
-    /// A traversal that actually reaches the handler is refused there.
+    /// A traversal that actually reaches the handler deletes nothing: refused there on Windows, and a
+    /// name no backup has on Linux (<see cref="BackupTestHarness.BackslashNameStatus"/>).
     /// <para>
     /// This exists because the encoded <c>../</c> case above does not prove the guard: ASP.NET's own
     /// routing rejects that before any handler runs, so it stays green even with the guard removed
@@ -215,7 +217,7 @@ public class AdminBackupEndpointsTests
             HttpResponseMessage response = await harness.AuthenticatedClient()
                 .DeleteAsync($"{List}/{traversal}", TestContext.CancellationToken);
 
-            Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            Assert.AreEqual(BackupTestHarness.BackslashNameStatus, response.StatusCode);
             Assert.IsTrue(File.Exists(outsidePath), "the file outside the backups folder must still exist");
             Assert.Contains("innocent.db", harness.FilesOnDisk());
             Assert.IsEmpty(harness.Audit.Entries);
@@ -266,9 +268,8 @@ public class AdminBackupEndpointsTests
         using BackupTestHarness harness = new();
         harness.WriteBackup("locked.db");
         string path = Path.Combine(harness.BackupsPath, "locked.db");
-        File.SetAttributes(path, FileAttributes.ReadOnly);
 
-        try
+        using (new RemovalDenial(path))
         {
             HttpResponseMessage response = await harness.AuthenticatedClient()
                 .DeleteAsync($"{List}/locked.db", TestContext.CancellationToken);
@@ -276,10 +277,6 @@ public class AdminBackupEndpointsTests
             Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
             Assert.IsTrue(File.Exists(path), "a refused removal must leave the backup in place");
             Assert.IsEmpty(harness.Audit.Entries, "nothing was removed, so nothing is recorded as removed");
-        }
-        finally
-        {
-            File.SetAttributes(path, FileAttributes.Normal);
         }
     }
 

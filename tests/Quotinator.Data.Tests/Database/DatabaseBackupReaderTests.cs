@@ -256,18 +256,13 @@ public class DatabaseBackupReaderTests
     {
         WriteBackup("locked.db", 32);
         string path = Path.Combine(_backups.Path, "locked.db");
-        File.SetAttributes(path, FileAttributes.ReadOnly);
 
-        try
+        using (new RemovalDenial(path))
         {
             BackupDeleteOutcome outcome = new DatabaseBackupWriter(Options(_backups.Path)).Delete("locked.db");
 
             Assert.AreEqual(BackupDeleteOutcome.NotRemovable, outcome);
             Assert.IsTrue(File.Exists(path), "reporting the failure must not mean the file went anyway");
-        }
-        finally
-        {
-            File.SetAttributes(path, FileAttributes.Normal);
         }
     }
 

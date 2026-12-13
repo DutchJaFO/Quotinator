@@ -91,7 +91,8 @@ public class AdminBackupDownloadEndpointTests
     }
 
     /// <summary>
-    /// A traversal that actually reaches the handler is refused there, and serves nothing.
+    /// A traversal that actually reaches the handler serves nothing: refused there on Windows, and a name
+    /// no backup has on Linux (<see cref="BackupTestHarness.BackslashNameStatus"/>).
     /// <para>
     /// The encoded <c>../</c> case above is rejected by ASP.NET's routing before any handler runs, so
     /// it stays green even with the guard removed — measured by mutation. A backslash is not a URL
@@ -113,7 +114,7 @@ public class AdminBackupDownloadEndpointTests
             HttpResponseMessage response = await harness.AuthenticatedClient()
                 .GetAsync($"{Backups}/{traversal}/content", TestContext.CancellationToken);
 
-            Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            Assert.AreEqual(BackupTestHarness.BackslashNameStatus, response.StatusCode);
             byte[] served = await response.Content.ReadAsByteArrayAsync(TestContext.CancellationToken);
             Assert.AreNotSequenceEqual(secret, served, "the file outside the backups folder must not be served");
         }

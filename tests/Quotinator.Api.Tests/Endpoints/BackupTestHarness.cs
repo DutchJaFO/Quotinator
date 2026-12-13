@@ -32,6 +32,21 @@ internal sealed class BackupTestHarness : IDisposable
     /// <summary>The admin key this harness configures, and the one <see cref="AuthenticatedClient"/> sends.</summary>
     internal const string TestKey = "test-admin-key";
 
+    /// <summary>
+    /// What a backup route answers for a name such as <c>..\outside.db</c>, which depends on the
+    /// platform (#534).
+    /// <para>
+    /// On Windows <c>\</c> is a separator, so the name is a path leaving the folder, refused with
+    /// <c>422</c>. On Linux and macOS it is a legal name character, as
+    /// <see cref="Path.GetFileName(string)"/>'s documentation states, so the name is one odd file name
+    /// inside the folder, and no backup has it: <c>404</c>. Either way nothing outside the folder is
+    /// reached, which every test using this asserts separately.
+    /// </para>
+    /// </summary>
+    internal static System.Net.HttpStatusCode BackslashNameStatus => OperatingSystem.IsWindows()
+        ? System.Net.HttpStatusCode.UnprocessableEntity
+        : System.Net.HttpStatusCode.NotFound;
+
     /// <summary>The disposable folder standing in for <c>{dataDir}/backups/</c>.</summary>
     internal string BackupsPath => _backups.Path;
 
