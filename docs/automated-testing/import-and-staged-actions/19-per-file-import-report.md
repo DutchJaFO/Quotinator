@@ -133,8 +133,8 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-11-25** against `quotinator:local` built from `0d7a826b`, in this form, every command as written: every
-step passed, with the readings below. **Measured 2026-11-17** against `2fd67742`, with the same readings.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), in this form,
+every command as written: every step passed, with the readings below.
 
 | Surface | Answer | What it reported |
 |---|---|---|

@@ -116,7 +116,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 
 ## Observed effect
 
-**Measured 2026-11-16** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every command
+as written: the window was hit on the first run, and every step passed.
 
 | In the startup window | Answer |
 |---|---|

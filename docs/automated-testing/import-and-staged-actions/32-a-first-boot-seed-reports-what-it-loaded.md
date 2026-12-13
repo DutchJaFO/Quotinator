@@ -55,7 +55,13 @@ fixture's means the seed did not load what the file holds. Stop.
 
 ## Observed effect
 
-Not yet measured.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every command as
+written: both steps passed.
+
+| Reading | Value |
+|---|---|
+| `reseedfileapplied` notifications | `1`, for `reset-content.json` |
+| Counts, by entity type | `Character` 3, `Conversation` 2, `Person` 2, `Quote` 4, `Season` 2, `Series` 2, `SoundCue` 2, `Source` 3, `StageDirection` 2, `Universe` 2 |
 
 ## Canary
 

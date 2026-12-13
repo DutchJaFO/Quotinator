@@ -314,7 +314,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-0
 
 ## Observed effect
 
-**Measured 2026-11-16** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every command
+as written: every step passed, with the readings below.
 
 | Read | A, before | A, after | B, before | B, after |
 |---|---|---|---|---|
@@ -331,9 +332,6 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-0
 | `/admin/audit` | `7` | `1`, `operation=Reset` | `5` | `1`, `operation=Reset` |
 | `/import/actions` | `24` | `0` | `24` | `0` |
 | `/notifications` | `4` | `1`, `metadataKind=reseedrecommended` | `3` | `1`, `metadataKind=reseedrecommended` |
-
-That run also read `/version`, in a step that has since moved to
-[`05`](05-version-counts-follow-the-content.md), which records that reading. Every step this document still holds passed.
 
 Both Resets answered `200`, with all ten row counts `0` and no reports. In variant A the imports file was still on
 disk afterwards, nothing had been read back from it, and `quotes/random` answered `200` with `status=NoResults` and
