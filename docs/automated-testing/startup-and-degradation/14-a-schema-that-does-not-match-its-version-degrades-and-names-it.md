@@ -180,19 +180,29 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18414/api/v1/he
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time.
 
-The fresh database was intact, main and changelog, with no difference. With `System_Notification`
-dropped, the restart read `unhealthy` with the reason *"The database's schema does not match the one its
-recorded version defines: missing table System_Notification."*, followed by both remedies and the
-integrity endpoint; the container was running, and all seven database reads answered `503`. `/`, `/stats`,
-`/notifications` and the spec answered `200`, and the endpoint reported the main database not intact with
-one difference, `missing` `table` `System_Notification`. The Reset answered `200`, after which `/health`
-and `/quotes/random` answered `200` and the endpoint reported the database intact.
+The fresh database was intact, main and changelog, with no difference, every layer of the check passed.
+With `System_Notification` dropped, the restart read `unhealthy` with the reason *"The database's schema
+does not match the one its recorded version defines: missing table System_Notification. Quote content is
+not served from it."*, followed by both remedies and the integrity endpoint; the container was running,
+and all seven database reads answered `503`. `/`, `/stats`, `/notifications` and the spec answered `200`,
+and the endpoint reported the main database not intact with one difference, `missing` `table`
+`System_Notification`. The Reset answered `200`, after which `/health` and `/quotes/random` answered `200`
+and the endpoint reported the database intact.
+
+**The layers in the table case.** The References layer failed first, reporting the 16
+`System_NotificationTranslation` rows that point at the dropped table, so the Schema layer read `notrun`;
+the `differences` list still named the missing table. No step asserts the layers, and the health reason
+names the table, not the dangling rows.
 
 With `System_Notification.DateDeleted` dropped instead, the reason read *"missing column
 System_Notification.DateDeleted"*, `/quotes/random` answered `503`, and the endpoint reported that one
-column missing. The second Reset and `/health` answered `200`.
+column missing, the Schema layer failing with *"Missing Column System_Notification.DateDeleted"*. The second
+Reset and `/health` answered `200`.
+
+The same was measured on .NET 10, 2026-11-17, against `2fd67742`.
 
 ## Canary
 

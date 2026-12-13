@@ -108,13 +108,16 @@ writes its key ring, so the degraded state above is about the read-only mount an
 
 ## Observed effect
 
-**Measured 2026-12-12** against `quotinator:local` image `649b9dcf026c`, working tree on `ff90dbcd`, each
-command run from PowerShell as written: 26 commands in the steps and 2 in the cleanup, all exiting `0`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), each
+command run from PowerShell as written, one at a time: 26 commands in the steps and 2 in the cleanup, all
+exiting `0`.
 
 The process stays up and `/health` settles at `503 unhealthy` with the data-directory reason, no key file
 written. `/openapi/v1.json` answers `200` and all seven database reads `503`. With `keys/` writable again,
 the same data directory starts healthy, writes one key file, and every one of the seven reads answers `200`.
-After the cleanup, `docker volume ls` lists no volume the run created.
+
+Measured the same on .NET 10, 2026-12-12, against image `649b9dcf026c` on `ff90dbcd`, where `docker volume
+ls` also listed no volume the run created.
 
 **The reason names the data directory, not `keys/`.** The data directory here is writable; the reason is
 #326's, reused until [#455](https://github.com/DutchJaFO/Quotinator/issues/455) gives `keys/` a reason of

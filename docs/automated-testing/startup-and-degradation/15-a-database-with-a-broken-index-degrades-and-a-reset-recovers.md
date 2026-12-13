@@ -138,18 +138,23 @@ and 4: the same container, repaired by the remedy the reason names.
 
 ## Observed effect
 
-**Awaiting measurement for #457.** The reason below is the one measured before #457 changed it; #457's T2
-run records the new one here.
-
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time.
 
 The fresh database was sound, its Indexes layer passed, and it was intact. After the index was damaged, the
-restart read `unhealthy` with the reason *"Database initialisation failed. …"*; the container was running,
-`/quotes/random` answered `503` and the spec `200`. The endpoint reported the main database not sound: Pages
-`passed`, Indexes `failed`, and the database intact, with the added table reported as one `extra`. The Reset
-answered `200` with `backup.outcome = SetAside` and a file named
-`quotinatordata_unreadable_20261117T051849116Z.db`; `/health` and `/quotes/random` then answered `200`, and the
+restart read `unhealthy` with the reason #457 introduced, naming the Indexes layer's fault: *"The database
+file opens, but an index no longer agrees with its table, or a unique constraint does not hold, so what it
+returns cannot be trusted. The application does not use it."*, followed by `08`'s three remedies and
+knowledgebase link. The container was running, `/quotes/random` answered `503` and the spec `200`. The
+endpoint reported the main database not sound: Pages `passed`, Indexes `failed` with the finding *"row 5
+missing from index IX_CheckFixture_Rank"*, References and Schema `notrun`, and the database intact, with the
+added table reported as one `extra`. The Reset answered `200` with `backup.outcome = SetAside`, a file named
+`quotinatordata_unreadable_20261213T162411693Z.db`, and the check's own verdict on it (`checkLayer = Indexes`,
+`checkStatus = Failed`, the same finding); `/health` and `/quotes/random` then answered `200`, and the
 rebuilt database was sound.
+
+**Before #457** (measured 2026-11-17 against `2fd67742`) the same damage gave the generic reason
+*"Database initialisation failed. …"*, with every other effect as here.
 
 **Recorded rather than asserted:** the set-aside file's name says `unreadable`, though this file was readable
 and only not a sound copy: the name is #482's, from before a file could be set aside for any other reason.

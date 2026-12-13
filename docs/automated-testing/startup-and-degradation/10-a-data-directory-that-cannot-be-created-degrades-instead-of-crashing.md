@@ -119,10 +119,13 @@ configuration on a writable mount creates the directory and the database.
 every assertion above worthless.
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time.
 
 The process stays up, `/health` answers `503 unhealthy` with the data-directory reason, *"The data directory
-cannot be written. …"*, and the host directory stays empty. `/openapi/v1.json` answers `200` and all seven
+cannot be written. This usually means the volume is mounted read-only, or the container user lacks write
+permission on it. Restore write access to the data directory and restart. A database Reset cannot resolve
+this: it writes too."*, and the host directory stays empty. `/openapi/v1.json` answers `200` and all seven
 database-reading endpoints answer `503`. With the mount writable, the same container's restart answered
 `200` on `/health` and all seven reads, and created the database in the directory, which is step 3's
 positive control.

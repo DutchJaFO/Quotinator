@@ -141,16 +141,24 @@ its backup, the same volume migrates and keeps the sentinel.
 sentinel means the migration cost the operator their data.
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, upgrading a `1.8.3` volume holding
-the sentinel quote.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
+upgrading a `1.8.3` volume holding the sentinel quote, every command run as written, one at a time.
 
 The process stays up and `/health` settles at `503 unhealthy`, the reason beginning *"Database migration
 refused: no backup could be taken (BudgetExceeded). The backup folder has reached its storage ceiling, so no
-new backup can be written."*. `/openapi/v1.json` answers `200`, and all seven database reads answer `503`.
+new backup can be written. The database stays at its recorded schema version until the migration is
+resumed."*, then naming the remedies (remove old backups, raise `Quotinator:MaxBackupStorageGb`, resume
+through `POST /api/v1/admin/database/migrate` or a restart, or migrate without a backup with
+`allowNoBackup=true`) and the knowledgebase link `docs/knowledgebase/no-backup-could-be-taken.md`.
+`/openapi/v1.json` answers `200`, and all seven database reads answer `503`.
 
 With the filler removed, the same data directory starts healthy: `/health` and all seven reads answer `200`,
-the sentinel quote is still there, and the notifications list holds `migrationapplied` notifications, the
-first titled *Migration applied (Data v11)*.
+the sentinel quote is still there, and the notifications list holds 33 notifications: one
+`migrationapplied` for each migration applied, *Migration applied (Data v4)* to *(Data v30)* and *(App v6)*
+to *(App v9)*, the unreleased what's-new notification, and the announcement `1.8.3` itself wrote.
+
+**Before**, measured 2026-11-17 against `2fd67742`: the reason ended at the storage ceiling, and the first
+`migrationapplied` notification was *Data v11*. Both changed with the work in between, not with .NET 11.
 
 Resuming the refused migration from inside the application, which the reason now also offers, is
 `backup/07`'s subject.

@@ -159,20 +159,23 @@ passing case this document would stay green against a build that degraded on eve
 assertion above worthless.
 ## Observed effect
 
-**Awaiting measurement for #457.** The reason below is the one measured before #457 changed it; #457's T2
-run records the new one here.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), the
+database replaced with 34 bytes of text, every command run as written, one at a time.
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, the database replaced with 34
-bytes of text.
-
-The process stays up and `/health` settles at `503 unhealthy` with the generic initialisation-failure
-reason, *"Database initialisation failed. …"*. `/openapi/v1.json` answers `200` and all seven database reads
-answer `503`.
+The process stays up and `/health` settles at `503 unhealthy` with the reason #457 introduced, naming the
+Format layer's fault: *"The database file is not a database this application can open: it is not a
+database at all, or its header is damaged. The application does not use it."*, followed by the three
+remedies (Reset, restore a backup, delete and restart) and the knowledgebase link
+`docs/knowledgebase/the-database-file-cannot-be-read.md`. `/openapi/v1.json` answers `200` and all seven
+database reads answer `503`.
 
 **Recovery route.** `POST /api/v1/admin/database/reset` reaches its handler rather than being gated away by
 the `503`: it answered `200`, `/health` returned to `200`, and the 34-byte file was in `backups/unreadable/`
-as `quotinatordata_unreadable_20261117T050402761Z.db`. Deleting the file and restarting also returned the
+as `quotinatordata_unreadable_20261213T155305642Z.db`. Deleting the file and restarting also returned the
 container to `200` on `/health` and all seven reads, which is step 6's positive control.
+
+**Before #457** (measured 2026-11-17 against `2fd67742`) the same fault gave the generic reason
+*"Database initialisation failed. …"*, with every other effect as above.
 
 ## Canary
 

@@ -160,21 +160,24 @@ that degraded on everything.
 assertion above worthless.
 ## Observed effect
 
-**Awaiting measurement for #457.** The reason below is the one measured before #457 changed it; #457's T2
-run records the new one here.
+**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), the
+database truncated from 4,689,920 to 2,344,960 bytes, every command run as written, one at a time.
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, the database truncated from
-4,681,728 to 2,340,864 bytes.
+The process stays up and `/health` settles at `503 unhealthy` with the reason #457 introduced, naming the
+Pages layer's fault: *"Parts of the database file are damaged or missing: it was cut short or overwritten,
+for example by a full disk, an interrupted copy, or something other than this application writing to
+it. The application does not use it."*, followed by the same three remedies and knowledgebase link as
+`08`'s. `/openapi/v1.json` answers `200` and all seven database reads answer `503`.
 
-The process stays up and `/health` settles at `503 unhealthy` with the generic initialisation-failure
-reason. `/openapi/v1.json` answers `200` and all seven database reads answer `503`.
+**Before #457** (measured 2026-11-17 against `2fd67742`, truncated from 4,681,728 to 2,340,864 bytes) the
+same fault gave the generic initialisation-failure reason, with every other effect as here.
 
 **The API surface is indistinguishable from `08`'s**, which is why each document pins its own variable
-rather than one standing in for both: the faults differ at the file format, and only the recipe proves
-which one was provoked.
+rather than one standing in for both: the faults differ at the file format, and since #457 the reason is
+the one place the two can be told apart.
 
 **Recovery route.** The Reset answered `200`, `/health` returned to `200`, and the truncated file was in
-`backups/unreadable/` as `quotinatordata_unreadable_20261117T050644319Z.db`. Deleting the file and
+`backups/unreadable/` as `quotinatordata_unreadable_20261213T155843029Z.db`. Deleting the file and
 restarting also returned the container to `200` on `/health` and all seven reads, which is step 6's
 positive control.
 ## Canary
