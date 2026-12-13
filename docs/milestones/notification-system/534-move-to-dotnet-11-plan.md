@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** Every step done; T1 and T2 passed
+**Status:** Waiting for release
 **GitHub issue:** #534
 **Tiers required:** T1, T2
 **Depends on:** none (decision D)
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Merge this branch into `feature/notification-system`.** Every step is done, every verification row is ✅,
-and T1 passed in the developer's Visual Studio run on 2026-12-13 (see *T1* below). From step 5 on, a step whose full test run comes out as the plan expects is
+**Close the issue once the release that ships it is tagged**, per `checklist.md` → "Released". Every step is
+done, every verification row is ✅, T1 passed in the developer's Visual Studio run on 2026-12-13 (see *T1*
+below), and the branch is merged into `feature/notification-system` (`0b07e3e9`). From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -192,6 +193,18 @@ supervisor could only run after this branch was merged and a beta published, so 
 execute it: `process.md` refuses such a row ("A verification an issue cannot run is not a verification").
 The check belongs to the milestone's beta T3 gate in `docs/release-verification.md`, which installs the beta
 add-on and confirms the release there.
+
+---
+
+## Scope changes
+
+Two changes to what this issue verifies, each recorded as a decision above and in a matching comment on the
+GitHub issue:
+
+- **Decision D:** the smoke set's row passes with the three steps owned by #469, #472 and #503 still red.
+  They fail the same way on .NET 10, so the conversion neither caused nor changed them.
+- **Decision E:** the check of the add-on under the HA supervisor (T3) leaves this issue for the milestone's
+  beta T3 gate, since this issue could never run it.
 
 ---
 
