@@ -35,16 +35,12 @@
        once the packages that depend on it resolve a patched version by themselves (ADR 019).
        Summary of all known CVEs and their status: docs/security/README.md. -->
   <ItemGroup>
-    <!-- CVE-2026-128145 and CVE-2026-136570: Serilog.AspNetCore 11.0.x, through
-         Serilog.Settings.Configuration and Microsoft.Extensions.DependencyModel 11.0.0, resolves the
-         vulnerable System.Text.Json 11.0.0. Referenced by Quotinator.Api, whose tests inherit it.
-         See src/Quotinator.Api/CVE/archived/CVE-2026-128145.md and CVE-2026-136570.md. -->
-    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <!-- CVE-2026-136568: Toolbelt.Blazor.I18nText 14.1.1, through Microsoft.AspNetCore.Components.Web
          10.0.0, resolves the vulnerable Microsoft.Extensions.Validation 10.0.0 in Quotinator.Api.Tests.
-         Quotinator.Api takes it from the ASP.NET Core shared framework instead, which the runtime
-         image patches. See tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md. -->
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
+         Still needed on .NET 11 (#534): without it, restore resolves 10.0.0 and reports NU1903.
+         Quotinator.Api takes it from the ASP.NET Core shared framework instead.
+         See tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
