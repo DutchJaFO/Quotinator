@@ -9,7 +9,8 @@
 
 ## Next action
 
-**Step 13, then 14's CI reading.** From step 5 on, a step whose full test run comes out as the plan expects is
+**The developer's review of step 13's changelog wording**; every other step is done, and step 14's CI run is
+green. From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -531,13 +532,18 @@ At *Waiting for release*: `changelog.en.json`, `.nl.json` and `.de.json` in lock
 
 ### 14. Run CI on a push to any branch
 
-**Status:** 🔄 In progress
+**Status:** ✅ Done 2026-12-13: CI green
 
 Added 2026-12-13 by the developer, in scope because this branch has to be built and tested on CI before
 it is merged into `feature/notification-system`. `ci.yml` ran *Build & Test* only on a push to `main` or a
 pull request into `main`, so a pushed issue or milestone branch was never built. Its `push` trigger becomes
 `branches: ['**']`; the `pull_request` trigger into `main` stays, so the ruleset's required check is
 unchanged. `docs/ci-cd.md` says so. Verification row 13 is read from the first push of this branch.
+
+**Done 2026-12-13.** Every push of this branch since the trigger changed has run CI. The last, run
+`49142955697` on `5e8335fd`, is green on the `11.x` SDK: *Build & Test* (restore, build, test, publish smoke
+test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. The two runs before it,
+`49137473123` and `49135400898`, were green too. This is the reading for verification row 13.
 
 ---
 
