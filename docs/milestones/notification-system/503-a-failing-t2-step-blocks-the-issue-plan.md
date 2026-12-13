@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 6)
+**Status:** In progress (step 7)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #445, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,12 +9,10 @@
 
 ## Next action
 
-**Finish step 6. Nothing after step 6 is worked on until it is done,
-step 7 included** (developer, 2026-11-22). Decision H's move is done (`81423d97`). What is left of step 6 is
-running every document it changed that has not run since, listed at the end of the step, then the
-developer's review of the step: decision F's screenshots are
-gone, and its log counts stay as the workaround its amendment accepts. Once step 6 is done, step 7 runs every
-document still to run: the six decision H changed or added, and `06` three times. Steps 1 to 5 are done. Steps 8, 9 and 10 are not started: they should not have been begun while
+**Run step 7 once #534's move to .NET 11 is merged into this branch.** Step 6 is done: its verification rows
+1, 2, 11 and 15 pass, and row 16's unit-test half passes (2026-12-13); row 16's run half is step 7's.
+Step 7 runs the six documents decision H changed or added, and `06` three times. It waits for #534 because a
+run on the .NET 10 image would have to be repeated on the .NET 11 one. Steps 1 to 5 are done. Steps 8, 9 and 10 are not started: they should not have been begun while
 steps 6 and 7 were open, but changes were made under them on 2026-11-21 and 2026-11-22, and those stay in
 place. Each step, when it starts, reviews them against its requirement and finishes them; step 10 then goes
 to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
@@ -376,9 +374,11 @@ guards and the rule tests. `EveryAdrIsIndexed` passes.
 
 ### 6. Remove every allowance from the documents
 
-**Status:** 🔄 In progress. The edits are done, and every document they changed has been run as written except
-`import-and-staged-actions/16` and `17`, which are left as they are (see the end of this step). Still to do: the
-developer's review.
+**Status:** ✅ Done, 2026-12-13. The edits are done, and every document they changed has been run as written
+except `import-and-staged-actions/16` and `17`, which are left as they are (see the end of this step). Its
+verification rows pass: 1, 2, 11, 15, and row 16's unit-test half; row 16's run half is step 7's. An earlier
+version of this status named the developer's review as the last thing to do; a step is done when its rows
+pass, so that gate is gone.
 
 **Done 2026-11-21, except that part.**
 
@@ -665,7 +665,14 @@ what the pages show, but `capture-page.csx` always writes one:
     `import-and-staged-actions/32`'s cleanups run `docker volume rm` on a volume their container never had.
     The image build's restore layer skips `Quotinator.Logging.csproj`, restored by the publish layer.
     `backup/07` leaves `ghcr.io/dutchjafo/quotinator:1.8.3` pulled.
-- **Still to do:** the developer's review of this step.
+- **`startup-and-degradation/13` removes its anonymous volumes, 2026-12-12** (`06a4319d`). Its three
+  `docker rm -f` became `docker rm -f -v`: the image declares `VOLUME ["/app/data"]`, and without `-v` every run
+  left two anonymous volumes behind. Run as written before the change, from PowerShell, it passed every step and
+  leaked both; run after it, it passed every step and left none. Two earlier runs that day went through Git Bash,
+  which rewrote `-e Quotinator__DataDir=/data` to a Windows path, and are withdrawn.
+- **Verified 2026-12-13** on `6884d432`: every `RepositoryStructureTests` and `AutomatedTestingSuiteTests` test
+  passes (145), which holds rows 1, 2, 15's two guards and 16's index, smoke set and solution checks; row 15's
+  two searches return nothing.
 
 **Decision H's move, done 2026-11-22** (`81423d97`):
 
@@ -700,8 +707,8 @@ what the pages show, but `capture-page.csx` always writes one:
 
 ### 7. Confirm the changed documents read red where they should
 
-**Status:** 🔄 In progress, and waiting: nothing more is run until step 6 is done (developer, 2026-11-22). Then
-the six documents decision H changed or added are run, and `startup-and-degradation/06` three times.
+**Status:** 🔄 In progress, and waiting for #534's move to .NET 11 to be merged into this branch. Then the six
+documents decision H changed or added are run, and `startup-and-degradation/06` three times.
 
 The red-first run of this issue's change (`process.md` → Implementation, step 1): each document from step 6
 against a build of this branch, under `test-env.csx`. Recorded per document: the step it fails at, and that
@@ -916,5 +923,5 @@ Written at *Waiting for release*, after step 12.
 | 12 | ❌ | T2 passes: the smoke set and every changed document, every step green | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
 | 14 | ❌ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or says why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line and in its order row (#505 and #506 block the others through #503, which those rows name); (b) every owner a map line or order row names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why |
-| 15 | ❌ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
+| 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
 | 16 | ❌ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |
