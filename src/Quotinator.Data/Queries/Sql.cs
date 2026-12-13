@@ -195,15 +195,23 @@ internal static class Sql
         // ImportedAt DESC alone — SQLite does not guarantee a stable order for ties. ROWID DESC breaks
         // the tie deterministically in insertion order (a consumer's own strict batch-undo stack may
         // rely on this ordering being exact, not just "usually right" — found via a genuinely red test).
+        // Column names come from ImportBatchEntity via nameof — see AppVersion below for the convention,
+        // and for why the table name and every Dapper parameter name stay literal. `ROWID` is SQLite's own
+        // pseudo-column rather than a property, so it stays literal too.
+        private const string Table = "Import_Batch";
+
         internal static readonly string SelectAll =
-            $"SELECT {SelectColumns} FROM Import_Batch WHERE IsDeleted = 0 ORDER BY ImportedAt DESC, ROWID DESC;";
+            $"SELECT {SelectColumns} FROM {Table} WHERE {nameof(ImportBatchEntity.IsDeleted)} = 0 " +
+            $"ORDER BY {nameof(ImportBatchEntity.ImportedAt)} DESC, ROWID DESC;";
 
         internal static readonly string SelectByType =
-            $"SELECT {SelectColumns} FROM Import_Batch WHERE IsDeleted = 0 AND Type = @type ORDER BY ImportedAt DESC, ROWID DESC;";
+            $"SELECT {SelectColumns} FROM {Table} WHERE {nameof(ImportBatchEntity.IsDeleted)} = 0 AND {nameof(ImportBatchEntity.Type)} = @type " +
+            $"ORDER BY {nameof(ImportBatchEntity.ImportedAt)} DESC, ROWID DESC;";
 
         // Case-insensitive (#210) via IdClauses — see docs/architecture-decisions/012-canonicalize-entity-ids-at-capture.md.
         internal static readonly string UpdateRecordCount =
-            $"UPDATE Import_Batch SET RecordCount = @count, DateModified = @now WHERE {IdClauses.Equals("Id", "id")};";
+            $"UPDATE {Table} SET {nameof(ImportBatchEntity.RecordCount)} = @count, {nameof(ImportBatchEntity.DateModified)} = @now " +
+            $"WHERE {IdClauses.Equals(nameof(ImportBatchEntity.Id), "id")};";
 
 
         // #372: `DeleteAll` and `SelectAllIds` lived here. Both existed only for the reseed's
@@ -213,13 +221,13 @@ internal static class Sql
         // home is an invitation to do the exact thing that was just taken out.
 
         // COUNT base — shared by CountPaged factory method below.
-        private const string CountPagedBase = "SELECT COUNT(*) FROM Import_Batch WHERE IsDeleted = 0";
+        private const string CountPagedBase = $"SELECT COUNT(*) FROM {Table} WHERE {nameof(ImportBatchEntity.IsDeleted)} = 0";
 
         /// <summary>Paginated batch listing (#251's own GET endpoint), newest first, with optional filters.</summary>
         internal static string SelectPaged(bool filterType, bool filterStatus)
-            => $"SELECT {SelectColumns} FROM Import_Batch WHERE IsDeleted = 0" +
+            => $"SELECT {SelectColumns} FROM {Table} WHERE {nameof(ImportBatchEntity.IsDeleted)} = 0" +
                BuildWhere(filterType, filterStatus) +
-               " ORDER BY ImportedAt DESC, ROWID DESC LIMIT @pageSize OFFSET @offset;";
+               $" ORDER BY {nameof(ImportBatchEntity.ImportedAt)} DESC, ROWID DESC LIMIT @pageSize OFFSET @offset;";
 
         /// <summary>Total matching count for the paginated batch listing.</summary>
         internal static string CountPaged(bool filterType, bool filterStatus)
@@ -230,8 +238,8 @@ internal static class Sql
         private static string BuildWhere(bool filterType, bool filterStatus)
         {
             List<string> parts = [with(2)];
-            if (filterType)   parts.Add(TextClauses.Equals("Type", "type"));
-            if (filterStatus) parts.Add(TextClauses.Equals("Status", "status"));
+            if (filterType)   parts.Add(TextClauses.Equals(nameof(ImportBatchEntity.Type), "type"));
+            if (filterStatus) parts.Add(TextClauses.Equals(nameof(ImportBatchEntity.Status), "status"));
             return parts.Count > 0 ? " AND " + string.Join(" AND ", parts) : string.Empty;
         }
     }
@@ -239,17 +247,28 @@ internal static class Sql
     /// <summary>Audit_Entry table. INSERT is handled by Dapper.Contrib via <see cref="Repositories.AuditEntryWriter"/>.</summary>
     internal static class SystemAudit
     {
+        // Column names come from AuditEntryEntity via nameof — see AppVersion below for the convention,
+        // and for why the table name and every Dapper parameter name stay literal.
+        private const string Table = "Audit_Entry";
+
+        // Column list shared by SelectPaged and SelectInRange. Every id column is read through LOWER(...)
+        // (ADR 012). Not a const because IdClauses.SelectColumn is a method call.
+        private static readonly string SelectColumns =
+            $"{IdClauses.SelectColumn(nameof(AuditEntryEntity.Id))}, {nameof(AuditEntryEntity.TableName)}, " +
+            $"{IdClauses.SelectColumn(nameof(AuditEntryEntity.RecordId))}, {nameof(AuditEntryEntity.Operation)}, " +
+            $"{nameof(AuditEntryEntity.Agent)}, {nameof(AuditEntryEntity.PerformedAt)}";
+
         /// <summary>Removes all audit entries.</summary>
-        internal const string DeleteAll     = "DELETE FROM Audit_Entry;";
+        internal const string DeleteAll     = $"DELETE FROM {Table};";
 
         /// <summary>Removes audit entries for a specific table name. Case-insensitive (#216) — a
         /// lowercase <c>?table=</c> (the natural spelling given this endpoint's own JSON casing
         /// conventions) previously matched nothing and silently deleted zero rows, looking like
         /// success while doing nothing.</summary>
-        internal static readonly string DeleteByTable = $"DELETE FROM Audit_Entry WHERE {TextClauses.Equals("TableName", "table")};";
+        internal static readonly string DeleteByTable = $"DELETE FROM {Table} WHERE {TextClauses.Equals(nameof(AuditEntryEntity.TableName), "table")};";
 
         // COUNT base — shared by CountPaged factory method below.
-        private const string CountPagedBase = "SELECT COUNT(*) FROM Audit_Entry";
+        private const string CountPagedBase = $"SELECT COUNT(*) FROM {Table}";
 
         /// <summary>
         /// Paginated audit entry listing, newest first, with optional filters. Every id column
@@ -258,9 +277,9 @@ internal static class Sql
         /// still renders consistently, without needing a data migration to re-case already-stored rows.
         /// </summary>
         internal static string SelectPaged(bool filterTable, bool filterRecordId)
-            => $"SELECT {IdClauses.SelectColumn("Id")}, TableName, {IdClauses.SelectColumn("RecordId")}, Operation, Agent, PerformedAt FROM Audit_Entry" +
+            => $"SELECT {SelectColumns} FROM {Table}" +
                BuildWhere(filterTable, filterRecordId) +
-               " ORDER BY PerformedAt DESC LIMIT @pageSize OFFSET @offset;";
+               $" ORDER BY {nameof(AuditEntryEntity.PerformedAt)} DESC LIMIT @pageSize OFFSET @offset;";
 
         /// <summary>Total matching count for the audit list endpoint.</summary>
         internal static string CountPaged(bool filterTable, bool filterRecordId)
@@ -274,8 +293,8 @@ internal static class Sql
         private static string BuildWhere(bool filterTable, bool filterRecordId)
         {
             List<string> parts = [with(2)];
-            if (filterTable)    parts.Add(TextClauses.Equals("TableName", "table"));
-            if (filterRecordId) parts.Add(IdClauses.Equals("RecordId", "recordId"));
+            if (filterTable)    parts.Add(TextClauses.Equals(nameof(AuditEntryEntity.TableName), "table"));
+            if (filterRecordId) parts.Add(IdClauses.Equals(nameof(AuditEntryEntity.RecordId), "recordId"));
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
         }
 
@@ -284,22 +303,23 @@ internal static class Sql
         /// export endpoint — a caller already decided it wants the full set, not a page of it).
         /// </summary>
         internal static string SelectInRange(bool filterStart, bool filterEnd)
-            => $"SELECT {IdClauses.SelectColumn("Id")}, TableName, {IdClauses.SelectColumn("RecordId")}, Operation, Agent, PerformedAt FROM Audit_Entry" +
+            => $"SELECT {SelectColumns} FROM {Table}" +
                BuildRangeWhere(filterStart, filterEnd) +
-               " ORDER BY PerformedAt DESC;";
+               $" ORDER BY {nameof(AuditEntryEntity.PerformedAt)} DESC;";
 
         /// <summary>Matching row count for <see cref="SelectInRange"/> — checked against the export row-count cap before assembling the response.</summary>
         internal static string CountInRange(bool filterStart, bool filterEnd)
             => CountPagedBase + BuildRangeWhere(filterStart, filterEnd) + ";";
 
         /// <summary>Earliest/latest <c>PerformedAt</c> across every audit entry — half of #249's date-range discovery endpoint (paired with <see cref="SystemChangeLog.SelectDateRange"/>).</summary>
-        internal const string SelectDateRange = "SELECT MIN(PerformedAt) AS Earliest, MAX(PerformedAt) AS Latest FROM Audit_Entry;";
+        internal const string SelectDateRange =
+            $"SELECT MIN({nameof(AuditEntryEntity.PerformedAt)}) AS Earliest, MAX({nameof(AuditEntryEntity.PerformedAt)}) AS Latest FROM {Table};";
 
         private static string BuildRangeWhere(bool filterStart, bool filterEnd)
         {
             List<string> parts = [with(2)];
-            if (filterStart) parts.Add("PerformedAt >= @startDate");
-            if (filterEnd)   parts.Add("PerformedAt <= @endDate");
+            if (filterStart) parts.Add($"{nameof(AuditEntryEntity.PerformedAt)} >= @startDate");
+            if (filterEnd)   parts.Add($"{nameof(AuditEntryEntity.PerformedAt)} <= @endDate");
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
         }
     }
@@ -440,8 +460,19 @@ internal static class Sql
     /// <summary>Audit_Change table. INSERT is handled by Dapper.Contrib via <see cref="Repositories.ChangeWriter"/>.</summary>
     internal static class SystemChangeLog
     {
+        // Column names come from ChangeEntity via nameof — see AppVersion below for the convention, and
+        // for why the table name and every Dapper parameter name stay literal.
+        private const string Table = "Audit_Change";
+
+        // Column list shared by SelectByEntity and SelectInRange. InitiatedById is deliberately not
+        // wrapped in LOWER(...) — see SelectByEntity. Not a const because IdClauses.SelectColumn is a method call.
+        private static readonly string SelectColumns =
+            $"{IdClauses.SelectColumn(nameof(ChangeEntity.Id))}, {nameof(ChangeEntity.EntityType)}, {IdClauses.SelectColumn(nameof(ChangeEntity.EntityId))}, " +
+            $"{nameof(ChangeEntity.InitiatedByType)}, {nameof(ChangeEntity.InitiatedById)}, {nameof(ChangeEntity.Action)}, {nameof(ChangeEntity.Field)}, " +
+            $"{nameof(ChangeEntity.OldValue)}, {nameof(ChangeEntity.NewValue)}, {nameof(ChangeEntity.OccurredAt)}";
+
         /// <summary>Removes all change-log rows.</summary>
-        internal const string DeleteAll = "DELETE FROM Audit_Change;";
+        internal const string DeleteAll = $"DELETE FROM {Table};";
 
         /// <summary>
         /// Every change-log entry for a single entity, newest first. <c>EntityId</c> comparison is
@@ -458,11 +489,12 @@ internal static class Sql
         /// found during a comprehensive audit before any endpoint ever exposed this reader.
         /// </summary>
         internal static readonly string SelectByEntity =
-            $"SELECT {IdClauses.SelectColumn("Id")}, EntityType, {IdClauses.SelectColumn("EntityId")}, InitiatedByType, InitiatedById, Action, Field, OldValue, NewValue, OccurredAt " +
-            $"FROM Audit_Change WHERE {TextClauses.Equals("EntityType", "entityType")} AND {IdClauses.Equals("EntityId", "entityId")} ORDER BY OccurredAt DESC;";
+            $"SELECT {SelectColumns} " +
+            $"FROM {Table} WHERE {TextClauses.Equals(nameof(ChangeEntity.EntityType), "entityType")} AND {IdClauses.Equals(nameof(ChangeEntity.EntityId), "entityId")} " +
+            $"ORDER BY {nameof(ChangeEntity.OccurredAt)} DESC;";
 
         // COUNT base — shared by CountInRange factory method below.
-        private const string CountInRangeBase = "SELECT COUNT(*) FROM Audit_Change";
+        private const string CountInRangeBase = $"SELECT COUNT(*) FROM {Table}";
 
         /// <summary>
         /// Every change-log row within an optional date range, newest first, unpaginated (#249's bulk
@@ -470,22 +502,23 @@ internal static class Sql
         /// is deliberately not wrapped, same reasoning as <see cref="SelectByEntity"/>.
         /// </summary>
         internal static string SelectInRange(bool filterStart, bool filterEnd)
-            => $"SELECT {IdClauses.SelectColumn("Id")}, EntityType, {IdClauses.SelectColumn("EntityId")}, InitiatedByType, InitiatedById, Action, Field, OldValue, NewValue, OccurredAt FROM Audit_Change" +
+            => $"SELECT {SelectColumns} FROM {Table}" +
                BuildRangeWhere(filterStart, filterEnd) +
-               " ORDER BY OccurredAt DESC;";
+               $" ORDER BY {nameof(ChangeEntity.OccurredAt)} DESC;";
 
         /// <summary>Matching row count for <see cref="SelectInRange"/> — checked against the export row-count cap before assembling the response.</summary>
         internal static string CountInRange(bool filterStart, bool filterEnd)
             => CountInRangeBase + BuildRangeWhere(filterStart, filterEnd) + ";";
 
         /// <summary>Earliest/latest <c>OccurredAt</c> across every change-log row — half of #249's date-range discovery endpoint (paired with <see cref="SystemAudit.SelectDateRange"/>).</summary>
-        internal const string SelectDateRange = "SELECT MIN(OccurredAt) AS Earliest, MAX(OccurredAt) AS Latest FROM Audit_Change;";
+        internal const string SelectDateRange =
+            $"SELECT MIN({nameof(ChangeEntity.OccurredAt)}) AS Earliest, MAX({nameof(ChangeEntity.OccurredAt)}) AS Latest FROM {Table};";
 
         private static string BuildRangeWhere(bool filterStart, bool filterEnd)
         {
             List<string> parts = [with(2)];
-            if (filterStart) parts.Add("OccurredAt >= @startDate");
-            if (filterEnd)   parts.Add("OccurredAt <= @endDate");
+            if (filterStart) parts.Add($"{nameof(ChangeEntity.OccurredAt)} >= @startDate");
+            if (filterEnd)   parts.Add($"{nameof(ChangeEntity.OccurredAt)} <= @endDate");
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
         }
     }
@@ -514,17 +547,33 @@ internal static class Sql
     /// </summary>
     internal static class FileResources
     {
+        // Column names come from FileResourceEntity, FileResourceLineEntity and FileResourceBatchEntity via
+        // nameof — see AppVersion below for the convention, and for why table names, the `fr`/`frb` alias
+        // prefixes and every Dapper parameter name stay literal. `rowid` is SQLite's own pseudo-column
+        // rather than a property, so it stays literal too.
+        private const string Table      = "Import_FileResource";
+        private const string LineTable  = "Import_FileResourceLine";
+        private const string BatchTable = "Import_FileResourceBatch";
+
+        // Column list shared by SelectByContentHash and SelectById. Not a const because
+        // IdClauses.SelectColumn is a method call.
+        private static readonly string SelectColumns =
+            $"{IdClauses.SelectColumn(nameof(FileResourceEntity.Id))}, {nameof(FileResourceEntity.FileName)}, {nameof(FileResourceEntity.OriginalFolderPath)}, " +
+            $"{nameof(FileResourceEntity.Origin)}, {nameof(FileResourceEntity.HomeDirectoryKey)}, {nameof(FileResourceEntity.ContentHash)}, " +
+            $"{nameof(FileResourceEntity.LineEnding)}, {nameof(FileResourceEntity.EndsWithTrailingNewline)}, {nameof(FileResourceEntity.Converter)}, " +
+            $"{nameof(FileResourceEntity.ConverterOptions)}, {nameof(FileResourceEntity.FirstSeenAtUtc)}, {nameof(FileResourceEntity.LastSeenAtUtc)}, " +
+            $"{nameof(FileResourceEntity.DateCreated)}, {nameof(FileResourceEntity.DateModified)}, {nameof(FileResourceEntity.DateDeleted)}, " +
+            $"{nameof(FileResourceEntity.IsDeleted)}";
+
         /// <summary>The one row for a given content hash, if this exact content has been captured before.</summary>
         internal static readonly string SelectByContentHash =
-            $"SELECT {IdClauses.SelectColumn("Id")}, FileName, OriginalFolderPath, Origin, HomeDirectoryKey, ContentHash, LineEnding, EndsWithTrailingNewline, " +
-            "Converter, ConverterOptions, FirstSeenAtUtc, LastSeenAtUtc, DateCreated, DateModified, DateDeleted, IsDeleted " +
-            "FROM Import_FileResource WHERE ContentHash = @contentHash AND IsDeleted = 0;";
+            $"SELECT {SelectColumns} " +
+            $"FROM {Table} WHERE {nameof(FileResourceEntity.ContentHash)} = @contentHash AND {nameof(FileResourceEntity.IsDeleted)} = 0;";
 
         /// <summary>A single file resource by id, for the download endpoint. Case-insensitive per this project's id-comparison convention.</summary>
         internal static readonly string SelectById =
-            $"SELECT {IdClauses.SelectColumn("Id")}, FileName, OriginalFolderPath, Origin, HomeDirectoryKey, ContentHash, LineEnding, EndsWithTrailingNewline, " +
-            $"Converter, ConverterOptions, FirstSeenAtUtc, LastSeenAtUtc, DateCreated, DateModified, DateDeleted, IsDeleted " +
-            $"FROM Import_FileResource WHERE {IdClauses.Equals("Id", "id")} AND IsDeleted = 0;";
+            $"SELECT {SelectColumns} " +
+            $"FROM {Table} WHERE {IdClauses.Equals(nameof(FileResourceEntity.Id), "id")} AND {nameof(FileResourceEntity.IsDeleted)} = 0;";
 
         /// <summary>
         /// Touches an existing row's LastSeenAtUtc/DateModified and overwrites Converter/ConverterOptions
@@ -532,13 +581,17 @@ internal static class Sql
         /// different converter settings than last time (see FileResourceMigrations' own correction note).
         /// </summary>
         internal static readonly string UpdateLastSeenAtUtc =
-            $"UPDATE Import_FileResource SET LastSeenAtUtc = @lastSeenAtUtc, Converter = @converter, " +
-            $"ConverterOptions = @converterOptions, DateModified = @dateModified WHERE {IdClauses.Equals("Id", "id")};";
+            $"UPDATE {Table} SET {nameof(FileResourceEntity.LastSeenAtUtc)} = @lastSeenAtUtc, {nameof(FileResourceEntity.Converter)} = @converter, " +
+            $"{nameof(FileResourceEntity.ConverterOptions)} = @converterOptions, {nameof(FileResourceEntity.DateModified)} = @dateModified " +
+            $"WHERE {IdClauses.Equals(nameof(FileResourceEntity.Id), "id")};";
 
         /// <summary>Every line of a file resource's content, in order — used to reconstruct it.</summary>
         internal static readonly string SelectLinesByFileResourceId =
-            $"SELECT {IdClauses.SelectColumn("Id")}, {IdClauses.SelectColumn("FileResourceId")}, LineNumber, Text, DateCreated, DateModified, DateDeleted, IsDeleted " +
-            $"FROM Import_FileResourceLine WHERE {IdClauses.Equals("FileResourceId", "fileResourceId")} AND IsDeleted = 0 ORDER BY LineNumber;";
+            $"SELECT {IdClauses.SelectColumn(nameof(FileResourceLineEntity.Id))}, {IdClauses.SelectColumn(nameof(FileResourceLineEntity.FileResourceId))}, " +
+            $"{nameof(FileResourceLineEntity.LineNumber)}, {nameof(FileResourceLineEntity.Text)}, {nameof(FileResourceLineEntity.DateCreated)}, " +
+            $"{nameof(FileResourceLineEntity.DateModified)}, {nameof(FileResourceLineEntity.DateDeleted)}, {nameof(FileResourceLineEntity.IsDeleted)} " +
+            $"FROM {LineTable} WHERE {IdClauses.Equals(nameof(FileResourceLineEntity.FileResourceId), "fileResourceId")} " +
+            $"AND {nameof(FileResourceLineEntity.IsDeleted)} = 0 ORDER BY {nameof(FileResourceLineEntity.LineNumber)};";
 
         /// <summary>
         /// Ids of every Import_FileResource row beyond the <c>keepPerFile</c> most-recently-seen
@@ -548,9 +601,10 @@ internal static class Sql
         /// within the same second would otherwise leave SQLite's own tie-break order unspecified.
         /// </summary>
         internal static readonly string SelectIdsBeyondRetentionPerFileName =
-            $"SELECT {IdClauses.SelectColumn("Id")} FROM (" +
-            $"  SELECT {IdClauses.SelectColumn("Id")}, ROW_NUMBER() OVER (PARTITION BY FileName ORDER BY LastSeenAtUtc DESC, rowid DESC) AS rn " +
-            "  FROM Import_FileResource WHERE IsDeleted = 0" +
+            $"SELECT {IdClauses.SelectColumn(nameof(FileResourceEntity.Id))} FROM (" +
+            $"  SELECT {IdClauses.SelectColumn(nameof(FileResourceEntity.Id))}, ROW_NUMBER() OVER (PARTITION BY {nameof(FileResourceEntity.FileName)} " +
+            $"ORDER BY {nameof(FileResourceEntity.LastSeenAtUtc)} DESC, rowid DESC) AS rn " +
+            $"  FROM {Table} WHERE {nameof(FileResourceEntity.IsDeleted)} = 0" +
             ") WHERE rn > @keepPerFile;";
 
         /// <summary>
@@ -560,16 +614,17 @@ internal static class Sql
         /// responsibility; off by default per connection).
         /// </summary>
         internal static readonly string DeleteByIds =
-            $"DELETE FROM Import_FileResource WHERE {IdClauses.In("Id", "ids")};";
+            $"DELETE FROM {Table} WHERE {IdClauses.In(nameof(FileResourceEntity.Id), "ids")};";
 
         /// <summary>Ids of every batch a file resource is linked to, most recent first — the detail endpoint's <c>linkedBatchIds</c>.</summary>
         internal static readonly string SelectBatchIdsForFileResource =
-            $"SELECT {IdClauses.SelectColumn("ImportBatchId")} FROM Import_FileResourceBatch " +
-            $"WHERE {IdClauses.Equals("FileResourceId", "fileResourceId")} AND IsDeleted = 0 ORDER BY ImportedAt DESC;";
+            $"SELECT {IdClauses.SelectColumn(nameof(FileResourceBatchEntity.ImportBatchId))} FROM {BatchTable} " +
+            $"WHERE {IdClauses.Equals(nameof(FileResourceBatchEntity.FileResourceId), "fileResourceId")} AND {nameof(FileResourceBatchEntity.IsDeleted)} = 0 " +
+            $"ORDER BY {nameof(FileResourceBatchEntity.ImportedAt)} DESC;";
 
         // COUNT base — shared by CountPage factory method below. Aliased "fr" even without a join, so
         // CountPage and SelectPage below can share the same BuildWhere.
-        private const string CountPageBase = "SELECT COUNT(*) FROM Import_FileResource fr WHERE fr.IsDeleted = 0";
+        private const string CountPageBase = $"SELECT COUNT(*) FROM {Table} fr WHERE fr.{nameof(FileResourceEntity.IsDeleted)} = 0";
 
         /// <summary>Total matching count for the paginated file-resource listing.</summary>
         internal static string CountPage(bool filterFileName, bool filterOrigin)
@@ -587,21 +642,24 @@ internal static class Sql
         /// dedicated download endpoint.
         /// </summary>
         internal static string SelectPage(bool filterFileName, bool filterOrigin)
-            => $"SELECT {IdClauses.SelectColumn("fr.Id")}, fr.FileName, fr.OriginalFolderPath, fr.Origin, fr.HomeDirectoryKey, fr.ContentHash, " +
-               "fr.LineEnding, fr.EndsWithTrailingNewline, fr.Converter, fr.ConverterOptions, " +
-               "fr.FirstSeenAtUtc, fr.LastSeenAtUtc, " +
-               "(SELECT COUNT(*) FROM Import_FileResourceBatch frb " +
-               $"WHERE {IdClauses.Join("frb.FileResourceId", "fr.Id")} AND frb.IsDeleted = 0) AS LinkedBatchCount " +
-               "FROM Import_FileResource fr " +
-               "WHERE fr.IsDeleted = 0" + BuildWhere(filterFileName, filterOrigin) +
-               " ORDER BY fr.FileName ASC, fr.LastSeenAtUtc DESC LIMIT @pageSize OFFSET @offset;";
+            => $"SELECT {IdClauses.SelectColumn($"fr.{nameof(FileResourceEntity.Id)}")}, fr.{nameof(FileResourceEntity.FileName)}, " +
+               $"fr.{nameof(FileResourceEntity.OriginalFolderPath)}, fr.{nameof(FileResourceEntity.Origin)}, fr.{nameof(FileResourceEntity.HomeDirectoryKey)}, " +
+               $"fr.{nameof(FileResourceEntity.ContentHash)}, fr.{nameof(FileResourceEntity.LineEnding)}, fr.{nameof(FileResourceEntity.EndsWithTrailingNewline)}, " +
+               $"fr.{nameof(FileResourceEntity.Converter)}, fr.{nameof(FileResourceEntity.ConverterOptions)}, " +
+               $"fr.{nameof(FileResourceEntity.FirstSeenAtUtc)}, fr.{nameof(FileResourceEntity.LastSeenAtUtc)}, " +
+               $"(SELECT COUNT(*) FROM {BatchTable} frb " +
+               $"WHERE {IdClauses.Join($"frb.{nameof(FileResourceBatchEntity.FileResourceId)}", $"fr.{nameof(FileResourceEntity.Id)}")} " +
+               $"AND frb.{nameof(FileResourceBatchEntity.IsDeleted)} = 0) AS LinkedBatchCount " +
+               $"FROM {Table} fr " +
+               $"WHERE fr.{nameof(FileResourceEntity.IsDeleted)} = 0" + BuildWhere(filterFileName, filterOrigin) +
+               $" ORDER BY fr.{nameof(FileResourceEntity.FileName)} ASC, fr.{nameof(FileResourceEntity.LastSeenAtUtc)} DESC LIMIT @pageSize OFFSET @offset;";
 
         // FileName/Origin comparisons are case-insensitive (project-wide convention).
         private static string BuildWhere(bool filterFileName, bool filterOrigin)
         {
             List<string> parts = [with(2)];
-            if (filterFileName) parts.Add(TextClauses.Equals("fr.FileName", "fileName"));
-            if (filterOrigin)   parts.Add(TextClauses.Equals("fr.Origin", "origin"));
+            if (filterFileName) parts.Add(TextClauses.Equals($"fr.{nameof(FileResourceEntity.FileName)}", "fileName"));
+            if (filterOrigin)   parts.Add(TextClauses.Equals($"fr.{nameof(FileResourceEntity.Origin)}", "origin"));
             return parts.Count > 0 ? " AND " + string.Join(" AND ", parts) : string.Empty;
         }
     }

@@ -19,7 +19,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_ReturnsTheFilesBytes_ByteForByte()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
         byte[] written = harness.WriteBackup("quotinatordata_v5_20260101T101010101Z.db", sizeBytes: 512);
 
         HttpResponseMessage response = await harness.AuthenticatedClient()
@@ -34,7 +34,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_SetsAnAttachmentNameMatchingTheStoredFile()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
         harness.WriteBackup("quotinatordata_v5_20260101T101010101Z.db");
 
         HttpResponseMessage response = await harness.AuthenticatedClient()
@@ -53,7 +53,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_UnknownName_Returns404()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
 
         HttpResponseMessage response = await harness.AuthenticatedClient()
             .GetAsync($"{Backups}/never-existed.db/content", TestContext.CancellationToken);
@@ -68,7 +68,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_PathTraversalAttempt_IsRejectedAndServesNothing()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
 
         string outsidePath = Path.Combine(Directory.GetParent(harness.BackupsPath)!.FullName, $"outside-{Guid.NewGuid():N}.db");
         byte[] secret = [9, 8, 7, 6, 5];
@@ -102,7 +102,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_BackslashTraversalReachingTheHandler_IsRejectedAndServesNothing()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
 
         string outsidePath = Path.Combine(Directory.GetParent(harness.BackupsPath)!.FullName, $"outside-{Guid.NewGuid():N}.db");
         byte[] secret = [9, 8, 7, 6, 5];
@@ -131,10 +131,10 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_FileCannotBeOpened_Returns409NotAnUnhandled500()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
         harness.WriteBackup("locked.db");
 
-        using FileStream exclusive = new FileStream(
+        using FileStream exclusive = new(
             Path.Combine(harness.BackupsPath, "locked.db"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
         HttpResponseMessage response = await harness.AuthenticatedClient()
@@ -147,7 +147,7 @@ public class AdminBackupDownloadEndpointTests
     [TestMethod]
     public async Task Download_WithoutApiKey_Returns401()
     {
-        using BackupTestHarness harness = new BackupTestHarness();
+        using BackupTestHarness harness = new();
         harness.WriteBackup("present.db");
 
         HttpResponseMessage response = await harness.AnonymousClient()

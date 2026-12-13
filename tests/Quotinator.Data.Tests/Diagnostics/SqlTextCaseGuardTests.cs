@@ -1,4 +1,5 @@
 using Quotinator.Data.Diagnostics;
+using Quotinator.Data.Tests.Enums;
 
 namespace Quotinator.Data.Tests.Diagnostics;
 
@@ -104,8 +105,6 @@ public class SqlTextCaseGuardTests
         public string SomeId { get; init; } = string.Empty;
         public FakeEnum? Status { get; init; }
     }
-
-    private enum FakeEnum { A, B }
 
     [TestMethod]
     public void DiscoverTextColumnNames_PlainStringProperties_AreIncluded()
