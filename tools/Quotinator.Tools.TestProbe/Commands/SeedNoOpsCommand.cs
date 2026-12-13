@@ -54,7 +54,7 @@ internal sealed class SeedNoOpsCommand : IProbeCommand
 
     private static HashSet<string> ReadRuledEntities(string directory)
     {
-        HashSet<string> ruled = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> ruled = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (string file in Directory.GetFiles(directory, "*conflict-rules.json"))
         {

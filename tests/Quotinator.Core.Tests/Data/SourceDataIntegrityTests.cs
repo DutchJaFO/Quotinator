@@ -181,7 +181,7 @@ public class SourceDataIntegrityTests
     [TestMethod]
     public void FlatSchema_QuoteWithDuplicateGenre_FailsValidation()
     {
-        JsonArray quotes = new(new JsonObject
+        JsonArray quotes = [with(new JsonObject
         {
             ["id"]               = "9a02c1dc-8a7f-1f4e-9b90-3229f4c2a361",
             ["quote"]            = "A quote for schema testing only.",
@@ -190,7 +190,7 @@ public class SourceDataIntegrityTests
             ["type"]             = "movie",
             ["genres"]           = new JsonArray("action", "action"),
             ["translations"]     = new JsonObject(),
-        });
+        })];
 
         JsonElement element = JsonSerializer.Deserialize<JsonElement>(quotes.ToJsonString());
         EvaluationResults result = FlatSchema.Evaluate(element, StrictOptions);
@@ -202,7 +202,7 @@ public class SourceDataIntegrityTests
     [TestMethod]
     public void FlatSchema_QuoteWithDistinctGenres_PassesValidation()
     {
-        JsonArray quotes = new(new JsonObject
+        JsonArray quotes = [with(new JsonObject
         {
             ["id"]               = "9a02c1dc-8a7f-1f4e-9b90-3229f4c2a361",
             ["quote"]            = "A quote for schema testing only.",
@@ -211,7 +211,7 @@ public class SourceDataIntegrityTests
             ["type"]             = "movie",
             ["genres"]           = new JsonArray("action", "sci-fi"),
             ["translations"]     = new JsonObject(),
-        });
+        })];
 
         JsonElement element = JsonSerializer.Deserialize<JsonElement>(quotes.ToJsonString());
         EvaluationResults result = FlatSchema.Evaluate(element, StrictOptions);
@@ -234,7 +234,7 @@ public class SourceDataIntegrityTests
     [TestMethod]
     public void FlatSchema_QuoteWithCaseVariantGenre_FailsValidation_ViaEnumNotUniqueItems()
     {
-        JsonArray quotes = new(new JsonObject
+        JsonArray quotes = [with(new JsonObject
         {
             ["id"]               = "9a02c1dc-8a7f-1f4e-9b90-3229f4c2a361",
             ["quote"]            = "A quote for schema testing only.",
@@ -243,7 +243,7 @@ public class SourceDataIntegrityTests
             ["type"]             = "movie",
             ["genres"]           = new JsonArray("action", "Action"),
             ["translations"]     = new JsonObject(),
-        });
+        })];
 
         JsonElement element = JsonSerializer.Deserialize<JsonElement>(quotes.ToJsonString());
         EvaluationResults result = FlatSchema.Evaluate(element, StrictOptions);

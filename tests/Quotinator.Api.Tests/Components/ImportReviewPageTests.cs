@@ -148,8 +148,8 @@ public class ImportReviewPageTests
     private const string GoneBatch  = "7f00000c-0000-4000-8000-00000000000d";
     private const string Unresolved = "Import batch no longer exists";
 
-    private static readonly Dictionary<string, string> NoLiveBatches   = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<string, string> NoRecordedNames = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> NoLiveBatches   = [with(StringComparer.OrdinalIgnoreCase)];
+    private static readonly Dictionary<string, string> NoRecordedNames = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>A pending-review alert as the notification history stores it, naming <paramref name="batchId"/>'s file.</summary>
     private static NotificationEntity ReviewAlert(string batchId, string fileName, bool isDismissed) => new()

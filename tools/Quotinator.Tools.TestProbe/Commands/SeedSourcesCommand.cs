@@ -60,7 +60,7 @@ internal sealed class SeedSourcesCommand : IProbeCommand
 
     private static HashSet<string> ReadDeclared(string directory)
     {
-        HashSet<string> declared = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> declared = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (string file in Directory.GetFiles(directory, "*.json"))
         {

@@ -74,7 +74,7 @@ public sealed class SqliteImportActionService(
         PagedItems<ImportActionEntity> result     = await _actionReader.GetPagedAsync(batchId, status, entityType, page, pageSize);
         Dictionary<string, IReadOnlyList<ImportActionEntity>> batchCache = [];
 
-        List<ImportActionSummaryResponse> items = new(result.Items.Count);
+        List<ImportActionSummaryResponse> items = [with(result.Items.Count)];
         foreach (ImportActionEntity action in result.Items)
             items.Add(await ToSummaryAsync(action, batchCache));
 

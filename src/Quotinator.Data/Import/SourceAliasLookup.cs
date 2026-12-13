@@ -22,8 +22,8 @@ public sealed class SourceAliasLookup
     /// </summary>
     public SourceAliasLookup(IEnumerable<SourceAliasRule> aliases)
     {
-        _datedAliases = new Dictionary<string, (string, string, string?)>(StringComparer.OrdinalIgnoreCase);
-        _datelessAliases = new Dictionary<string, (string, string, string?)>(StringComparer.OrdinalIgnoreCase);
+        _datedAliases = [with(StringComparer.OrdinalIgnoreCase)];
+        _datelessAliases = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (SourceAliasRule alias in aliases)
         {
             (string CanonicalTitle, string CanonicalType, string? CanonicalDate) canonical = (alias.CanonicalTitle, alias.CanonicalType, alias.CanonicalDate);

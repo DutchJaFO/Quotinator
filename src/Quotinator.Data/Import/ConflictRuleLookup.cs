@@ -26,7 +26,7 @@ public sealed class ConflictRuleLookup
     /// </summary>
     public ConflictRuleLookup(IEnumerable<ConflictResolutionRule> rules)
     {
-        _rules = new Dictionary<string, RuleEntry>(StringComparer.OrdinalIgnoreCase);
+        _rules = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (ConflictResolutionRule rule in rules)
             foreach (ConflictResolutionFieldRule field in rule.Fields)
             {

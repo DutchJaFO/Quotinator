@@ -12,7 +12,7 @@ namespace Quotinator.Data.Tests.Diagnostics;
 [TestClass]
 public class SqlTextCaseGuardTests
 {
-    private static readonly HashSet<string> KnownColumns = new(StringComparer.OrdinalIgnoreCase) { "Name", "Title" };
+    private static readonly HashSet<string> KnownColumns = [with(StringComparer.OrdinalIgnoreCase), "Name", "Title"];
 
     // ── FindViolations: patterns that must be flagged ───────────────────────────
 

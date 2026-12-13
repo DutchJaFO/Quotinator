@@ -663,7 +663,7 @@ internal static partial class AutomatedTestingSuite
 
     /// <summary>Fence languages that name a shell this suite does not run.</summary>
     internal static readonly HashSet<string> ShellFenceLanguages =
-        new(StringComparer.OrdinalIgnoreCase) { "bash", "sh", "shell", "zsh" };
+        [with(StringComparer.OrdinalIgnoreCase), "bash", "sh", "shell", "zsh"];
 
     /// <summary>
     /// Each entry pairs a construct no Windows PowerShell session provides with what to write instead,

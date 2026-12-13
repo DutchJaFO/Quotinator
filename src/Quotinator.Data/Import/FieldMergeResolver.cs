@@ -39,7 +39,7 @@ public static class FieldMergeResolver
         if (policy is not (DuplicateResolutionPolicy.MergeOurs or DuplicateResolutionPolicy.MergeTheirs))
             throw new ArgumentOutOfRangeException(nameof(policy), policy, "FieldMergeResolver only supports MergeOurs and MergeTheirs.");
 
-        Dictionary<string, object?> merged       = new(existing.Count);
+        Dictionary<string, object?> merged       = [with(existing.Count)];
         List<string> fromIncoming = [];
 
         foreach ((string? field, object? existingValue) in existing)
@@ -110,7 +110,7 @@ public static class FieldMergeResolver
         IReadOnlyDictionary<string, FieldMergeDecision> decisions,
         IReadOnlySet<string>? caseSensitiveFields = null)
     {
-        Dictionary<string, object?> merged       = new(existing.Count);
+        Dictionary<string, object?> merged       = [with(existing.Count)];
         List<string> fromIncoming = [];
         List<string> unresolved    = [];
 

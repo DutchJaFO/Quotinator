@@ -3041,7 +3041,7 @@ public partial class DatabaseInitializerTests
     /// Left as an empty set, not deleted, so the very next genuine exception this corpus produces has
     /// an obvious, already-wired place to go.
     /// </remarks>
-    private static readonly HashSet<string> KnownUnresolvedNikhilNamal17QuoteIds = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> KnownUnresolvedNikhilNamal17QuoteIds = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// The one deliberate exception to this file's own rule that a feature test must use a synthetic

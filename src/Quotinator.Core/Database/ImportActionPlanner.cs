@@ -55,7 +55,7 @@ internal static class ImportActionPlanner
         QuoteExclusionLookup? quoteExclusions = null)
     {
         List<ImportActionEntity> actions = [];
-        Dictionary<string, string> sourceIndex = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> sourceIndex = [with(StringComparer.OrdinalIgnoreCase)];
         // #374: date joins a Source's natural key, so more than one row can now share (Title, Type).
         // sourceIndex above still maps a key to a single id, for every consumer that has never needed
         // more than one Source per title (PlanSourcesAsync's own sources[] declarations included) —
@@ -63,20 +63,20 @@ internal static class ImportActionPlanner
         // in this run so a second quote's differing date is never silently matched against the first
         // quote's not-yet-persisted row, and which variant ids have already had an action staged for
         // them this run so a repeat quote for an already-settled variant stages nothing further.
-        Dictionary<string, List<SourceVariant>> sourceVariantsByKey = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> stagedSourceVariantIds = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, List<SourceVariant>> sourceVariantsByKey = [with(StringComparer.OrdinalIgnoreCase)];
+        HashSet<string> stagedSourceVariantIds = [with(StringComparer.OrdinalIgnoreCase)];
         // #374: a quote is unique per Source. Two brand-new quote ids within this same batch can
         // collide on (QuoteText, SourceId) before either has reached the database — tracked here so the
         // second one is still caught, the same way stagedSourceVariantIds catches a same-batch Source
         // collision the database itself cannot yet see.
-        HashSet<string> stagedQuoteTextsBySource = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> characterIndex = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> personIndex = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> seriesIndex = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> universeIndex = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> seasonIndex = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, SourceQuoteDto> seenQuotes = new(StringComparer.Ordinal);
-        Dictionary<string, CompletenessStatus> seenQuoteStatus = new(StringComparer.Ordinal);
+        HashSet<string> stagedQuoteTextsBySource = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> characterIndex = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> personIndex = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> seriesIndex = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> universeIndex = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> seasonIndex = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, SourceQuoteDto> seenQuotes = [with(StringComparer.Ordinal)];
+        Dictionary<string, CompletenessStatus> seenQuoteStatus = [with(StringComparer.Ordinal)];
         // #378: a Pending Add is never registered into seenQuotes (its resolution is provisional, not a
         // confirmed same-batch reference — see the comment at its own check below), so two in-file
         // occurrences of the same id that both need review (dateNeedsReview or a Keep/Replace rule
@@ -85,7 +85,7 @@ internal static class ImportActionPlanner
         // byte-identical raw occurrences both triggered review. Tracked here, separately from seenQuotes,
         // specifically so the second occurrence recognises the first's Pending Add within this same batch,
         // before either has reached a database `SelectHasUnresolvedActionById` could see.
-        HashSet<string> stagedPendingReviewAddIds = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> stagedPendingReviewAddIds = [with(StringComparer.OrdinalIgnoreCase)];
 
         string batchIdStr = batchId.ToCanonicalId();
         DateTime now = DateTime.UtcNow;
@@ -280,7 +280,7 @@ internal static class ImportActionPlanner
                         && outcome is ConflictRuleOutcome.Apply or ConflictRuleOutcome.AlreadyApplied)
                     {
                         if (existingFieldsForEarlyRule is not null || decision.Choice == FieldResolutionChoice.Custom)
-                            (earlyDecisions ??= new Dictionary<string, FieldMergeDecision>(StringComparer.OrdinalIgnoreCase))[field] = decision;
+                            (earlyDecisions ??= [with(StringComparer.OrdinalIgnoreCase)])[field] = decision;
                         else
                             keepOrReplaceAgainstNothing = true;
                     }
@@ -295,7 +295,7 @@ internal static class ImportActionPlanner
                     // through) so an unrelated field genuinely ambiguous between existing and incoming
                     // (no matching rule at all, e.g. "character") never throws here — that stays the
                     // later Modify branch's own job.
-                    Dictionary<string, object?> blendedExisting = new(StringComparer.OrdinalIgnoreCase);
+                    Dictionary<string, object?> blendedExisting = [with(StringComparer.OrdinalIgnoreCase)];
                     foreach (string field in rawFields.Keys)
                         blendedExisting[field] = earlyDecisions.ContainsKey(field)
                             ? existingFieldsForEarlyRule?.GetValueOrDefault(field)

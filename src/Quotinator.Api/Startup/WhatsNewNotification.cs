@@ -156,7 +156,7 @@ internal static class WhatsNewNotification
     /// <param name="changelog">Reader the documents are fetched through.</param>
     internal static async Task<Dictionary<string, ChangelogDocument>> LoadTranslatedDocumentsAsync(IChangelogReader changelog)
     {
-        Dictionary<string, ChangelogDocument> documents = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ChangelogDocument> documents = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (string language in TranslatedLanguages)
         {

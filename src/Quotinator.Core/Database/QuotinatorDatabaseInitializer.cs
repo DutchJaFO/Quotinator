@@ -510,7 +510,7 @@ public sealed class QuotinatorDatabaseInitializer(
     private void ReportSelfContradictingSources(
         string fileName, IReadOnlyList<ImportActionEntity> actions, IReadOnlyList<SourceEntryDto> declaredSources)
     {
-        HashSet<(string Title, string Type, string? Date)> declared = new(new TitleTypeDateComparer());
+        HashSet<(string Title, string Type, string? Date)> declared = [with(new TitleTypeDateComparer())];
         foreach (SourceEntryDto declaredSource in declaredSources)
             declared.Add((declaredSource.Title, declaredSource.Type.ToString(), declaredSource.Date.HasValue ? declaredSource.Date.Value : null));
 

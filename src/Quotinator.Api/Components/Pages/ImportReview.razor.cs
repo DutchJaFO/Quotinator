@@ -165,7 +165,7 @@ public partial class ImportReview
     /// <param name="notifications">Pending-review alerts, dismissed ones included.</param>
     internal static IReadOnlyDictionary<string, string> FileNamesFromNotifications(IEnumerable<NotificationEntity> notifications)
     {
-        Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> names = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (NotificationEntity notification in notifications)
         {
             if (NotificationMetadataKinds.TryDeserialize(notification.MetadataKind.Parsed, notification.Metadata)

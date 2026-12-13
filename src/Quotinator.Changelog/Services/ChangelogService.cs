@@ -19,12 +19,12 @@ public sealed class ChangelogService : IChangelogService
     /// <inheritdoc/>
     public ChangelogDocument? GetForCulture(string? culture)
     {
-        var code = Normalise(culture);
+        string code = Normalise(culture);
 
-        if (_documents.TryGetValue(code, out var document))
+        if (_documents.TryGetValue(code, out ChangelogDocument? document))
             return document;
 
-        if (_documents.TryGetValue("en", out var english))
+        if (_documents.TryGetValue("en", out ChangelogDocument? english))
         {
             _logger.LogLanguageFallbackToEnglish(code);
             return english;
@@ -54,7 +54,7 @@ public sealed class ChangelogService : IChangelogService
     public ChangelogService(string resourceDirectory, ILogger<ChangelogService> logger)
     {
         _logger = logger;
-        _documents = new Dictionary<string, ChangelogDocument>(StringComparer.OrdinalIgnoreCase);
+        _documents = [with(StringComparer.OrdinalIgnoreCase)];
 
         if (!Directory.Exists(resourceDirectory))
         {
@@ -63,9 +63,9 @@ public sealed class ChangelogService : IChangelogService
             return;
         }
 
-        foreach (var file in Directory.GetFiles(resourceDirectory, "changelog.*.json"))
+        foreach (string file in Directory.GetFiles(resourceDirectory, "changelog.*.json"))
         {
-            var filename = Path.GetFileName(file);
+            string filename = Path.GetFileName(file);
             ChangelogRootDto? root;
             try
             {
@@ -89,15 +89,16 @@ public sealed class ChangelogService : IChangelogService
                 continue;
             }
 
-            var expectedFilename = $"changelog.{root.Language}.json";
+            string expectedFilename = $"changelog.{root.Language}.json";
             if (!string.Equals(filename, expectedFilename, StringComparison.OrdinalIgnoreCase))
                 logger.LogWarning(
                     "[Changelog - Load] Filename '{Actual}' disagrees with language property '{Language}' — language property wins; investigation required",
                     filename, root.Language);
 
-            var releases = (root.Releases ?? [])
-                .Where(r => !string.IsNullOrEmpty(r.Version) && !string.IsNullOrEmpty(r.Date))
-                .ToList();
+            List<ChangelogRelease> releases =
+            [
+                .. (root.Releases ?? []).Where(r => !string.IsNullOrEmpty(r.Version) && !string.IsNullOrEmpty(r.Date))
+            ];
 
             _documents[root.Language] = new ChangelogDocument
             {

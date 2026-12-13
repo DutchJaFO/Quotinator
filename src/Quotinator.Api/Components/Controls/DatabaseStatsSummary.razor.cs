@@ -56,7 +56,7 @@ public partial class DatabaseStatsSummary
         foreach (FileResourceListItem? item in latestPerFile)
         {
             IReadOnlyList<Guid> batchIds = await FileResourceRepository.GetBatchIdsAsync(item.Id);
-            List<ImportBatchEntity> batches  = new(batchIds.Count);
+            List<ImportBatchEntity> batches  = [with(batchIds.Count)];
             foreach (Guid batchId in batchIds)
             {
                 ImportBatchEntity? batch = await ImportBatchRepository.GetByIdAsync(batchId);

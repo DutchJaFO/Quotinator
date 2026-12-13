@@ -95,11 +95,11 @@ public static class SchemaIntegrityComparer
         Func<T, string> key, Func<T, string> displayName, SchemaObjectKind kind,
         List<SchemaDifference> differences, Action<T, T> compareMatched)
     {
-        Dictionary<string, T> actualByKey = new(Name);
+        Dictionary<string, T> actualByKey = [with(Name)];
         foreach (T item in actual)
             actualByKey.TryAdd(key(item), item);
 
-        HashSet<string> matched = new(Name);
+        HashSet<string> matched = [with(Name)];
         foreach (T item in expected)
         {
             string itemKey = key(item);

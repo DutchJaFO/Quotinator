@@ -77,7 +77,7 @@ public sealed class ApiLocalizer(string i18nTextDir) : IApiLocalizer
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ForEveryLanguage(string key, params object[] args)
     {
-        Dictionary<string, string> result = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> result = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (KeyValuePair<string, IReadOnlyDictionary<string, string>> table in _tables)
         {

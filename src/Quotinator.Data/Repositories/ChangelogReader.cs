@@ -93,7 +93,7 @@ public sealed class ChangelogReader(
 
     private static Dictionary<string, ChangelogDocument> AssembleDocuments(IReadOnlyList<ChangelogLineRow> rows)
     {
-        Dictionary<string, ChangelogDocument> result = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ChangelogDocument> result = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (IGrouping<string, ChangelogLineRow> languageGroup in rows.GroupBy(r => r.Language, StringComparer.OrdinalIgnoreCase))
         {

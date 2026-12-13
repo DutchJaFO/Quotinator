@@ -229,7 +229,7 @@ internal static class Sql
         // "GUID/enum/id/Name/Title comparisons are case-insensitive by default").
         private static string BuildWhere(bool filterType, bool filterStatus)
         {
-            List<string> parts = new(2);
+            List<string> parts = [with(2)];
             if (filterType)   parts.Add(TextClauses.Equals("Type", "type"));
             if (filterStatus) parts.Add(TextClauses.Equals("Status", "status"));
             return parts.Count > 0 ? " AND " + string.Join(" AND ", parts) : string.Empty;
@@ -273,7 +273,7 @@ internal static class Sql
         // TableName comparison is case-insensitive too (#216) — same reasoning as DeleteByTable above.
         private static string BuildWhere(bool filterTable, bool filterRecordId)
         {
-            List<string> parts = new(2);
+            List<string> parts = [with(2)];
             if (filterTable)    parts.Add(TextClauses.Equals("TableName", "table"));
             if (filterRecordId) parts.Add(IdClauses.Equals("RecordId", "recordId"));
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
@@ -297,7 +297,7 @@ internal static class Sql
 
         private static string BuildRangeWhere(bool filterStart, bool filterEnd)
         {
-            List<string> parts = new(2);
+            List<string> parts = [with(2)];
             if (filterStart) parts.Add("PerformedAt >= @startDate");
             if (filterEnd)   parts.Add("PerformedAt <= @endDate");
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
@@ -429,7 +429,7 @@ internal static class Sql
         /// </summary>
         private static string BuildWhere(bool filterBatchId, bool filterStatus, bool filterEntityType)
         {
-            List<string> parts = new(3);
+            List<string> parts = [with(3)];
             if (filterBatchId)    parts.Add(IdClauses.Equals(nameof(ImportActionEntity.BatchId), "batchId"));
             if (filterStatus)     parts.Add(TextClauses.Equals(nameof(ImportActionEntity.Status), "status"));
             if (filterEntityType) parts.Add(TextClauses.Equals(nameof(ImportActionEntity.EntityType), "entityType"));
@@ -483,7 +483,7 @@ internal static class Sql
 
         private static string BuildRangeWhere(bool filterStart, bool filterEnd)
         {
-            List<string> parts = new(2);
+            List<string> parts = [with(2)];
             if (filterStart) parts.Add("OccurredAt >= @startDate");
             if (filterEnd)   parts.Add("OccurredAt <= @endDate");
             return parts.Count > 0 ? " WHERE " + string.Join(" AND ", parts) : string.Empty;
@@ -599,7 +599,7 @@ internal static class Sql
         // FileName/Origin comparisons are case-insensitive (project-wide convention).
         private static string BuildWhere(bool filterFileName, bool filterOrigin)
         {
-            List<string> parts = new(2);
+            List<string> parts = [with(2)];
             if (filterFileName) parts.Add(TextClauses.Equals("fr.FileName", "fileName"));
             if (filterOrigin)   parts.Add(TextClauses.Equals("fr.Origin", "origin"));
             return parts.Count > 0 ? " AND " + string.Join(" AND ", parts) : string.Empty;
