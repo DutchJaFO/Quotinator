@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 7)
+**Status:** In progress (step 8)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 7, then 8 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
+**Step 8, then 9 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -369,13 +369,36 @@ to 5 surfaced, each reported before it is fixed if it lies outside a file this i
 
 ### 7. Move CI and the cloud-session hook to the .NET 11 SDK
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 - `.github/workflows/_build-test.yml`: `dotnet-version: '11.x'`.
 - `.claude/hooks/session-start.sh`: installs the .NET 11 SDK. The apt package name is read from Microsoft's
   *Install .NET on Ubuntu* page, not assumed. Today the hook skips the install whenever any `dotnet` is
   present, so an image carrying only a .NET 10 SDK would keep it and fail to build; the check becomes
   whether an 11.x SDK is installed. Its echo lines follow.
+
+**Done 2026-12-13.**
+
+- `_build-test.yml`: `dotnet-version: '10.x'` → `'11.x'`. That is the only `dotnet-version` in `.github/workflows/`.
+  CI itself runs only once the branch is pushed, so CI's own result on the .NET 11 SDK is not seen here.
+- `session-start.sh`: installs `dotnet-sdk-11.0` unless `dotnet --list-sdks` already lists an `11.` SDK.
+  *Install .NET on Ubuntu* and its *Ubuntu .NET decision* page name the package, and show something the step
+  did not foresee: **.NET 11 is not in Ubuntu's own feed on 22.04, 24.04 or 26.04, only in
+  `ppa:dotnet/backports`.** Only 26.10 carries it in its own feed. So the hook checks `apt-cache show
+  dotnet-sdk-11.0` first, and only when the release's feed lacks it does it add the PPA, with the commands
+  the page gives (`software-properties-common`, `add-apt-repository`).
+  - Run for real in a clean `ubuntu:24.04` container as root with `CLAUDE_CODE_REMOTE=true`: it took the PPA
+    branch and installed SDK **11.0.101**, then dotnet-script, and the final `dotnet --version` printed
+    `11.0.101`; exit 0.
+  - Run the same way in `ubuntu:26.10`: it found `dotnet-sdk-11.0` in Ubuntu's own feed, added no PPA, and
+    installed SDK **11.0.101** (`11.0.1-0ubuntu1~26.10.1` packages), then dotnet-script; `dotnet --version`
+    printed `11.0.101`; exit 0.
+  - Not exercised: an image that already has an 11.x SDK, where the hook only echoes and moves on. The page
+    advises against mixing packages from several repositories; an image already holding a .NET 10 SDK from
+    Ubuntu's feed would get .NET 11 from the PPA beside it, which no run here covers.
+- `dotnet build --configuration Release`: 0 warnings, 0 errors.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,322 passed, 1 failed**.
+  `Ci_BuildsWithTheDotnet11Sdk` is now green; the one failure is step 8's Dockerfile guard.
 
 ### 8. Move the Docker image to the .NET 11 images
 
