@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 8)
+**Status:** In progress (step 9)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 8, then 9 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
+**Step 9, then 10 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -381,6 +381,12 @@ to 5 surfaced, each reported before it is fixed if it lies outside a file this i
 
 - `_build-test.yml`: `dotnet-version: '10.x'` → `'11.x'`. That is the only `dotnet-version` in `.github/workflows/`.
   CI itself runs only once the branch is pushed, so CI's own result on the .NET 11 SDK is not seen here.
+  As the developer pointed out, CI was already building with a .NET 11 SDK before this change:
+  `actions/runner-images` maps `ubuntu-latest` to Ubuntu 26.04, whose image (20261129.15.1) preinstalls
+  SDK 11.0.100 beside 8, 9 and 10. The repository has no `global.json`, so `dotnet` uses the highest
+  installed SDK whatever `setup-dotnet` requested. What `'11.x'` adds is the latest 11.x patch (11.0.101
+  today, where the image has 11.0.100), and a pin on that release line that no longer depends on the runner
+  image's contents.
 - `session-start.sh`: installs `dotnet-sdk-11.0` unless `dotnet --list-sdks` already lists an `11.` SDK.
   *Install .NET on Ubuntu* and its *Ubuntu .NET decision* page name the package, and show something the step
   did not foresee: **.NET 11 is not in Ubuntu's own feed on 22.04, 24.04 or 26.04, only in
@@ -402,10 +408,22 @@ to 5 surfaced, each reported before it is fixed if it lies outside a file this i
 
 ### 8. Move the Docker image to the .NET 11 images
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 `docker/Dockerfile`: `sdk:11.0` and `aspnet:11.0`. `docker build -f docker/Dockerfile -t quotinator:local .`
 reports no warning.
+
+**Done 2026-12-13.**
+
+- `docker/Dockerfile`: `sdk:10.0` → `sdk:11.0` and `aspnet:10.0` → `aspnet:11.0`; nothing else in it names a
+  .NET version.
+- `docker build -f docker/Dockerfile -t quotinator:local .`: exit 0, no warning and no error in the restore
+  or publish output; both stages pulled the .NET 11 images and the image was tagged `quotinator:local`.
+  Running the image is step 12's T2 smoke set.
+- `dotnet build --configuration Release`: 0 warnings, 0 errors.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,323 passed, none
+  failed**. `Dockerfile_BuildsAndRunsOnDotnet11Images` is now green, so all three of step 2's
+  `RepositoryStructureTests` pass.
 
 ### 9. Run the structure tests green
 
