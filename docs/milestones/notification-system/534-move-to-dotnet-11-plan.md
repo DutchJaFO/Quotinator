@@ -1,17 +1,16 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** Every step done; T1 and T3 pending, T2 blocked by #469, #472, #503
+**Status:** Every step done; T1 pending
 **GitHub issue:** #534
-**Tiers required:** T1, T2, T3
-**Depends on:** none. T2 blocked by #438, #469, #472, #503.
+**Tiers required:** T1, T2
+**Depends on:** none (decision D)
 
 ---
 
 ## Next action
 
-**Every step is done; nothing in this plan is left to execute.** What remains is outside it: the developer's
-T1 run in Visual Studio, merging this branch into `feature/notification-system`, verification row 12 once
-#469, #472 and #503 are fixed, and row 14 at the beta release. From step 5 on, a step whose full test run comes out as the plan expects is
+**The developer's T1 run in Visual Studio**, then merging this branch into `feature/notification-system`.
+Every step is done and every verification row this issue can run is ✅. From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -169,6 +168,30 @@ Its table lists OS findings in `aspnet:10.0` on Ubuntu 24.04; the new image is U
 either, for the same reason: step 10 changes the section's header to `aspnet:11.0` and says the table
 describes the image before the move, to be replaced at the next T4 scan, which belongs to milestone close.
 The dated records stay as history.
+
+### D. The smoke steps owned by #469, #472 and #503
+
+**Decided 2026-12-13 by the developer: they do not block #534.** Step 12 found three smoke steps red:
+`import-and-staged-actions/01` (#469), `notifications-and-changelog/01` step 9 (#472) and
+`startup-and-degradation/01` step 3 (#503). Each reads the same on .NET 11 as on .NET 10, so the conversion
+neither caused nor changed them, and none stops the application or its API working: #472 leaves a
+recommendation unshown while the reseed stays available through the API, and #469 answers `200` instead of
+`404` for a batch that does not exist. The steps stay red and are reported as read; they belong to their
+own issues, next in the milestone's order of operations. #438 is dropped from the list: no step in this
+issue's scope failed on it.
+
+**How this came about, recorded as the developer asked.** The plan named these issues as T2 blockers from
+2026-12-12, but the question was never put before step 1, as `process.md`'s planning step 4 requires. The
+developer started the conversion without knowing #534's T2 could not go green, and the question was only
+raised once step 12 had run.
+
+### E. The add-on under the HA supervisor (T3)
+
+**Removed from this issue 2026-12-13.** The row checking the add-on on the Ubuntu 26.04 image under the HA
+supervisor could only run after this branch was merged and a beta published, so this issue could never
+execute it: `process.md` refuses such a row ("A verification an issue cannot run is not a verification").
+The check belongs to the milestone's beta T3 gate in `docs/release-verification.md`, which installs the beta
+add-on and confirms the release there.
 
 ---
 
@@ -513,7 +536,7 @@ Each document run as written, each command alone, against `quotinator:local` fro
   - `notifications-and-changelog/01` step 9, no reseed recommendation after a Reset from a notification,
     on #472; step 10 not run, as the document directs.
   - `startup-and-degradation/01` step 3's count, on #503.
-  Verification row 12 stays ❌ on these, per ADR 029.
+  They do not block this issue: decision D.
 - **Found on the way and fixed under #534:** eight tests from #349 and #419 failed on Linux in CI. They now
   assert each platform's own outcome (`48f4466a`), and the suite runs on Linux as a non-root user before a
   push (`efddabda`, `docs/testing-policy.md`'s *A test holds on Windows and on Linux*).
@@ -578,6 +601,5 @@ test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. T
 | 9 | ✅ | Tests pass with no warning | Live | Step 13: 12 test runs, 5,323 passed, none failed, `0 Warning(s)`, `0 Error(s)`; the Linux non-root run exits 0 |
 | 10 | ✅ | Docker build is clean | Live | Step 8: `docker build -f docker/Dockerfile -t quotinator:local .` exit 0, no warning |
 | 11 | ✅ | No vulnerable package | Live | Step 11: 25 projects scanned, no vulnerable package |
-| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run; the smoke steps owned by #469 (`import-and-staged-actions/01`), #472 (`notifications-and-changelog/01` step 9) and #503 (`startup-and-degradation/01` step 3) fail as on .NET 10, so this row stays ❌ per ADR 029 until they are fixed |
+| 12 | ✅ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run, every step passing except the three owned by #469, #472 and #503, which read as on .NET 10 and stay red in their own issues (decision D) |
 | 13 | ✅ | CI builds and tests on .NET 11 | Live | Step 14: run `49142955697` on `5e8335fd`, *Build & Test* and *Validate AppArmor profiles* green on `11.x` |
-| 14 | ❌ | The add-on runs on the Ubuntu 26.04 image under the HA supervisor | T3 | Beta add-on installed from this release: starts, ingress loads, `/data` holds the database. Run at the beta release, per `docs/release-verification.md`'s T3 gate |
