@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 11)
+**Status:** In progress (step 12)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 11, then 12 and 13.** From step 5 on, a step whose full test run comes out as the plan expects is
+**Step 12, then 13.** From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -473,10 +473,23 @@ states none. The three `AboutDescription` strings change together (`TranslationC
 
 ### 11. Full build, test run and vulnerability check
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 `dotnet build --configuration Release`, `dotnet test --configuration Release --verbosity normal -m:1`, and
 `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`.
+
+**Done 2026-12-13**, on `5b461676`:
+
+- `dotnet build --configuration Release`: **0 warnings, 0 errors**.
+- `dotnet test --configuration Release --verbosity normal -m:1`, run as written (building, not `--no-build`):
+  12 test runs, **5,323 passed, none failed; 0 warnings, 0 errors**.
+- `dotnet package list --project Quotinator.slnx --vulnerable --include-transitive`: 25 projects scanned, **no
+  vulnerable package in any**.
+- Information, not a warning: at normal verbosity the test build printed *Failed to load prune package data
+  from PrunePackageData folder, loading from targeting packs instead* three times. It is a message; the
+  warning count stays 0. Asked first whether it stops anything working, per CLAUDE.md's triage rule: it does
+  not. The SDK takes the pruning data from the targeting packs instead, and pruning works, as step 5
+  (`System.Text.Json` pruned) and step 6 (`NU1510`) both showed.
 
 ### 12. T2 against the .NET 11 image
 
