@@ -5,7 +5,7 @@
 Quotinator ships as a **single container** hosting both the REST API and the Blazor Server frontend. This is required for Home Assistant add-on compatibility (the HA supervisor runs single-container add-ons).
 
 - **Image:** `ghcr.io/dutchjafo/quotinator`
-- **Base image:** `mcr.microsoft.com/dotnet/aspnet:10.0`
+- **Base image:** `mcr.microsoft.com/dotnet/aspnet:11.0`
 - **Platforms:** `linux/amd64`, `linux/arm64`
 - **Ports:** `8080` (direct access — HTTP or HTTPS), `8099` (Home Assistant ingress — always HTTP)
 - **Data:** SQLite database, DataProtection keys, and user imports persisted via Docker volume at `/data` (see [Data directory and volume mounts](#data-directory-and-volume-mounts) — do not mount over `/app/data`)

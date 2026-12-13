@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** In progress (step 9)
+**Status:** In progress (step 11)
 **GitHub issue:** #534
 **Tiers required:** T1, T2, T3
 **Depends on:** none. T2 blocked by #438, #469, #472, #503.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Step 9, then 10 to 13 in order.** From step 5 on, a step whose full test run comes out as the plan expects is
+**Step 11, then 12 and 13.** From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -427,17 +427,49 @@ reports no warning.
 
 ### 9. Run the structure tests green
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 The three `RepositoryStructureTests` of step 2.
 
+**Done 2026-12-13.** Run on their own (`dotnet test tests/Quotinator.Api.Tests --filter` on the three
+names): `EveryProject_TargetsNet11`, `Dockerfile_BuildsAndRunsOnDotnet11Images` and
+`Ci_BuildsWithTheDotnet11Sdk` all pass, 3 of 3. They went green at steps 3, 8 and 7 respectively; step 8's full
+run already showed all three passing with the rest of the suite.
+
 ### 10. Update the documentation
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-13: tests as expected
 
 Every file under *Where .NET 10 is named*, as decided in B and C. `docs/running-locally.md` names the Visual
 Studio release as Microsoft's .NET 11 pages do: *Visual Studio 2026*, with no minimum build, since Microsoft
 states none. The three `AboutDescription` strings change together (`TranslationCompletenessTests`).
+
+**Done 2026-12-13.**
+
+- `.NET 10` → `.NET 11` as the platform in `CLAUDE.md` (Developer Context), `README.md` (stack table,
+  prerequisites), `CONTRIBUTING.md`, `docs/ci-cd.md` (*Setup .NET 11.x*), `docs/docker.md` (base image
+  `aspnet:11.0`), `docs/openapi.md` (both mentions, package line `11.0.x`), and the three `AboutDescription`
+  strings.
+- `docs/running-locally.md`: *.NET 11 SDK* and *Visual Studio 2026*, with no minimum build.
+- `SOURCES.md`: `Microsoft.AspNetCore.OpenApi` at **11.0.1**, the version step 4 set.
+- `docs/security/README.md` (decision C): the Docker base image section names `aspnet:11.0` (Ubuntu 26.04),
+  and a note above it says the scans and table describe `aspnet:10.0` on Ubuntu 24.04, kept as the record, to
+  be replaced at the milestone-close T4 scan.
+- `tests/Quotinator.Api.Tests/CVE/archived/CVE-2026-136568.md`: the milestone merge archived it, so its
+  account of the `aspnet:10.0` exposure stays as written. The 2026-12-13 paragraph gains one sentence: the
+  shipped image now runs `aspnet:11.0`, whose 11.0.1 runtime is outside the advisory's range.
+- **Two files the list above missed:** `scripts/testing/stage-import-conflict.csx` and
+  `tools/Quotinator.Tools.DbInspector/README.md` give example paths under `bin/Debug/net10.0/`, a folder the
+  build no longer produces. Both now read `net11.0`. The step's search was for `.NET 10` only; a search for
+  `net10` found them.
+- Search for `\.NET 10|net10|sdk:10|aspnet:10` outside `bin`, `obj`, the changelogs, the milestone plans and
+  `.claude/temp`: every remaining hit is on the history list (the exception-handler middleware in
+  `Program.cs`, ADR 022, `docs/logging.md` and the two test classes; the dated scans in
+  `docs/security/README.md`; the archived CVE documents), the hook's own comment, or the step 2 guard's
+  account of the move.
+- `dotnet build --configuration Release`: 0 warnings, 0 errors.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,323 passed, none failed**,
+  `TranslationCompletenessTests` among them.
 
 ### 11. Full build, test run and vulnerability check
 

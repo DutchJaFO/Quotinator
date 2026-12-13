@@ -19,8 +19,12 @@ None.
 
 ## Docker base image (OS packages)
 
+**The image moved to `mcr.microsoft.com/dotnet/aspnet:11.0` (Ubuntu 26.04) with #534.** Every scan and the
+table below describe the image before that move, `aspnet:10.0` on Ubuntu 24.04, and are kept as the record of
+it. The next T4 scan, at milestone close, replaces them with findings for `aspnet:11.0`.
+
 A separate category from the two tables above: OS package vulnerabilities in the
-`mcr.microsoft.com/dotnet/aspnet:10.0` runtime base image, found by [Docker Scout](https://docs.docker.com/scout/)
+`mcr.microsoft.com/dotnet/aspnet:11.0` runtime base image, found by [Docker Scout](https://docs.docker.com/scout/)
 scanning the built image rather than Dependabot/NVD scanning a NuGet dependency. These don't go
 through the per-project `docs/workflow/cve.md` workflow above — there's no NuGet package and no single
 owning project, since the vulnerability is in the OS layer every project's Docker image shares (see

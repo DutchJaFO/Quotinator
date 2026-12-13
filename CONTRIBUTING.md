@@ -25,7 +25,7 @@ Quotinator is primarily a personal homelab project. External contributions are w
 
 ## Code style
 
-- C# idiomatic .NET 10 — no unusual patterns
+- C# idiomatic .NET 11 — no unusual patterns
 - No new NuGet packages without a clear reason
 - All quotes must be real and accurately attributed — do not generate or invent quotes
 

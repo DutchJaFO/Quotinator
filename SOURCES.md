@@ -14,7 +14,7 @@ Attribution for all external resources used in this project: quote datasets and 
 | `Dapper.Contrib` | 2.0.78 | Apache 2.0 | CRUD extension methods for Dapper (`Insert`, `Update`, `Get`) | [NuGet](https://www.nuget.org/packages/Dapper.Contrib) · [GitHub](https://github.com/DapperLib/Dapper) |
 | `Microsoft.Data.Sqlite` | 10.0.9 | MIT | SQLite ADO.NET provider | [NuGet](https://www.nuget.org/packages/Microsoft.Data.Sqlite) · [GitHub](https://github.com/dotnet/efcore) |
 | `Microsoft.Extensions.Logging.Abstractions` | 10.0.0 | MIT | `ILogger<T>` interface — used in Core without pulling in the full logging stack | [NuGet](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions) · [GitHub](https://github.com/dotnet/runtime) |
-| `Microsoft.AspNetCore.OpenApi` | 10.0.9 | MIT | OpenAPI spec generation (built-in to .NET 10) | [NuGet](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi) · [GitHub](https://github.com/dotnet/aspnetcore) |
+| `Microsoft.AspNetCore.OpenApi` | 11.0.1 | MIT | OpenAPI spec generation (built-in to .NET 11) | [NuGet](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi) · [GitHub](https://github.com/dotnet/aspnetcore) |
 | `Scalar.AspNetCore` | 2.16.3 | MIT | Interactive OpenAPI UI (replaces Swagger UI) | [NuGet](https://www.nuget.org/packages/Scalar.AspNetCore) · [GitHub](https://github.com/scalar/scalar) |
 | `Toolbelt.Blazor.I18nText` | 14.1.1 | MIT | Blazor UI localisation (en, en-GB, de, nl) | [NuGet](https://www.nuget.org/packages/Toolbelt.Blazor.I18nText) · [GitHub](https://github.com/jsakamoto/Toolbelt.Blazor.I18nText) |
 

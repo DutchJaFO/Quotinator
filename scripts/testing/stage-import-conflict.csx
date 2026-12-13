@@ -23,7 +23,7 @@
 //   dotnet-script scripts/testing/stage-import-conflict.csx -- --imports <path-to-imports-dir>
 //
 // For a T1 run from Visual Studio that is the bin data directory, e.g.
-//   dotnet-script scripts/testing/stage-import-conflict.csx -- --imports src/Quotinator.Api/bin/Debug/net10.0/data/imports
+//   dotnet-script scripts/testing/stage-import-conflict.csx -- --imports src/Quotinator.Api/bin/Debug/net11.0/data/imports
 //
 // Then start (or restart) the app: the seed stages one Pending action and raises the pending-review
 // alert. Remove the two files it writes to go back to a clean seed.

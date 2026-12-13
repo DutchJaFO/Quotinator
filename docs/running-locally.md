@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Visual Studio 2022 (v17.12 or later recommended for .NET 10 support)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
+- Visual Studio 2026
 - Docker Desktop — required for the Docker run profile; see [`docker.md`](docker.md) for installation instructions
 
 ---

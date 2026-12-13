@@ -70,7 +70,7 @@ Quotinator/
 
 | Layer | Technology |
 |---|---|
-| Language | C# (.NET 10) |
+| Language | C# (.NET 11) |
 | API | ASP.NET Core Minimal API |
 | Frontend | Blazor Server |
 | Data | SQLite (Dapper — no EF Core) |
@@ -191,7 +191,7 @@ When running behind a reverse proxy (NGINX, Caddy, Traefik) that terminates TLS,
 ## Development Setup
 
 ### Prerequisites
-- .NET 10 SDK
+- .NET 11 SDK
 - Docker Desktop (optional, for container testing)
 
 ### Run locally

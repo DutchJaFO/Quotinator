@@ -76,7 +76,7 @@ Quotes come from **films, television, books, and famous people**. All quotes are
 
 ## Developer Context
 
-- Language: **C# (.NET 10)**
+- Language: **C# (.NET 11)**
 - UI framework: **Blazor Server**
 - Deployment: **Docker** (linux/amd64 + linux/arm64)
 - The developer works professionally with C# and Blazor — keep patterns familiar and idiomatic

@@ -19,7 +19,7 @@ A reusable workflow called by both `ci.yml` and `release.yml` via `workflow_call
 **Steps (always in this order):**
 
 1. Checkout
-2. Setup .NET 10.x
+2. Setup .NET 11.x
 3. `dotnet restore`
 4. `dotnet build --no-restore --configuration Release` — must produce 0 warnings, 0 errors
 5. `dotnet test --no-build --configuration Release --verbosity normal --filter "<input>"` — must produce 0 warnings, 0 errors; all tests pass

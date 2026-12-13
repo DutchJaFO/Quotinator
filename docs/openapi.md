@@ -2,7 +2,7 @@
 
 ## Overview
 
-Quotinator uses `Microsoft.AspNetCore.OpenApi` (built into .NET 10) to generate the OpenAPI spec, and `Scalar.AspNetCore` as the interactive API UI. Both are available in development only.
+Quotinator uses `Microsoft.AspNetCore.OpenApi` (built into .NET 11) to generate the OpenAPI spec, and `Scalar.AspNetCore` as the interactive API UI. Both are available in development only.
 
 | Resource | URL |
 |---|---|
@@ -17,7 +17,7 @@ The browser opens automatically to the Scalar UI when the API is started via the
 
 | Package | Version | Purpose |
 |---|---|---|
-| `Microsoft.AspNetCore.OpenApi` | 10.0.x | OpenAPI spec generation (built-in to .NET 10) |
+| `Microsoft.AspNetCore.OpenApi` | 11.0.x | OpenAPI spec generation (built-in to .NET 11) |
 | `Scalar.AspNetCore` | 2.x | Interactive API UI (replaces Swagger UI / Swashbuckle) |
 
 > Swashbuckle is not used. Microsoft replaced it with `Microsoft.AspNetCore.OpenApi` + Scalar for .NET 9+.

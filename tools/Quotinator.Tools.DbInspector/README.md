@@ -28,7 +28,7 @@ Check `ImportBatches` provenance (the most common use case — confirming `Syste
 
 ```bash
 dotnet run --project tools/Quotinator.Tools.DbInspector -- \
-  --db "C:/repos/Quotinator/src/Quotinator.Api/bin/Debug/net10.0/data/quotinatordata.db" \
+  --db "C:/repos/Quotinator/src/Quotinator.Api/bin/Debug/net11.0/data/quotinatordata.db" \
   --sql "SELECT Name, Type, Url FROM ImportBatches WHERE IsDeleted = 0 ORDER BY ImportedAt"
 ```
 
