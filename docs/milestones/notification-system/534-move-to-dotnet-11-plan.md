@@ -445,6 +445,11 @@ reports no warning.
 - `docker build -f docker/Dockerfile -t quotinator:local .`: exit 0, no warning and no error in the restore
   or publish output; both stages pulled the .NET 11 images and the image was tagged `quotinator:local`.
   Running the image is step 12's T2 smoke set.
+- **linux/arm64, checked 2026-12-13 against the issue's requirement 3** ("for both linux/amd64 and
+  linux/arm64"), which the step had not covered: `docker buildx build --platform linux/arm64 -f
+  docker/Dockerfile -t quotinator:local-arm64 .` exit 0, no warning and no error; `docker image inspect`
+  reads `linux/arm64`. Run under emulation, the image reported healthy and `/api/v1/quotes/random` answered
+  `200`. Container and image removed afterwards.
 - `dotnet build --configuration Release`: 0 warnings, 0 errors.
 - `dotnet test --configuration Release --verbosity normal -m:1`: 12 test runs, **5,323 passed, none
   failed**. `Dockerfile_BuildsAndRunsOnDotnet11Images` is now green, so all three of step 2's
@@ -582,7 +587,9 @@ unchanged. `docs/ci-cd.md` says so. Verification row 13 is read from the first p
 **Done 2026-12-13.** Every push of this branch since the trigger changed has run CI. The last, run
 `49142955697` on `5e8335fd`, is green on the `11.x` SDK: *Build & Test* (restore, build, test, publish smoke
 test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. The two runs before it,
-`49137473123` and `49135400898`, were green too. This is the reading for verification row 13.
+`49137473123` and `49135400898`, were green too. This is the reading for verification row 13. Its log
+reports `0 Warning(s)` and `0 Error(s)` for both the build and the test run, which the issue's requirement 7
+asks of CI.
 
 ---
 
@@ -599,7 +606,7 @@ test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. T
 | 7 | ✅ | Documentation names .NET 11 as the platform | Live | Step 10's search for `\.NET 10\|net10\|sdk:10\|aspnet:10`: every remaining hit is on the history list |
 | 8 | ✅ | Local build is clean | Live | Step 11 and step 13: `0 Warning(s)`, `0 Error(s)` |
 | 9 | ✅ | Tests pass with no warning | Live | Step 13: 12 test runs, 5,323 passed, none failed, `0 Warning(s)`, `0 Error(s)`; the Linux non-root run exits 0 |
-| 10 | ✅ | Docker build is clean | Live | Step 8: `docker build -f docker/Dockerfile -t quotinator:local .` exit 0, no warning |
+| 10 | ✅ | Docker build is clean, for linux/amd64 and linux/arm64 | Live | Step 8: `docker build -f docker/Dockerfile -t quotinator:local .` exit 0, no warning; `docker buildx build --platform linux/arm64 …` exit 0, no warning, and the arm64 image starts healthy |
 | 11 | ✅ | No vulnerable package | Live | Step 11: 25 projects scanned, no vulnerable package |
 | 12 | ✅ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run, every step passing except the three owned by #469, #472 and #503, which read as on .NET 10 and stay red in their own issues (decision D) |
-| 13 | ✅ | CI builds and tests on .NET 11 | Live | Step 14: run `49142955697` on `5e8335fd`, *Build & Test* and *Validate AppArmor profiles* green on `11.x` |
+| 13 | ✅ | CI builds and tests on .NET 11 | Live | Step 14: run `49142955697` on `5e8335fd`, *Build & Test* and *Validate AppArmor profiles* green on `11.x`, `0 Warning(s)`, `0 Error(s)` |
