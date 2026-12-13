@@ -15,6 +15,11 @@ dotnet build --configuration Release
 # Run all tests. -m:1 runs the test projects one at a time — see the note below; do not drop it.
 dotnet test --configuration Release --verbosity normal -m:1
 
+# Run all tests on Linux, as a non-root user, the way CI and every deployment run them. Required
+# before a push — see docs/testing-policy.md's "A test holds on Windows and on Linux".
+docker build -f docker/Dockerfile.tests -t quotinator:tests .
+docker run --rm quotinator:tests
+
 # Run a single test by name filter
 dotnet test --configuration Release --filter "FullyQualifiedName~GetRandom_NoN_ReturnsSingleQuote"
 
@@ -1325,7 +1330,7 @@ Run these checks before pushing any commit or tag. Tests alone do not cover all 
 1. **Build clean** — `dotnet build --configuration Release` must report `0 Warning(s)  0 Error(s)`.
    See "Zero-warnings policy and boyscout rules" above for the full policy, the escalated-rule list,
    and the boundary on which warnings are yours to fix versus surface and leave for the developer.
-2. **Tests pass** — `dotnet test --configuration Release --verbosity normal -m:1` must report all tests passed with `0 Warning(s)  0 Error(s)`. Keep `-m:1` (see the Commands section's note on why). The same 0-warnings policy that applies to `dotnet build` applies here — any compiler warning surfaced during test build is a blocking failure.
+2. **Tests pass** — `dotnet test --configuration Release --verbosity normal -m:1` must report all tests passed with `0 Warning(s)  0 Error(s)`. Keep `-m:1` (see the Commands section's note on why). The same 0-warnings policy that applies to `dotnet build` applies here — any compiler warning surfaced during test build is a blocking failure. **Then run the same suite on Linux as a non-root user** (`docker build -f docker/Dockerfile.tests -t quotinator:tests .` then `docker run --rm quotinator:tests`): a green Windows run says nothing about where the application runs. See `docs/testing-policy.md`'s "A test holds on Windows and on Linux".
 3. **Changelog updated** — `data/changelog/changelog.en.json` is the source of truth for all changelog content. **Never edit `CHANGELOG.md`, `addon/CHANGELOG.md`, or `addon-beta/CHANGELOG.md` directly — they are generated files.**
 
    **Before writing any entries, read `schemas/changelog.schema.json`** — it is the authoritative definition of every field and which fields are required. Do not infer the format from prior entries or git history.

@@ -1,0 +1,28 @@
+# The unit and integration test suite, on Linux, as a non-root user (#534).
+#
+# Development happens on Windows; CI and every deployment run on Linux. This runs the same suite CI
+# runs, on the same SDK the shipped image is built with, so a Linux-only failure is found before a push
+# rather than by CI after it. Not part of the shipped image: docker/Dockerfile is that, and its own
+# .dockerignore keeps tests out of it.
+#
+#   docker build -f docker/Dockerfile.tests -t quotinator:tests .
+#   docker run --rm quotinator:tests
+#
+# Non-root deliberately. The SDK image runs as root by default, and root removes a file whatever its
+# directory's permissions say, so tests that prove a file cannot be removed would fail for the wrong
+# reason. `app` (uid 1654) is the non-root user every .NET 8+ Linux image includes; GitHub's runners are
+# non-root as well.
+FROM mcr.microsoft.com/dotnet/sdk:11.0
+WORKDIR /src
+RUN chown app:app /src
+USER app
+
+# The whole repository, less build output (docker/Dockerfile.tests.dockerignore): tests read docs/,
+# schemas/, .github/ and Quotinator.slnx, which the shipped image's ignore file leaves out.
+COPY --chown=app:app . .
+
+RUN dotnet restore
+RUN dotnet build --no-restore --configuration Release
+
+# The filter CI uses (.github/workflows/_build-test.yml), and -m:1 as CLAUDE.md requires.
+ENTRYPOINT ["dotnet", "test", "--no-build", "--configuration", "Release", "--verbosity", "normal", "-m:1", "--filter", "TestCategory!=Live"]

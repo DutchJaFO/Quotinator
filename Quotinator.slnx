@@ -86,6 +86,8 @@
   </Folder>
   <Folder Name="/docker/">
     <File Path="docker/Dockerfile" />
+    <File Path="docker/Dockerfile.tests" />
+    <File Path="docker/Dockerfile.tests.dockerignore" />
     <File Path="docker/docker-compose.yml" />
     <File Path=".dockerignore" />
   </Folder>

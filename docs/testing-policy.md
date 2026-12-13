@@ -370,6 +370,38 @@ startup with no outside sources; content a test needs beyond the schema, it adds
 day: eight notification endpoint tests passed only because another test's startup had created the tables
 they read in the build output's shared data folder, and failed the first time they ran against their own.
 
+## A test holds on Windows and on Linux
+
+**Every test passes on both platforms, and asserts what each one actually does.** Development happens on
+Windows; CI and every deployment (the Docker image, the Home Assistant add-on) run on Linux. A test that
+is only ever green on Windows says nothing about where the application runs.
+
+**Where the platforms differ, the test states both outcomes rather than assuming one.** File system
+behaviour is the usual cause: on Linux `\` and `:` are ordinary file name characters
+(`Path.GetFileName`'s own documentation says so), a read-only attribute or an open handle does not stop a
+file being deleted, and removing a file needs write permission on its directory instead. Branch on
+`OperatingSystem.IsWindows()`, assert the outcome each platform produces, and keep the property the test
+exists for (nothing outside the folder is reached, the file survives) asserted on both.
+
+**Use the .NET platform APIs; do not hand-write a cross-platform rule they do not offer.** `Path` is
+platform-dependent by design, and no .NET API applies Windows path rules on Linux. When a condition has to
+be arranged differently per platform, share the helper (`RemovalDenial`, the write-denial in
+`StartupResilienceTests`) rather than writing the branch in every test.
+
+**Run the Linux suite before pushing, as a non-root user.** `docker/Dockerfile.tests` runs the suite CI
+runs, on the SDK the shipped image is built with, as the `app` user every .NET Linux image includes:
+
+```bash
+docker build -f docker/Dockerfile.tests -t quotinator:tests .
+docker run --rm quotinator:tests
+```
+
+Non-root is not optional. Root removes a file whatever its directory's permissions say, so a test proving a
+file cannot be removed fails for the wrong reason as root; GitHub's runners and the shipped container are
+non-root, which is where the application has to hold. CI runs on every push to any branch and is the
+confirmation, not the first place a Linux failure is found. Found 2026-12-13 (#534): eight tests written
+on the milestone branch had only ever run on Windows, and failed the first time CI ran them on Linux.
+
 ## Tests must not depend on bundled data to stay green
 
 **This rule guards against a false red; the false green is the sharper half**, and it is covered above

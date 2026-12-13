@@ -1,0 +1,10 @@
+# Ignore file for docker/Dockerfile.tests only: a Dockerfile-specific ignore file takes precedence over
+# the root .dockerignore, which excludes tests/ and docs/ from the shipped image.
+**/.git
+**/.vs
+**/bin
+**/obj
+**/*.user
+**/TestResults
+**/appsettings.local.json
+.claude/
