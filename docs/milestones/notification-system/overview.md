@@ -122,7 +122,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | Planning | T1 ⬜ T2 ⬜ | none |
 | [#453](https://github.com/DutchJaFO/Quotinator/issues/453) | Six admin endpoints return an unhandled 500 while the database is degraded | Planning | T1 ⬜ T2 ⬜ | none |
 | [#428](https://github.com/DutchJaFO/Quotinator/issues/428) | Degraded startup shows database counts as 0 instead of withholding them | Planning | T1 ⬜ T2 ⬜ | none |
-| [#534](https://github.com/DutchJaFO/Quotinator/issues/534) | Move every project and build to .NET 11 | Every step done; T1 pending | T1 ⬜ T2 ✅ | [534-move-to-dotnet-11-plan.md](534-move-to-dotnet-11-plan.md) |
+| [#534](https://github.com/DutchJaFO/Quotinator/issues/534) | Move every project and build to .NET 11 | Every step done; T1 and T2 passed | T1 ✅ T2 ✅ | [534-move-to-dotnet-11-plan.md](534-move-to-dotnet-11-plan.md) |
 
 ---
 
@@ -214,7 +214,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #456 ─── depends on #454; blocks #327: Planning
 #453 ─── (none); blocks #327: Planning
 #428 ─── (none); blocks #327: Planning
-#534 ─── (none): Every step done; T1 pending
+#534 ─── (none): Every step done; T1 and T2 passed
 ```
 
 **T2 blockers from outside this milestone:**
@@ -318,7 +318,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | 83 | **#478** | Planning |
 | 84 | **#479** | Planning |
 | 85 | **#480** | Planning |
-| 86 | **#534** 🚧 | Every step done; T1 pending |
+| 86 | **#534** 🚧 | Every step done; T1 and T2 passed |
 
 ---
 

@@ -1,6 +1,6 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** Every step done; T1 pending
+**Status:** Every step done; T1 and T2 passed
 **GitHub issue:** #534
 **Tiers required:** T1, T2
 **Depends on:** none (decision D)
@@ -9,8 +9,8 @@
 
 ## Next action
 
-**The developer's T1 run in Visual Studio**, then merging this branch into `feature/notification-system`.
-Every step is done and every verification row this issue can run is ✅. From step 5 on, a step whose full test run comes out as the plan expects is
+**Merge this branch into `feature/notification-system`.** Every step is done, every verification row is ✅,
+and T1 passed in the developer's Visual Studio run on 2026-12-13 (see *T1* below). From step 5 on, a step whose full test run comes out as the plan expects is
 done on that result, as the developer decided on 2026-12-13; each commit is still drafted and approved first,
 and anything the plan does not settle is asked. No question is open: decision A was answered 2026-12-12, and
 B and C are settled by the issue's own scope. The plan is built against `9dcc8b07` (2026-12-12).
@@ -590,6 +590,21 @@ test) and *Validate AppArmor profiles* (`addon/` and `addon-beta/`) both pass. T
 `49137473123` and `49135400898`, were green too. This is the reading for verification row 13. Its log
 reports `0 Warning(s)` and `0 Error(s)` for both the build and the test run, which the issue's requirement 7
 asks of CI.
+
+---
+
+## T1
+
+**Passed 2026-12-13, in the developer's Visual Studio run on `9a50f809`**, with the log pasted into the
+session. The app started on `net11.0` with both database checks passing (`every layer passed`). It ran a
+Reset, then a reseed from the notification's action, which brought back 795 quotes and 473 sources; the
+changelog was served throughout. Nothing logged stopped the app or its API.
+
+One line in the log is new on .NET 11: a `SectionOutlet … render mode` warning on every `InteractiveServer`
+page load, which ASP.NET Core added in 11.0-rc1 ([dotnet/aspnetcore#67977](https://github.com/dotnet/aspnetcore/pull/67977)).
+It is filed as #538 for v1.9.0, since the logs should carry no warnings. The other exceptions logged at
+the point they were thrown came from Visual Studio's own tooling: a TLS handshake a client dropped at
+startup, and its browser-refresh forwarder being cancelled when a page navigated away.
 
 ---
 
