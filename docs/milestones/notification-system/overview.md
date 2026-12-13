@@ -123,6 +123,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#453](https://github.com/DutchJaFO/Quotinator/issues/453) | Six admin endpoints return an unhandled 500 while the database is degraded | Planning | T1 ⬜ T2 ⬜ | none |
 | [#428](https://github.com/DutchJaFO/Quotinator/issues/428) | Degraded startup shows database counts as 0 instead of withholding them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#534](https://github.com/DutchJaFO/Quotinator/issues/534) | Move every project and build to .NET 11 | Planning | T1 ⬜ T2 ⬜ T3 ⬜ | none |
+| [#537](https://github.com/DutchJaFO/Quotinator/issues/537) | The backup create and status endpoints offer an allowNoBackup override they do not accept | Planning | T1 ⬜ T2 ⬜ | none |
 
 ---
 
@@ -215,6 +216,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #453 ─── (none); blocks #327: Planning
 #428 ─── (none); blocks #327: Planning
 #534 ─── (none): Planning
+#537 ─── (none): Planning
 ```
 
 **T2 blockers from outside this milestone:**
@@ -319,6 +321,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | 84 | **#479** | Planning |
 | 85 | **#480** | Planning |
 | 86 | **#534** | Planning |
+| 87 | **#537** | Planning |
 
 ---
 
