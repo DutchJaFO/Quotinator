@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 7)
+**Status:** In progress (step 8)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #445, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,10 +9,8 @@
 
 ## Next action
 
-**Run step 7 once #534's move to .NET 11 is merged into this branch.** Step 6 is done: its verification rows
-1, 2, 11 and 15 pass, and row 16's unit-test half passes (2026-12-13); row 16's run half is step 7's.
-Step 7 runs the six documents decision H changed or added, and `06` three times. It waits for #534 because a
-run on the .NET 10 image would have to be repeated on the .NET 11 one. Steps 1 to 5 are done. Steps 8, 9 and 10 are not started: they should not have been begun while
+**Start step 8, the audit of the issues at *Waiting for release*.** Steps 1 to 7 are done: step 7's run on
+the .NET 11 build (2026-12-18) passes verification rows 6 and 16. Steps 8, 9 and 10 are not started: they should not have been begun while
 steps 6 and 7 were open, but changes were made under them on 2026-11-21 and 2026-11-22, and those stay in
 place. Each step, when it starts, reviews them against its requirement and finishes them; step 10 then goes
 to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
@@ -707,8 +705,9 @@ what the pages show, but `capture-page.csx` always writes one:
 
 ### 7. Confirm the changed documents read red where they should
 
-**Status:** 🔄 In progress, and waiting for #534's move to .NET 11 to be merged into this branch. Then the six
-documents decision H changed or added are run, and `startup-and-degradation/06` three times.
+**Status:** ✅ Done 2026-12-18: verification rows 6 and 16 pass on the run recorded below, against the .NET 11
+build. The six documents decision H changed or added read as expected, and `startup-and-degradation/06` passed
+three times with the same reading.
 
 The red-first run of this issue's change (`process.md` → Implementation, step 1): each document from step 6
 against a build of this branch, under `test-env.csx`. Recorded per document: the step it fails at, and that
@@ -717,10 +716,35 @@ show its reading no longer varies.
 
 This is not this issue's T2. That is step 12, and it cannot pass before the owners land (decision D).
 
-**Still to run, for decision H's move:** `import-and-staged-actions/14`, `19` and `32`, and `database-lifecycle/03` after the
-move, expected to pass every step; `import-and-staged-actions/31`, expected to fail at its only step, which
-runs no command (#400); and `database-lifecycle/05`, expected to fail at the imported container's `/version`
-read (#468) and nowhere before it.
+**Run 2026-12-13 to 2026-12-18, for decision H's move,** against `quotinator:local` built from `7bb787f0` on
+.NET 11 (`sdk:11.0`/`aspnet:11.0`), after #534 was merged into this branch. Every command was run as written,
+one at a time, stopping at the first failing step:
+
+| Document | Expected | Reading | Owner |
+|---|---|---|---|
+| `import-and-staged-actions/14` | every step passes | every step passes: 5 seed batches applied, `importreviewpending` `0`, Pending `0` with `status` in either case; `seed-sources` 473 sources, 6 titles on more than one row, none flagged; `seed-noops` 25 (24 Quote, 1 Source); `0` exceptions in both containers, and the malformed upload answers `422` and logs one `JsonReaderException` | none |
+| `import-and-staged-actions/19` | every step passes | steps 1 to 8 pass: the preview reports `reset-content.json` with all ten entity types; the reseed, the Reset (every count `0`, no reports) and the import (`summary.imported=4`, `Quote.new=4`) read the fixture's counts; the import preview reads `preview=true`; removed fields are absent; `0` exceptions, then the control's one | none |
+| `import-and-staged-actions/32` | every step passes | both steps pass: one `reseedfileapplied` notification, counts Character 3, Conversation 2, Person 2, Quote 4, Season 2, Series 2, SoundCue 2, Source 3, StageDirection 2, Universe 2 | none |
+| `database-lifecycle/03` | every step passes | every step of both variants passes: after the Reset every count is `0`, the audit holds the Reset alone, import actions `0`, `random` reads `NoResults`, one `reseedrecommended` notification, `/health` `200`; the preserve-schema-version Reset leaves quotes and conversations at `0`; `0` exceptions in each variant, then the control's one | none |
+| `import-and-staged-actions/31` | fails at its only step | fails at step 1, which runs no command | #400 |
+| `database-lifecycle/05` | fails at the imported container's `/version` read | steps 1 to 4 pass; step 5 fails, every one of the ten `/version` counts `0` after the API import | #468 |
+| `startup-and-degradation/06`, run 1 (2026-12-13) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+| `startup-and-degradation/06`, run 2 (2026-12-18) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+| `startup-and-degradation/06`, run 3 (2026-12-18) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+
+In every run of `06`, `/health` read `unhealthy` with the overshoot reason (`data v30, app v10`), the seven
+database reads answered `503`, the integrity endpoint `200` with the main database's Schema layer `passed`, the
+six pages, the spec and the backups listing `200`, the modal named the overshoot and both remedies with `0`
+notification rows, and the Reset control showed on `/rest-api`, `/notifications`, `/import-review` and `/stats`
+and not on `/about`. Cancel read `Reset the database, Continue` / `Confirm, Cancel, Continue` / `Reset the
+database, Continue` with `/health` still `503`; Confirm cleared the reason, `/health` and the six reads answered
+`200`, and one `success` result recorded the Reset as `Completed` with a backup taken first. The malformed upload
+answered `422` and logged one `JsonReaderException` each time. No document failed anywhere but its owned step.
+
+**Run 2 was restarted once.** Its first attempt reached step 3 on 2026-12-13, then the container stopped at
+06:03 on 2026-12-14 with exit code `255` and no shutdown line in its log: Docker itself went away under it, not
+the application. That is a break in the run rather than a reading, so it was cleaned up (the first cleanup
+`log` count was skipped, having no mark to count from) and run 2 was rerun from step 1 on 2026-12-18.
 
 **Run 2026-11-21** against `quotinator:local` built from `4e051906`, every document as written, stopping at its
 first failing step:
@@ -914,7 +938,7 @@ Written at *Waiting for release*, after step 12.
 | 3 | ✅ | ADR 029 records the rule, and is indexed | Unit test + Live | `RepositoryStructureTests.EveryAdrIsIndexed` passes; `Select-String -Path docs/architecture-decisions/029-*.md -Pattern 'blocks every issue'` returns a match |
 | 4 | ✅ | The README drops the exception and points to ADR 029 | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'more than one issue before it can be fully green'` returns nothing; `-Pattern '029-a-failing-t2-step-blocks-the-issue'` returns a match |
 | 5 | ✅ | The README names every failing-step shape: no command, unasserted, intermittent | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'runs no command','without asserting','intermittent'` returns all three |
-| 6 | ❌ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
+| 6 | ✅ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
 | 7 | ❌ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
 | 8 | ❌ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
 | 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
@@ -924,4 +948,4 @@ Written at *Waiting for release*, after step 12.
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
 | 14 | ❌ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or says why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line and in its order row (#505 and #506 block the others through #503, which those rows name); (b) every owner a map line or order row names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
-| 16 | ❌ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |
+| 16 | ✅ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |
