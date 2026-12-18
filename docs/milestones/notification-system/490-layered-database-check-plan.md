@@ -3,7 +3,7 @@
 **Status:** In progress (step 16)
 **GitHub issue:** #490
 **Tiers required:** T1, T2
-**Depends on:** #501, #502, #503, #469, #472, #445, #438. Blocks #457, #491, #492, #493.
+**Depends on:** #501, #502, #503, #469, #472, #438. Blocks #457, #491, #492, #493.
 
 ---
 
@@ -14,8 +14,9 @@ counted two failing steps as passing, and the run of 2026-11-20 on `411d8e63` re
 
 - `database-lifecycle/03` step 8 failed (#468), and `notifications-and-changelog/01` step 9 failed (#472);
 - `import-and-staged-actions/01` step 8 answered `200` for a batch that does not exist, unasserted (#469);
-- `import-and-staged-actions/14` step 5 runs nothing (#400), and `startup-and-degradation/06` step 6 passes or
-  fails by timing (#445);
+- `import-and-staged-actions/14` step 5 runs nothing (#400), and `startup-and-degradation/06` step 6 passed or
+  failed by timing (#445). That one no longer blocks: #503's step 7 read `0` on three runs (2026-12-18), and
+  `06` is now deterministic;
 - `notifications-and-changelog/03` asserts none of its database reads (#501), and the canaries of `backup/03`
   and `backup/04` name readings their build does not produce (#502).
 

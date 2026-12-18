@@ -204,8 +204,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #503 ─── depends on #347, #400, #404, #438, #462, #468, #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: In progress
 #501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
-#490 ─── depends on #501, #502, #503, #469, #472, #445, #438; blocks #457, #491, #492, #493: In progress
-#457 ─── depends on #482, #490, #501, #502, #503, #469, #472, #445, #438; blocks #327: In progress
+#490 ─── depends on #501, #502, #503, #469, #472, #438; blocks #457, #491, #492, #493: In progress
+#457 ─── depends on #482, #490, #501, #502, #503, #469, #472, #438; blocks #327: In progress
 #493 ─── depends on #490: Planning
 #491 ─── depends on #490; soft-relates to #492: Planning
 #492 ─── depends on #490; soft-relates to #491: Planning
@@ -224,7 +224,6 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | #347 | v1.9.0 | #339, #348, #411, #420, #503 |
 | #400 | v1.9.0 | #503 |
 | #404 | v1.9.0 | #305, #411, #503 |
-| #445 | Startup and degraded experience | #490, #457 |
 | #468 | v1.9.0 | #503 |
 
 ---
