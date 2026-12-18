@@ -3,7 +3,7 @@
 **Status:** In progress (step 8)
 **GitHub issue:** #503
 **Tiers required:** T2
-**Depends on:** #347, #400, #404, #438, #445, #462, #468, #469, #472. Blocks #457, #490.
+**Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
 
 ---
 
@@ -542,6 +542,9 @@ so `06` no longer waits for #505:
   without `--session` still starts and closes its own browser. `06` opens the session in step 1, gives it to all
   ten captures, and closes it in the cleanup after the last count. Every `Solution` test passes (140). #503 no
   longer depends on #505; #445 stays until step 7's three runs show its errors no longer reach the count.
+- **#445 removed as a dependency, 2026-12-18.** Step 7's three runs of `06` each counted `0` exceptions since
+  Cancel, so #445's errors no longer reach step 6's count and `06` is marked deterministic (`f7953c15`). #445
+  stays open in *Startup and degraded experience*: page reloads still log its errors.
 
 **A capture without a screenshot, done 2026-11-22** (developer: *we fix that tool now; do verify that the
 tests that use the tool keep working*). Decision F removes `06`'s screenshots, since its page scripts assert
