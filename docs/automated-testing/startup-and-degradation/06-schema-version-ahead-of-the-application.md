@@ -2,7 +2,7 @@
 
 **Smoke:** yes
 **Environment:** Fresh
-**Deterministic:** no
+**Deterministic:** yes
 **Traces to:** #350, #327, #289, #490
 
 ## Preconditions
@@ -21,14 +21,14 @@ known, but what those migrations meant for the data is not, and serving quote co
 
 ## Determinism
 
-**What varies:** step 6's exception count since Cancel, until three runs show it no longer does. Each
-`capture-page.csx` command closed its own
-browser, and each close made the application log
+**Step 6's exception count since Cancel is pinned by one browser session.** It used to vary: each
+`capture-page.csx` command closed its own browser, and each close made the application log
 [#445](https://github.com/DutchJaFO/Quotinator/issues/445)'s errors, which landed before or after the count
-depending on timing. So the step could read either way on the same build, which makes it a failing step
+depending on timing. The step could read either way on the same build, which makes it a failing step
 ([ADR 029](../../architecture-decisions/029-a-failing-t2-step-blocks-the-issue.md)). Every capture now opens
 its own tab in one browser session, opened in step 1 and closed in the cleanup after the last count (#503), so
-no page closes between step 6's readings. This field stays `no` until three runs read the same. The count
+no page closes between step 6's readings. Three runs against `quotinator:local` built from `7bb787f0`, on
+2026-12-13 and 2026-12-18, each counted `0` exceptions since Cancel and `0` since the control. The count
 reads the log as a workaround until [#506](https://github.com/DutchJaFO/Quotinator/issues/506)'s exception
 totals replace it.
 
