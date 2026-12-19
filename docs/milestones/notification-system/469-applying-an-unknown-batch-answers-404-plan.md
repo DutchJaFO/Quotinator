@@ -86,7 +86,8 @@ in an entity filter. So a malformed `batchId` answers `422`, and a well-formed o
 
 **Answered 2026-12-19: a separate issue.** The alias, `/import/actions/{id}/decide` and `/undo`, the shared
 `EntityLookup` behind every masterdata `GET /{id}`, the two import file-resource routes and the notification
-route all answer a malformed id with `404`. Filed as #544 in this milestone, with its Knowledgebase entry. This
+route all answer a malformed id with `404`. Filed as #544 with its Knowledgebase entry, and moved to v1.9.0 the same day, since it does not affect
+notifications. This
 issue changes `/import/actions/apply` only, so for now the alias answers a malformed `batchId` with `404` and
 this route with `422`, until #544 lands.
 
