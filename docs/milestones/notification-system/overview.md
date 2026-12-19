@@ -83,8 +83,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#424](https://github.com/DutchJaFO/Quotinator/issues/424) | Bundled sources are not auto-downloaded by default, and are refreshed by hand instead | In progress | T1 ✅ T2 ⬜ | [424-sources-not-auto-downloaded-by-default-plan.md](424-sources-not-auto-downloaded-by-default-plan.md) |
 | [#430](https://github.com/DutchJaFO/Quotinator/issues/430) | A backup's filename version is inconsistent across call sites and cannot identify the schema state it came from | Planning | T1 ⬜ T2 ⬜ | none |
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
-| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Planning | T1 ⬜ T2 ⬜ | none |
-| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Planning | T1 ⬜ T2 ⬜ | none |
+| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Planning | T1 ⬜ T2 ⬜ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
+| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Planning | T1 ⬜ T2 ⬜ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
 | [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Convert the remaining 60 T2 documents to single commands and run them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#475](https://github.com/DutchJaFO/Quotinator/issues/475) | One exception is logged as thrown once per awaited frame it crosses | Planning | T1 ⬜ T2 ⬜ | none |
 | [#476](https://github.com/DutchJaFO/Quotinator/issues/476) | Four notification payloads store their own fields without declared JSON names, and one stores an enum as a number | Planning | T1 ⬜ T2 ⬜ | none |
@@ -118,8 +118,10 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#454](https://github.com/DutchJaFO/Quotinator/issues/454) | The pages answer a bare 500 when the key ring cannot be used, though /health reports the fault | Planning | T1 ⬜ T2 ⬜ | none |
 | [#455](https://github.com/DutchJaFO/Quotinator/issues/455) | An unusable keys directory is reported as an unwritable data directory, and a Reset clears it from /health while it remains | Planning | T1 ⬜ T2 ⬜ | none |
 | [#456](https://github.com/DutchJaFO/Quotinator/issues/456) | A degraded start on an unwritable data directory offers remedies that cannot fix it | Planning | T1 ⬜ T2 ⬜ | none |
-| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | Planning | T1 ⬜ T2 ⬜ | none |
-| [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | Planning | T1 ⬜ T2 ⬜ | none |
+| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | Planning | T1 ⬜ T2 ⬜ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
+| [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | Planning | T1 ⬜ T2 ⬜ | [472-every-reset-leaves-a-reseed-recommendation-plan.md](472-every-reset-leaves-a-reseed-recommendation-plan.md) |
+| [#543](https://github.com/DutchJaFO/Quotinator/issues/543) | A manifest entry for a file that exists only as a download is never planned, downloaded or seeded | Planning | T1 ⬜ T2 ⬜ | none |
+| [#544](https://github.com/DutchJaFO/Quotinator/issues/544) | A malformed id answers 404, while every other invalid input parameter answers 422 | Planning | T1 ⬜ T2 ⬜ | none |
 | [#453](https://github.com/DutchJaFO/Quotinator/issues/453) | Six admin endpoints return an unhandled 500 while the database is degraded | Planning | T1 ⬜ T2 ⬜ | none |
 | [#428](https://github.com/DutchJaFO/Quotinator/issues/428) | Degraded startup shows database counts as 0 instead of withholding them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#534](https://github.com/DutchJaFO/Quotinator/issues/534) | Move every project and build to .NET 11 | Waiting for release | T1 ✅ T2 ✅ | [534-move-to-dotnet-11-plan.md](534-move-to-dotnet-11-plan.md) |
@@ -170,10 +172,12 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #422 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #423 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #424 ─── (none); T2 blocked by #438, #469, #472, #503, #462: In progress
-#438 ─── (none); blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503: Planning
-#469 ─── (none); blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503: Planning
-#472 ─── (none); blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503: Planning
-#462 ─── (none); soft-relates to #329, #331; blocks the T2 of #424, #503: Planning
+#438 ─── (none); T2 blocked by #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #469, #472, #462: Planning
+#469 ─── (none); soft-relates to #544; T2 blocked by #438, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #472, #462: Planning
+#472 ─── (none); T2 blocked by #438, #469; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #469, #462: Planning
+#462 ─── depends on #543; soft-relates to #329, #331; T2 blocked by #438, #469, #472; blocks the T2 of #424, #503: Planning
+#543 ─── (none); blocks #462: Planning
+#544 ─── (none); soft-relates to #469: Planning
 #473 ─── depends on #327: Planning
 #475 ─── (none); soft-relates to #406, #445: Planning
 #476 ─── (none): Planning
@@ -232,86 +236,88 @@ this milestone's documents, and are excepted until this milestone's release by #
 | 4 | **#472** | Planning |
 | 5 | **#501** | Planning |
 | 6 | **#502** | Planning |
-| 7 | **#462** | Planning |
-| 8 | **#313** ✅ | Waiting for release |
-| 9 | **#323** 🚧 | In progress |
-| 10 | **#325** ⛔ | Closed as not planned |
-| 11 | **#312** 🚧 | In progress |
-| 12 | **#83** ✅ | Waiting for release |
-| 13 | **#309** 🚧 | In progress |
-| 14 | **#326** 🚧 | In progress |
-| 15 | **#424** 🚧 | In progress |
-| 16 | **#349** 🚧 | In progress |
-| 17 | **#307** 🚧 | In progress |
-| 18 | **#81** 🚧 | In progress |
-| 19 | **#319** 🚧 | In progress |
-| 20 | **#304** 🚧 | In progress |
-| 21 | **#377** 🚧 | In progress |
-| 22 | **#372** 🚧 | In progress |
-| 23 | **#375** 🚧 | In progress |
-| 24 | **#374** 🚧 | In progress |
-| 25 | **#373** 🚧 | In progress |
-| 26 | **#302** 🚧 | In progress |
-| 27 | **#303** 🚧 | In progress |
-| 28 | **#367** 🚧 | In progress |
-| 29 | **#308** 🚧 | In progress |
-| 30 | **#378** 🚧 | In progress |
-| 31 | **#382** 🚧 | In progress |
-| 32 | **#383** ✅ | Waiting for release |
-| 33 | **#376** 🚧 | In progress |
-| 34 | **#389** 🚧 | In progress |
-| 35 | **#369** 🚧 | In progress |
-| 36 | **#397** 🚧 | In progress |
-| 37 | **#370** 🚧 | In progress |
-| 38 | **#409** 🚧 | In progress |
-| 39 | **#410** 🚧 | In progress |
-| 40 | **#411** 🚧 | In progress |
-| 41 | **#413** 🚧 | In progress |
-| 42 | **#419** 🚧 | In progress |
-| 43 | **#420** 🚧 | In progress |
-| 44 | **#422** 🚧 | In progress |
-| 45 | **#423** 🚧 | In progress |
-| 46 | **#371** 🚧 | In progress |
-| 47 | **#350** 🚧 | In progress |
-| 48 | **#339** 🚧 | In progress |
-| 49 | **#305** 🚧 | In progress |
-| 50 | **#482** 🚧 | In progress |
-| 51 | **#348** 🚧 | In progress |
-| 52 | **#490** 🚧 | In progress |
-| 53 | **#457** 🚧 | In progress |
-| 54 | **#493** | Planning |
-| 55 | **#491** | Planning |
-| 56 | **#492** | Planning |
-| 57 | **#454** | Planning |
-| 58 | **#455** | Planning |
-| 59 | **#456** | Planning |
-| 60 | **#453** | Planning |
-| 61 | **#428** | Planning |
-| 62 | **#327** 🚧 | In progress |
-| 63 | **#328** | Planning |
-| 64 | **#329** | Planning |
-| 65 | **#330** | Planning |
-| 66 | **#331** | Planning |
-| 67 | **#324** | Planning |
-| 68 | **#306** | Planning |
-| 69 | **#351** | Planning |
-| 70 | **#381** | Planning |
-| 71 | **#352** | Planning |
-| 72 | **#353** | Planning |
-| 73 | **#360** | Planning |
-| 74 | **#390** | Planning |
-| 75 | **#368** | Planning |
-| 76 | **#416** | Planning |
-| 77 | **#430** | Planning |
-| 78 | **#431** | Planning |
-| 79 | **#473** | Planning |
-| 80 | **#475** | Planning |
-| 81 | **#476** | Planning |
-| 82 | **#477** | Planning |
-| 83 | **#478** | Planning |
-| 84 | **#479** | Planning |
-| 85 | **#480** | Planning |
-| 86 | **#534** ✅ | Waiting for release |
+| 7 | **#543** | Planning |
+| 8 | **#462** | Planning |
+| 9 | **#544** | Planning |
+| 10 | **#313** ✅ | Waiting for release |
+| 11 | **#323** 🚧 | In progress |
+| 12 | **#325** ⛔ | Closed as not planned |
+| 13 | **#312** 🚧 | In progress |
+| 14 | **#83** ✅ | Waiting for release |
+| 15 | **#309** 🚧 | In progress |
+| 16 | **#326** 🚧 | In progress |
+| 17 | **#424** 🚧 | In progress |
+| 18 | **#349** 🚧 | In progress |
+| 19 | **#307** 🚧 | In progress |
+| 20 | **#81** 🚧 | In progress |
+| 21 | **#319** 🚧 | In progress |
+| 22 | **#304** 🚧 | In progress |
+| 23 | **#377** 🚧 | In progress |
+| 24 | **#372** 🚧 | In progress |
+| 25 | **#375** 🚧 | In progress |
+| 26 | **#374** 🚧 | In progress |
+| 27 | **#373** 🚧 | In progress |
+| 28 | **#302** 🚧 | In progress |
+| 29 | **#303** 🚧 | In progress |
+| 30 | **#367** 🚧 | In progress |
+| 31 | **#308** 🚧 | In progress |
+| 32 | **#378** 🚧 | In progress |
+| 33 | **#382** 🚧 | In progress |
+| 34 | **#383** ✅ | Waiting for release |
+| 35 | **#376** 🚧 | In progress |
+| 36 | **#389** 🚧 | In progress |
+| 37 | **#369** 🚧 | In progress |
+| 38 | **#397** 🚧 | In progress |
+| 39 | **#370** 🚧 | In progress |
+| 40 | **#409** 🚧 | In progress |
+| 41 | **#410** 🚧 | In progress |
+| 42 | **#411** 🚧 | In progress |
+| 43 | **#413** 🚧 | In progress |
+| 44 | **#419** 🚧 | In progress |
+| 45 | **#420** 🚧 | In progress |
+| 46 | **#422** 🚧 | In progress |
+| 47 | **#423** 🚧 | In progress |
+| 48 | **#371** 🚧 | In progress |
+| 49 | **#350** 🚧 | In progress |
+| 50 | **#339** 🚧 | In progress |
+| 51 | **#305** 🚧 | In progress |
+| 52 | **#482** 🚧 | In progress |
+| 53 | **#348** 🚧 | In progress |
+| 54 | **#490** 🚧 | In progress |
+| 55 | **#457** 🚧 | In progress |
+| 56 | **#493** | Planning |
+| 57 | **#491** | Planning |
+| 58 | **#492** | Planning |
+| 59 | **#454** | Planning |
+| 60 | **#455** | Planning |
+| 61 | **#456** | Planning |
+| 62 | **#453** | Planning |
+| 63 | **#428** | Planning |
+| 64 | **#327** 🚧 | In progress |
+| 65 | **#328** | Planning |
+| 66 | **#329** | Planning |
+| 67 | **#330** | Planning |
+| 68 | **#331** | Planning |
+| 69 | **#324** | Planning |
+| 70 | **#306** | Planning |
+| 71 | **#351** | Planning |
+| 72 | **#381** | Planning |
+| 73 | **#352** | Planning |
+| 74 | **#353** | Planning |
+| 75 | **#360** | Planning |
+| 76 | **#390** | Planning |
+| 77 | **#368** | Planning |
+| 78 | **#416** | Planning |
+| 79 | **#430** | Planning |
+| 80 | **#431** | Planning |
+| 81 | **#473** | Planning |
+| 82 | **#475** | Planning |
+| 83 | **#476** | Planning |
+| 84 | **#477** | Planning |
+| 85 | **#478** | Planning |
+| 86 | **#479** | Planning |
+| 87 | **#480** | Planning |
+| 88 | **#534** ✅ | Waiting for release |
 
 ---
 

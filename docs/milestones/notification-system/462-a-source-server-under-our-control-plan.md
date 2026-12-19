@@ -1,0 +1,260 @@
+# #462: A source server under this project's control, so the source refresh is tested without GitHub
+
+**Status:** Planning
+**GitHub issue:** #462
+**Tiers required:** T1, T2
+**Depends on:** #543. T2 is blocked by #438, #469, #472.
+
+---
+
+## Next action
+
+**Execute: start step 2 once #543 has landed.** The one decision below was answered on 2026-12-19 and no
+question is open. Steps 2 to 6 do not need #543 and may run first; step 7's fixture and step 8's document do.
+The plan is built against `5bd5bb58` (2026-12-19).
+
+---
+
+## What this changes
+
+The issue body covers the motivation. `startup-and-degradation/07` downloads from `raw.githubusercontent.com`
+because the bundled manifest names it, so its step 2 passes or fails by whether GitHub answers, and ADR 029
+counts it as failing whatever a run reads. A source server in a Docker image this project owns lets the test
+decide when the upstream is up, down or misbehaving, and ask it what it received. #329 (retry) and #331
+(conditional requests) will extend the same server; their behaviour is not built here.
+
+`startup-and-degradation/07` is not in the smoke set, so this issue blocks the T2 of #424, which wrote it, and
+of #503, which changed it.
+
+---
+
+## Cross-check against the authoritative sources
+
+Done 2026-12-19, per `process.md` → Planning, step 3.
+
+### ADRs and rules
+
+- **ADR 010**: the server is a C# project under `tools/`. `tools/` holds developer utilities never referenced by
+  a `src/` project and never built into the application's image (`CLAUDE.md` → *Project structure*); the
+  application's `docker/Dockerfile` copies each `src/` project explicitly, so a new `tools/` project is not in
+  it.
+- **ADR 019**: any package the server or its tests need is declared once in `Directory.Packages.props`. The
+  server is a minimal ASP.NET Core application on the shared framework, and its tests use
+  `Microsoft.AspNetCore.Mvc.Testing`, already declared; no new package is expected.
+- **ADR 006**: the new test project carries `[assembly: DoNotParallelize]`.
+- **`docs/testing-policy.md`**: a test's result depends only on the project and the state the test sets up,
+  never on the network or an upstream service, which is this issue's reason. The paired-project rule gives the
+  tool a `tests/` counterpart, as `DbInspector` and `TestProbe` have.
+- **`CLAUDE.md` → *Project structure***: every project carries a `CVE/` folder (`.gitkeep`), listed in
+  `Quotinator.slnx`.
+- **The T2 README**: *A test that needs a defective input must own that input*, which the server's control
+  endpoint is; *a negative assertion needs a positive control in the same run*, which the server's request
+  record gives step 1 (decision of the issue, item 4).
+
+### Item 6: what the issue asked to confirm first
+
+Read from the code on 2026-12-19:
+
+- **`Quotinator__IncludeDefaultSources=false` removes the bundled entries from the refresh: holds.**
+  `SeedBatchesBuilder.Build` builds no bundled batch when it is `false` (`SeedBatchesBuilder.cs:26`), and the
+  refresh, startup's and `POST /admin/sources/refresh`'s alike (`QuotinatorDatabaseInitializer.RefreshSourcesAsync`),
+  reads only the batches built at startup.
+- **A manifest entry can name a file that exists only as a download: does not hold.**
+  `ManifestSeedPlanner.PlanSeed` drops every listed entry whose local file does not exist
+  (`ManifestSeedPlanner.cs:62`), before `SourceCacheUpdater` sees its `downloadUrl`. Reported as the issue asks
+  rather than worked around in the fixture: decision A.
+
+### What the refresh does with each upstream state
+
+`SourceCacheUpdater.ResolveOneAsync`: with the network not allowed, `uptodate`; with it allowed and a download
+that succeeds and validates, `updated`; a non-success status (`:230`) or content that fails validation, `failed`,
+falling back to a valid cached copy when one exists. A refused connection is the `HttpRequestException` path,
+also `failed`. So all four states the issue lists are distinguishable in the refresh's own response, and the
+cached copy is what a `failed` refresh keeps serving.
+
+### Elsewhere in the repository
+
+- `docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md`, about the test suite, not
+  the application, and never in a release.
+- `scripts/testing/test-env.csx` has no network option.
+- The T2 README's tool table (line 1262 on) gains the server.
+
+---
+
+## Decisions
+
+### A. A manifest entry for a file that exists only as a download
+
+**Answered 2026-12-19: a separate issue, which this one depends on.** Filed as #543 in this milestone, with its
+Knowledgebase entry: an entry with a `downloadUrl` and no local file is planned, downloaded when the refresh is
+on, and left out with a warning when it has no copy at all. This issue's fixture has no local copy of the served
+file, so step 8's document cannot pass until #543 lands.
+
+---
+
+## Steps
+
+### 1. Confirm decision A
+
+**Status:** ✅ Done: answered on 2026-12-19; #543 filed.
+
+### 2. Create the two projects
+
+**Status:** ⬜ Not started
+
+- `tools/Quotinator.Tools.SourceServer/`: a minimal ASP.NET Core application, its `Dockerfile` (SDK build stage,
+  `aspnet` runtime, non-root, like the application's), `README.md`, `CVE/.gitkeep`.
+- `tests/Quotinator.Tools.SourceServer.Tests/`: MSTest, `[assembly: DoNotParallelize]`, `CVE/.gitkeep`.
+- Both in `Quotinator.slnx` (projects, and their `CVE` folders as solution folders), and in `.editorconfig`'s
+  IDE0008/IDE0090 scoped lists.
+
+### 3. Write the server's tests, red first
+
+**Status:** ⬜ Not started
+
+`SourceServerTests`, through `WebApplicationFactory` against the server, the issue's five:
+
+- `ServedPath_Normally_ReturnsTheFixture`
+- `ServedPath_ErrorStatusSet_AnswersThatStatus`
+- `ServedPath_UnusableBodySet_AnswersItWith200`
+- `Requests_ReportsEachRequestToTheServedPath`
+- `Requests_ControlEndpointCalls_AreNotCounted`
+
+Each red against an empty server project before step 4.
+
+### 4. Build the server
+
+**Status:** ⬜ Not started
+
+- **The served path:** `GET /sources/{file}` answers the file of that name from a fixture directory given at
+  start (`--fixtures <dir>`, mounted into the container). An unknown name answers `404`.
+- **Up or down by container state** (item 2): nothing in the server simulates *down*; the test stops the
+  container.
+- **`POST /control/mode`** (item 3), a JSON body: `{"mode":"normal"}`, `{"mode":"status","status":503}` or
+  `{"mode":"unusable"}`, the last answering `200` with a body that is not quote JSON. It applies to every served
+  path until changed.
+- **`GET /control/requests`** (item 4): every request to a served path since start, each with its method, path,
+  headers and time, in order; control calls are not recorded. Headers are kept so #331 can assert a conditional
+  request without changing the record's shape.
+- The modes are an enum, and the request record a type, so #329 and #331 add to them rather than reshape them.
+
+### 5. Put the application and the server on one network
+
+**Status:** ⬜ Not started
+
+`test-env.csx` gains `--network <name>` on `create` and `reenter`, passed to `docker run` as is, so the
+application reaches the server by container name. Creating and removing the network stays the document's,
+through `docker network create` and `docker network rm`, as a bind directory is the document's today. The usage
+comment documents it.
+
+### 6. Delete the Knowledgebase entry
+
+**Status:** ⬜ Not started
+
+`docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md`, its row in
+`docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: it describes the
+test suite, and no release carried it (`docs/knowledgebase.md` → *Retention*).
+
+### 7. The fixture
+
+**Status:** ⬜ Not started
+
+Needs #543. In `docs/automated-testing/startup-and-degradation/fixtures/`:
+
+- `source-server/remote-quotes.json`: a valid quote file with one quote of a fixed id that no bundled file
+  carries, served by the server.
+- `source-server-manifest.json`: copied to `{dataDir}/imports/manifest.json`, one entry, `remote-quotes.json`,
+  with `downloadUrl` `http://qt-source-07:8080/sources/remote-quotes.json` and no local copy.
+
+Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the project.
+
+### 8. Rewrite `startup-and-degradation/07`
+
+**Status:** ⬜ Not started
+
+`**Deterministic:** yes`, `Traces to` #424 and #462. Preconditions: the server image built
+(`docker build -f tools/Quotinator.Tools.SourceServer/Dockerfile -t quotinator-source-server:local .`), a network,
+the server `qt-source-07` on it publishing its port to the host for the control endpoints, and two application
+containers on it, each on a bind directory holding the fixture manifest and run with
+`Quotinator__IncludeDefaultSources=false`. Steps, item 7's four states:
+
+1. **Setting absent** (`--unset Quotinator__AutoUpdateSources`, confirmed absent as now): after startup, and after
+   a forced refresh reading `uptodate`, `GET /control/requests` lists none. Nothing at `imports/download`.
+2. **Setting on, server up** (`--env Quotinator__AutoUpdateSources=true`): startup downloads the file; the server
+   lists the request; a forced refresh reads `updated`; `GET /api/v1/quotes/{the fixture's id}` answers `200`.
+   This is step 1's positive control: the same request record that read none can read one.
+3. **Server down** (`docker stop qt-source-07`): a forced refresh reads `failed`; `/health` `200`; the fixture's
+   quote still answers `200`, from the cached copy.
+4. **Server answering an error status, then an unusable body** (`docker start`, then each mode through
+   `POST /control/mode`): each forced refresh reads `failed`, the server lists the request, and the quote still
+   answers `200`.
+
+Plus the exception check the document makes today, with its malformed-upload control, and a cleanup that removes
+both containers, the server, the network and the directories. Its *Canary*: the commit before #424, on which the
+refresh is on by default, so step 1 finds a request at the server. The Knowledgebase link and the network
+paragraph in *Determinism* go.
+
+### 9. Index and tool table
+
+**Status:** ⬜ Not started
+
+`docs/automated-testing/README.md`'s tool table gains the server; the document's index row follows its title.
+`RepositoryStructureTests` hold the index and solution.
+
+### 10. Run the document
+
+**Status:** ⬜ Not started
+
+Against `quotinator:local` and `quotinator-source-server:local` built from this branch, each command as written:
+three runs, each passing every step and its cleanup with the same readings, which shows it no longer varies. Then
+the canary against the commit before #424 (`29b55805`), under a distinct tag, step 1 only, which must find a
+request at the server. Recorded here.
+
+### 11. Full build and test run
+
+**Status:** ⬜ Not started
+
+`dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
+warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
+`docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+### 12. T1
+
+**Status:** ⬜ Not started
+
+The developer starts the application in Visual Studio and confirms it starts without error.
+
+### 13. T2
+
+**Status:** ⬜ Not started
+
+The smoke set plus `startup-and-degradation/07`, against a build of the branch once #438, #469 and #472 have
+landed, whose smoke steps fail until then, and once #543 has. Every step passes (ADR 029), or this issue stays
+`In progress`.
+
+### 14. Changelog
+
+**Status:** ⬜ Not started
+
+Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #462 in
+`unreleased.issues`; no highlight. Written at *Waiting for release*, after step 13.
+
+---
+
+## Verification
+
+| # | Status | Requirement | Method | Verification |
+|---|--------|-------------|--------|--------------|
+| 1 | ❌ | The server serves the fixture normally, an error status when set, and an unusable body with `200` when set | Unit test | `SourceServerTests.ServedPath_Normally_ReturnsTheFixture`, `.ServedPath_ErrorStatusSet_AnswersThatStatus`, `.ServedPath_UnusableBodySet_AnswersItWith200`, each red before step 4 |
+| 2 | ❌ | The server reports each request to a served path, and not its control calls | Unit test | `SourceServerTests.Requests_ReportsEachRequestToTheServedPath`, `.Requests_ControlEndpointCalls_AreNotCounted`, each red before step 4 |
+| 3 | ❌ | The server is a `tools/` project, never referenced from `src/`, with its paired test project | Unit test + Live | `RepositoryStructureTests` pass; `Select-String -Path src/*/*.csproj -Pattern 'SourceServer'` returns nothing |
+| 4 | ❌ | `test-env.csx` attaches a container to a named network | Live | Step 10's runs: `docker inspect -f "{{json .NetworkSettings.Networks}}" qt-startup-07` names the document's network |
+| 5 | ❌ | With the setting absent nothing reaches the server | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate` |
+| 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, the fixture's quote `200` |
+| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails, the application stays healthy and the cached copy is served | Live | Step 10's record: three `failed` refreshes, `/health` `200`, the fixture's quote `200` after each |
+| 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
+| 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
+| 10 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer'` returns nothing |
+| 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 12 | ❌ | T1: the application starts | Live | Step 12, the developer's confirmation |
+| 13 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 13's record |

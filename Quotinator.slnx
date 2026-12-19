@@ -362,6 +362,10 @@
     <File Path="docs/milestones/notification-system/490-layered-database-check-plan.md" />
     <File Path="docs/milestones/notification-system/503-a-failing-t2-step-blocks-the-issue-plan.md" />
     <File Path="docs/milestones/notification-system/534-move-to-dotnet-11-plan.md" />
+    <File Path="docs/milestones/notification-system/438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md" />
+    <File Path="docs/milestones/notification-system/462-a-source-server-under-our-control-plan.md" />
+    <File Path="docs/milestones/notification-system/469-applying-an-unknown-batch-answers-404-plan.md" />
+    <File Path="docs/milestones/notification-system/472-every-reset-leaves-a-reseed-recommendation-plan.md" />
     <File Path="docs/milestones/notification-system/371-database-and-migration-notifications-plan.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/">
@@ -384,6 +388,8 @@
     <File Path="docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md" />
     <File Path="docs/knowledgebase/an-unknown-status-on-import-actions-answers-200.md" />
     <File Path="docs/knowledgebase/one-exception-is-logged-as-thrown-several-times.md" />
+    <File Path="docs/knowledgebase/a-source-named-only-by-its-download-url-is-never-loaded.md" />
+    <File Path="docs/knowledgebase/a-malformed-id-answers-404.md" />
     <File Path="docs/knowledgebase/notification-metadata-field-names-differ-by-kind.md" />
     <File Path="docs/knowledgebase/a-reset-notification-names-no-app-version.md" />
     <File Path="docs/knowledgebase/a-reseed-recommendation-does-not-say-what-it-would-load.md" />

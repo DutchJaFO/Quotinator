@@ -1,0 +1,258 @@
+# #438: The wait-page document checks only what is guaranteed, and an in-process test proves Kestrel answers before initialisation finishes
+
+**Status:** Planning
+**GitHub issue:** #438
+**Tiers required:** T1, T2
+**Depends on:** none. T2 is blocked by #469, #472.
+
+---
+
+## Next action
+
+**Execute: start step 2.** Every decision below was answered on 2026-12-19 and no question is open. The plan
+is built against `5bd5bb58` (2026-12-19).
+
+---
+
+## What this changes
+
+The issue body names two documents that no longer matched the product. Its comment of 2026-11-21, from #503,
+adds the larger part: `startup-and-degradation/03` passes or fails by whether its requests land in the seconds
+before seeding finishes, and ADR 029 counts a step whose result varies between runs of the same build as
+failing. The developer's ruling in that comment is that callers wait for `/api/v1/health` to answer `200`
+before anything else, that no other endpoint is guaranteed to answer during startup, and that no delay is
+added to the application to widen the window. The document is rewritten to check only what is guaranteed.
+
+The document is in the smoke set, so it is in every issue's T2 scope, and this issue blocks the T2 of every
+issue `overview.md` lists against it.
+
+---
+
+## Cross-check against the authoritative sources
+
+Done 2026-12-19, per `process.md` → Planning, step 3.
+
+### ADRs
+
+- **ADR 029** decides what this issue fixes: a step that varies is failing, and the remedy is to make it
+  deterministic, never to accept a reading. It also decides that the document is not weakened to what a build
+  produces: the window bodies leave the document only because they are proven elsewhere, deterministically
+  (decision B), not because they vary.
+- **ADR 010**: the replacement for `startup-window.csx` is a `dotnet-script` file under `scripts/testing/`.
+- No ADR governs startup ordering. #280 and #419 are recorded in `StartupWaitMiddleware`'s and `Program.cs`'s
+  own comments.
+
+### The issue's two original defects are already fixed
+
+Both were fixed by #327 while it converted the suite to single commands, after this issue was filed:
+
+| Defect | Fixed in | How the document reads now |
+|---|---|---|
+| Doc 03 step 1 requested `/version` with `--expect 200` | `033382cb` (2026-10-21), *correct 03, whose step 1 contradicted its own expectation* | `startup-window.csx` requires `503` from all five requests, and step 2 asserts `/version`'s *starting up* problem title |
+| Doc 03 never sent a browser's `Accept`, so `autoRefresh=True` could never hold | `1e25c03b` (2026-10-21), *give http.csx an --accept header* | the `page` request sends `Accept: text/html`, and step 2 asserts the HTML, the refresh and no external assets |
+| Doc 19's `$expectedInLog` and its sample predated `Season` | `8af8eb9c` (2026-11-01), then #503's rewrite (`81423d97`, `7d54ef24`) | the document reads no log; its preview, reseed and Reset reads each assert `Season`/`seasons` |
+
+They are re-verified here rather than taken on that record (decision A).
+
+### What the in-process tests already prove, and what they do not
+
+`StartupWaitMiddlewareTests` (11 tests) prove the middleware alone: a gated request during startup answers
+`503` and never reaches its handler, `/health` is exempt, `/version` is gated, the body follows `Accept`, the
+refusal carries `Retry-After`. They hand the middleware a `StartupPhaseState` directly, so they say nothing
+about the order the application starts in.
+
+`StartupReadinessTests` prove that `QuotinatorWebApplicationFactory` hands back a client only once startup is
+complete (#313). That guarantee is why no in-process test sees the running application during
+initialisation: `CreateHost` waits on `StartupPhaseState.IsComplete` (`QuotinatorWebApplicationFactory.cs:114`).
+
+So the one thing only `startup-and-degradation/03` proves today is #280's: the application listens before
+initialisation runs (`Program.cs:964`, `await app.StartAsync()`, then initialisation, then `MarkComplete()` at
+`:1046`). Its canary shows it: a build from before #280 refuses connections until seeded and then answers
+`200`. A rewritten document that tolerates refusals before the first answer would pass that build. Decision B
+keeps #280 proven.
+
+### Elsewhere in the repository
+
+- `docs/automated-testing/README.md`: the smoke table (line 58), the degraded-state rule citing doc 03 for
+  `/version`'s startup gate (line 505), and the tool table row for `startup-window.csx` (line 1262). Lines 1310
+  and 1451 map the previous suite's sections and stay as written.
+- `scripts/testing/startup-window.csx` is used by doc 03 alone (`grep -rn startup-window docs scripts`).
+- No Knowledgebase entry names this issue.
+
+---
+
+## Decisions
+
+### A. The two original defects
+
+**Answered 2026-12-19: re-verify them in this plan.** Each gets a verification row checked against the
+documents as they stand when this issue is done, not only #327's record of having fixed them.
+
+### B. Keeping #280 proven
+
+**Answered 2026-12-19: a new in-process test.** A `WebApplicationFactory` test whose database initialiser waits
+on a signal the test releases: before the release, `/health` answers `503` with `starting` and a gated read
+answers `503`; after it, both answer `200`. Deterministic, no timing. The rewritten document names it, with
+`StartupWaitMiddlewareTests`, under *Explicitly not covered here*.
+
+What this needs: `QuotinatorWebApplicationFactory` waits for startup to complete before returning a host, which
+is #313's guard and the reason this test cannot be written today. The factory gains an explicit, opt-in way to
+return the host without waiting, used by this test alone, in the same way it already takes
+`preparedDatabase`. The default is unchanged, and `StartupReadinessTests.CreateClient_ReturnsOnlyAfterStartupIsComplete`
+keeps holding it.
+
+### C. What the document asserts about `/health` from container start
+
+**Answered 2026-12-19: refusals only before the first answer.** A script polls `/health` from container start.
+A refused connection is allowed only until its first answer. After that every answer is `503` with
+`{"status":"starting"}` or `200` with `healthy`, never a refusal and never another status, and never a `503`
+after a `200`. It must reach `200` within a limit. The script replaces `startup-window.csx`.
+
+---
+
+## Steps
+
+### 1. Confirm decisions A to C
+
+**Status:** ✅ Done: all three answered on 2026-12-19.
+
+### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
+
+**Status:** ⬜ Not started
+
+`.editorconfig`: `tests/Quotinator.Api.Tests/Startup/StartupWindowTests.cs` (new) and
+`tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs`, in both lists, if not already there. The
+`.csx` script is not compiled by the build.
+
+### 3. Re-verify the two original defects
+
+**Status:** ⬜ Not started
+
+Decision A. Read both documents as they stand and run verification rows 1 and 2. Doc 03's half of row 1 is
+read again after step 6, against the rewritten document.
+
+### 4. Write the in-process test, red first
+
+**Status:** ⬜ Not started
+
+`tests/Quotinator.Api.Tests/Startup/StartupWindowTests.cs`, through the factory's new opt-in (decision B), with
+an `IDatabaseInitializer` whose initialisation awaits a `TaskCompletionSource` the test completes:
+
+- `Health_WhileInitialisationRuns_Answers503Starting`
+- `GatedRead_WhileInitialisationRuns_Answers503`: `GET /api/v1/quotes/random`, `Accept: application/json`
+- `HealthAndGatedRead_OnceInitialisationCompletes_Answer200`: releases the signal, waits for
+  `StartupPhaseState.IsComplete`, and reads both again. The positive control: without it, the first two pass
+  against an application that never finishes starting.
+
+Every test releases the signal in its cleanup, so no host is left blocked.
+
+**Red first:** with `Program.cs`'s initialisation temporarily moved ahead of `await app.StartAsync()`, the
+build #280 replaced, the first two fail; restored, all three pass. The temporary change is never committed.
+
+The factory's opt-in gets its own test in `StartupReadinessTests`: with it, the factory returns while
+startup is incomplete. The default's existing test stays as it is.
+
+### 5. Replace `startup-window.csx` with a `/health` watcher
+
+**Status:** ⬜ Not started
+
+`scripts/testing/startup-health-watch.csx`, decision C:
+
+- `--port <port>` (required), `--out <file>` (required), `--limit <seconds>` (default 120).
+- Polls `GET /api/v1/health` from the moment it starts. A refused connection before the first answer is
+  waited through. After the first answer, each answer must be `503` with `status=starting` or `200` with
+  `status=healthy`; a refusal, any other status or body, or a `503` after a `200` fails at once, naming it.
+  It stops at the first `200`, and fails if the limit passes first.
+- Writes a JSON record to `--out`: the number of refusals before the first answer, the first answer's status,
+  the number of `503`s, and the final status. Prints the same.
+- Exits `0` on a pass and `1` otherwise. With no arguments it prints its usage and exits `1`, which the
+  document uses to compile it before the container starts, as it does today.
+
+`startup-window.csx` is deleted. The README's tool table row names the new script and what it does.
+
+### 6. Rewrite `startup-and-degradation/03`
+
+**Status:** ⬜ Not started
+
+- **Title:** from container start, `/health` answers without refusing once it has answered, and reaches ready;
+  every endpoint then answers.
+- **Header:** `**Deterministic:** yes`; `Traces to` keeps #280 and #419 and adds #438.
+- **Preconditions:** its own container on a new volume, as now, so startup seeds.
+- **Determinism:** nothing depends on how fast the machine seeds. A fast start gives the watcher fewer `503`s
+  or none; every reading passes the same rules. *What varies* goes.
+- **Explicitly not covered here:** what the application answers during the window, each with the test that
+  proves it: `StartupWaitMiddlewareTests` (the refusal, `Retry-After`, the body per `Accept`, `/version` gated,
+  `/health` exempt) and `StartupWindowTests` (the application answers while initialisation runs). Plus what the
+  database holds once seeded, as now.
+- **Step 1:** compile the watcher (usage, exit `1`), clear the output, `test-env.csx create --no-wait`, run the
+  watcher. Expected: exit `0`, the record's final status `200`.
+- **Step 2:** every endpoint the document read before, now after ready: `/health` `200` `healthy`; `/version`
+  `200`, `status=ready`, a `database` block; `/` with `Accept: text/html` `200` and `text/html`;
+  `GET /quotes/random` `200`; `POST /admin/database/reset?allowNoBackup=true` `200`.
+- **Observed effect:** measured afresh by step 7; the window table goes.
+- **Canary:** no pre-fix build applies: a build from before #280 passes this document, and that difference is
+  now `StartupWindowTests`'s, whose red run is step 4. The positive controls the run produces: the watcher
+  against a port nothing listens on exits `1` at the limit, so a pass is not the absence of an answer; and
+  step 2's reads, which fail on an application that is not ready.
+- **Cleanup:** as now.
+
+README line 505's reference becomes `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup`, which is where
+`/version`'s startup gate is now proven. The smoke table's title follows the document's.
+
+### 7. Run the rewritten document
+
+**Status:** ⬜ Not started
+
+Against `quotinator:local` built from this branch, each command as written, one at a time: three runs from step
+1, each passing every step and its cleanup with the same result, which shows the step no longer varies. Then
+the canary's no-listener control. Recorded here, per run: the watcher's record.
+
+### 8. Full build and test run
+
+**Status:** ⬜ Not started
+
+`dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
+warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
+`docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+### 9. T1
+
+**Status:** ⬜ Not started
+
+The developer starts the application in Visual Studio and confirms it starts without error.
+
+### 10. T2
+
+**Status:** ⬜ Not started
+
+The smoke set, which includes the rewritten document and `import-and-staged-actions/19`, against a build of the
+branch once #469 and #472 have landed. Their smoke steps fail until then, and each of them is T2-blocked by
+this issue in turn: the three wait for each other's fixes to land, not for each other's T2. Every step passes
+(ADR 029), or this issue stays `In progress`.
+
+### 11. Changelog
+
+**Status:** ⬜ Not started
+
+Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #438 in
+`unreleased.issues`; no highlight. Written at *Waiting for release*, after step 10.
+
+---
+
+## Verification
+
+| # | Status | Requirement | Method | Verification |
+|---|--------|-------------|--------|--------------|
+| 1 | ❌ | Defect 1 stays fixed: no read of the startup window expects `200` from `/version`, and the browser case sends a browser's `Accept` | Unit test + Live | `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass; after step 6, `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'api/v1/version'` matches only step 2, which follows the watcher's `200` |
+| 2 | ❌ | Defect 2 stays fixed: `import-and-staged-actions/19` checks `Season` and carries no expected-type list | Live | `Select-String -Path docs/automated-testing/import-and-staged-actions/19-*.md -Pattern 'entityTypes.Season','seasons='` matches both; `-Pattern 'expectedInLog'` returns nothing; the document passes in step 10's smoke run |
+| 3 | ❌ | The application answers while initialisation runs: `/health` `starting` and a gated read `503`, both `200` once it completes | Unit test | `StartupWindowTests` (3) pass; the first two red with initialisation moved ahead of `StartAsync` (step 4) |
+| 4 | ❌ | The factory waits for startup by default, and returns early only when a test opts in | Unit test | `StartupReadinessTests.CreateClient_ReturnsOnlyAfterStartupIsComplete` and the opt-in test pass |
+| 5 | ❌ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
+| 6 | ❌ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
+| 7 | ❌ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
+| 8 | ❌ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
+| 9 | ❌ | `startup-window.csx` is gone and nothing names it | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx -Pattern 'startup-window'` returns nothing |
+| 10 | ❌ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
+| 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 12 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record |

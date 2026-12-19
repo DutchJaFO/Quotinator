@@ -40,4 +40,6 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [An expanded file breakdown in the startup popup is cut off on the right](an-expanded-popup-row-is-cut-off-on-the-right.md) | No | 1.9.0-alpha, the only version measured |
 | [Two "A task was canceled" errors appear about three minutes after a page was closed](two-task-cancelled-exceptions-three-minutes-after-a-page-closes.md) | No | 1.9.0-alpha, the only version measured |
 | [A page capture starts a fresh browser because the page produced no frames](a-page-capture-stops-producing-frames.md) | No | test tooling, not the application |
+| [A source added to the imports manifest by its download URL alone is never loaded](a-source-named-only-by-its-download-url-is-never-loaded.md) | No | 1.9.0-alpha, the only version measured |
+| [A request with an id that is not a valid id answers 404, as if the record did not exist](a-malformed-id-answers-404.md) | No | 1.9.0-alpha, the only version measured |
 | [Files named quotinatordata.db-wal and quotinatordata.db-shm appear beside the database](database-wal-and-shm-files-beside-the-database.md) | No | all |
