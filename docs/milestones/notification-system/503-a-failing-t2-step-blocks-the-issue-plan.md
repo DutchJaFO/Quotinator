@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 10)
+**Status:** In progress (step 11)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,11 +9,9 @@
 
 ## Next action
 
-**Start step 10, the dependency map.** Steps 1 to 9 are done: step 7's run on the .NET 11 build
-(2026-12-18) passes verification rows 6 and 16, and the reviews of steps 8 and 9 (2026-12-19) pass rows 7
-and 8. Step 10 is not started: it should not have been begun while steps 6 and 7 were open, but changes
-were made under it on 2026-11-21 and 2026-11-22, and those stay in place. It starts by reviewing them
-against its requirement and finishes them; it then goes to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
+**Start step 11, the full build and test run.** Steps 1 to 10 are done: step 7's run on the .NET 11 build
+(2026-12-18) passes verification rows 6 and 16, and the reviews of steps 8, 9 and 10 (2026-12-19) pass rows
+7, 8 and 14. Step 12, this issue's
 T2, waits for every owner (decision D), and step 13 follows it. Decisions A to G were all answered on
 2026-11-21, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
@@ -894,10 +892,12 @@ Each claim it makes was read from git:
 
 ### 10. Update the dependency map
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). Changes were
-made to `overview.md` before then, and they stay in place, listed below; this step starts by reviewing them
-against the requirement, finishes them, and runs verification row 14. It is done only when that row passes
-and the developer has reviewed it. Those early changes were marked done three times without being complete:
+**Status:** ✅ Done 2026-12-19: verification row 14 passes on the review recorded at the end of this step, after
+one row was moved. It could not start before steps 6 and 7 were done (developer, 2026-11-22). Changes were
+made to `overview.md` before then, and they stay in place, listed below; this step reviewed them against the
+requirement, finished them, and ran verification row 14. This step was to wait for the developer's review as
+well; a step is done when its verification rows pass, never on a review gate (developer), so it is done on
+row 14. Those early changes were marked done three times without being complete:
 in `1ad395cd`, when only the blocked issues' lines named their owners; in `959070dd`, with #457's and #503's
 order-of-operations rows naming no blockers; and in `ab29679b`, with no verification row and this design
 still describing five outside owners where seven are listed.
@@ -939,6 +939,30 @@ that owner on its map line or in its order row, and no owner a line or row names
 (c): the order runs against a dependency only at #503 (ahead of #438, #462, #469 and #472) and at #372 (ahead
 of #373), and both rows say why. It is not this step's verification: row 14 is run when the step does.
 
+**What changed since the requirement above was written.** The order rows carry status only since the
+2026-11-22 sync, so an owner is named on the blocked issue's map line, not in its order row, and the reasons
+for the two exceptions are recorded here. The outside owners are four, #347, #400, #404 and #468: #503 waits
+for neither #505 nor #506 since 2026-11-22 (*One browser for the whole document*, and the amendment to
+decision F), and #445 stopped blocking on 2026-12-18 (step 7). Row 14 is worded to match.
+
+**Review, 2026-12-19, reading `overview.md` at `29e85aec`.** 14 owners were checked: in this milestone #438,
+#469, #472, #503, #501, #502 and #462, and outside it #347, #400, #404 and #468.
+
+- **(a) and (b) pass.** #438, #469 and #472 list the same 43 issues and #503 the same less itself; #501 lists
+  #304, #305, #411, #490 and #457; #502 lists #348, #411, #482, #490 and #457; #462 lists #424 and #503; the
+  outside table lists #339, #348, #411, #420 and #503 for #347, #305, #411 and #503 for #404, and #503 alone for
+  #400 and #468. Each of those 43 issues' map lines names exactly the owners that list it, and no line names
+  an owner that does not.
+- **(c) failed at one row, and the row was moved.** #373's map line and plan say it blocks #372's step 6,
+  and #302 behind it, but its row came seventh after #302's. The 2026-11-22 check missed it. #373 needs #372
+  and #374, and #374 needs #375, so #375, #374 and #373 now follow #372 and come before #302; nothing else in
+  the order moved. #302's own map line does not list #373, since it depends on #373 only through #372.
+- **The two exceptions, and why.** #503 comes first although #438, #462, #469 and #472 block its T2: the rule
+  has to be in place before anything else is judged, and it closes after them. #372 comes before #373
+  although its step 6 waits for #373: #373's reproduction needs #372's change.
+- Every other row comes after each issue its map line depends on or is T2-blocked by, and before each issue
+  it blocks.
+
 ### 11. Full build and test run
 
 **Status:** ⬜ Not started
@@ -979,6 +1003,6 @@ Written at *Waiting for release*, after step 12.
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
 | 12 | ❌ | T2 passes: the smoke set and every changed document, every step green | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
-| 14 | ❌ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or says why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line and in its order row (#505 and #506 block the others through #503, which those rows name); (b) every owner a map line or order row names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why |
+| 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
 | 16 | ✅ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |

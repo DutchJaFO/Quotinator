@@ -254,14 +254,14 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | 20 | **#304** 🚧 | In progress |
 | 21 | **#377** 🚧 | In progress |
 | 22 | **#372** 🚧 | In progress |
-| 23 | **#302** 🚧 | In progress |
-| 24 | **#303** 🚧 | In progress |
-| 25 | **#367** 🚧 | In progress |
-| 26 | **#308** 🚧 | In progress |
-| 27 | **#375** 🚧 | In progress |
-| 28 | **#374** 🚧 | In progress |
-| 29 | **#378** 🚧 | In progress |
-| 30 | **#373** 🚧 | In progress |
+| 23 | **#375** 🚧 | In progress |
+| 24 | **#374** 🚧 | In progress |
+| 25 | **#373** 🚧 | In progress |
+| 26 | **#302** 🚧 | In progress |
+| 27 | **#303** 🚧 | In progress |
+| 28 | **#367** 🚧 | In progress |
+| 29 | **#308** 🚧 | In progress |
+| 30 | **#378** 🚧 | In progress |
 | 31 | **#382** 🚧 | In progress |
 | 32 | **#383** ✅ | Waiting for release |
 | 33 | **#376** 🚧 | In progress |
