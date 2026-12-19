@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 11)
+**Status:** In progress (step 12)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,10 +9,10 @@
 
 ## Next action
 
-**Start step 11, the full build and test run.** Steps 1 to 10 are done: step 7's run on the .NET 11 build
-(2026-12-18) passes verification rows 6 and 16, and the reviews of steps 8, 9 and 10 (2026-12-19) pass rows
-7, 8 and 14. Step 12, this issue's
-T2, waits for every owner (decision D), and step 13 follows it. Decisions A to G were all answered on
+**Wait for every owner, then run step 12, this issue's T2 (decision D).** Steps 1 to 11 are done, and every
+verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
+reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
+12 waits for #347, #400, #404, #438, #462, #468, #469 and #472, and step 13 follows it. Decisions A to G were all answered on
 2026-11-21, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
 
@@ -965,10 +965,22 @@ decision F), and #445 stopped blocking on 2026-12-18 (step 7). Row 14 is worded 
 
 ### 11. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-19: verification row 9 passes on the run below.
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors. Boyscout pass on the touched C# files only.
+
+**Run 2026-12-19, on `7692392d` (.NET 11).**
+
+- `dotnet build --configuration Release`: 0 warnings, 0 errors. Every project was up to date, so it compiled
+  nothing; `--no-incremental` was run as well, so the count covers a full compile: 0 warnings, 0 errors.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test projects, every run successful,
+  5,359 passed, none failed or skipped; 0 warnings, 0 errors.
+- **Boyscout:** #503's commits touched 15 C# files (TestProbe, its tests, and the `Solution` tests). Every one
+  is in `.editorconfig`'s IDE0008 and IDE0090 scoped lists, so the 0-warnings build is the check. The four
+  `.csx` scripts it touched are not compiled by the build.
+- Verification row 10 was read on the same day: `gh issue view 469` and `472` print `Notification system`,
+  and the table under `overview.md`'s map names #347, #400, #404 and #468.
 
 ### 12. T2
 
@@ -998,8 +1010,8 @@ Written at *Waiting for release*, after step 12.
 | 6 | ✅ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
 | 7 | ✅ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
 | 8 | ✅ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
-| 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
-| 10 | ❌ | #469 and #472 are in *Notification system*; the other four owners are named as blockers (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #468 |
+| 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
+| 10 | ✅ | #469 and #472 are in *Notification system*; the other four owners are named as blockers (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #468 |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
 | 12 | ❌ | T2 passes: the smoke set and every changed document, every step green | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
