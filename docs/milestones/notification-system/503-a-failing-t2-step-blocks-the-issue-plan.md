@@ -3,7 +3,7 @@
 **Status:** In progress (step 12)
 **GitHub issue:** #503
 **Tiers required:** T2
-**Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
+**Depends on:** #438, #462, #469, #472. Blocks #457, #490.
 
 ---
 
@@ -12,8 +12,9 @@
 **Wait for every owner, then run step 12, this issue's T2 (decision D).** Steps 1 to 11 are done, and every
 verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
 reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
-12 waits for #347, #400, #404, #438, #462, #468, #469 and #472, and step 13 follows it. Decisions A to G were all answered on
-2026-11-21, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
+12 waits for #438, #462, #469 and #472, and step 13 follows it; the owners outside this milestone are excepted
+by decision I (2026-12-19). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
+2026-12-19, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
 
 ---
@@ -141,6 +142,9 @@ land in theirs.
 changes, and those stay red until their owners land. #503 therefore depends on all eight owners, and through
 it so do #457 and #490, which depend on the same owners already.
 
+**Narrowed 2026-12-19 by decision I:** the four owners outside this milestone no longer block, so #503 depends
+on #438, #462, #469 and #472. Every changed document is still in scope.
+
 ### E. An intermittent step
 
 **Answered 2026-11-21:** *when there are intermittent results then those tests are not trustworthy and
@@ -265,7 +269,40 @@ dependency of this issue.
 
 **What it does not change:** a full run, at the close of a milestone and at release, runs every document, so
 the two new documents still hold this milestone's release until #400 and #468 land. They stop blocking each
-issue's own T2.
+issue's own T2. **Superseded 2026-12-19 by decision I:** for this milestone, their owned steps no longer hold
+its release either.
+
+### I. Known failures owned outside this milestone
+
+**Answered 2026-12-19, by the developer's explicit permission, for *Notification system* only.** The four
+owners outside this milestone, #347, #400, #404 and #468, block no issue of it, nor its close or its
+release. Each is a known bug with its own open issue, none affects notifications (decision C), and none is
+big enough to move into this milestone now. Without this exception the milestone depends on work unrelated
+to it and cannot finish.
+
+It covers these steps only, each failing as step 7 recorded:
+
+| Document | Step | Known failure | Owner |
+|---|---|---|---|
+| `database-lifecycle/02` | 7 | `2` exceptions where `0` is asserted | #404 |
+| `database-lifecycle/05` | 5 | every `/version` count `0` after the API import | #468 |
+| `import-and-staged-actions/16` | 3 | no evaluation line | #347 |
+| `import-and-staged-actions/17` | 2 | no evaluation line | #347 |
+| `import-and-staged-actions/31` | 1 | runs no command | #400 |
+
+So that no bug is hidden behind it:
+
+- Every scope that includes one of these documents still runs it as written, and records the result as it
+  read. An excepted step is recorded red, never as passed.
+- A step is excepted only when it fails exactly as the table says. Any other reading at that step, or a
+  failure at any earlier step, blocks as ADR 029 says.
+- The stop rule still holds, so the steps after an excepted step do not run. They stay unverified until the
+  owner lands, and each run's record says so.
+- Nothing is added to the documents themselves: no header, no note. ADR 029 rejects both.
+- An owner that lands before the milestone closes takes its steps out of the table.
+- The exception ends when this milestone is released, and carries to no other milestone.
+
+ADR 029 does not allow this yet. Whether it should, and how without hiding bugs, is a separate issue.
 
 ---
 
@@ -986,8 +1023,9 @@ warnings, 0 errors. Boyscout pass on the touched C# files only.
 
 **Status:** ⬜ Not started
 
-The smoke set plus every document step 6 changed, against a build of the branch once every owner has
-landed. Every step passes, or this issue stays `In progress` (decision D, ADR 029).
+The smoke set plus every document step 6 changed, against a build of the branch once #438, #462, #469 and
+#472 have landed. Every step passes or is excepted by decision I, or this issue stays `In progress`
+(decision D, ADR 029).
 
 ### 13. Changelog
 
@@ -1011,10 +1049,10 @@ Written at *Waiting for release*, after step 12.
 | 7 | ✅ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
 | 8 | ✅ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
-| 10 | ✅ | #469 and #472 are in *Notification system*; the other four owners are named as blockers (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #468 |
+| 10 | ✅ | #469 and #472 are in *Notification system*; the four owners outside it are excepted by decision I (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md` names #347, #400, #404, #468 as excepted by decision I, and no map line lists them as a T2 blocker |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
-| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green | Live | Step 12's record |
+| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
-| 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
+| 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
 | 16 | ✅ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |

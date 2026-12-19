@@ -138,7 +138,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #307 ─── depends on #80; soft-depends on #309; T2 blocked by #438, #469, #472, #503: In progress
 #308 ─── depends on #302, #303, #304, #312, #367; T2 blocked by #438, #469, #472, #503: In progress
 #309 ─── depends on #80; T2 blocked by #438, #469, #472, #503: In progress
-#305 ─── (none); blocks #327; T2 blocked by #438, #469, #472, #503, #404, #501: In progress
+#305 ─── (none); blocks #327; T2 blocked by #438, #469, #472, #503, #501: In progress
 #306 ─── (none): Planning
 #319 ─── depends on #278, #312; blocks #304, #302, #303, #308; T2 blocked by #438, #469, #472, #503: In progress
 #323 ─── (none); blocks #325, #329; T2 blocked by #438, #469, #472, #503: In progress
@@ -150,8 +150,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #329 ─── depends on #323, #325; blocks #324: Planning
 #330 ─── (none); blocks #331: Planning
 #331 ─── depends on #330: Planning
-#339 ─── (none); blocks #327, #328; T2 blocked by #438, #469, #472, #503, #347: In progress
-#348 ─── depends on #349, #482; blocks #327; T2 blocked by #438, #469, #472, #503, #347, #502: In progress
+#339 ─── (none); blocks #327, #328; T2 blocked by #438, #469, #472, #503: In progress
+#348 ─── depends on #349, #482; blocks #327; T2 blocked by #438, #469, #472, #503, #502: In progress
 #349 ─── (none); soft-relates to #348; T2 blocked by #438, #469, #472, #503: In progress
 #350 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #352 ─── (none): Planning
@@ -162,11 +162,11 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #370 ─── depends on #397; blocks #409, #410; T2 blocked by #438, #469, #472, #503: In progress
 #409 ─── depends on #370; T2 blocked by #438, #469, #472, #503: In progress
 #410 ─── depends on #370; T2 blocked by #438, #469, #472, #503: In progress
-#411 ─── (none); T2 blocked by #438, #469, #472, #503, #347, #404, #501, #502: In progress
+#411 ─── (none); T2 blocked by #438, #469, #472, #503, #501, #502: In progress
 #413 ─── depends on #312, #319; T2 blocked by #438, #469, #472, #503: In progress
 #416 ─── (none): Planning
 #419 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#420 ─── (none); T2 blocked by #438, #469, #472, #503, #347: In progress
+#420 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #422 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #423 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #424 ─── (none); T2 blocked by #438, #469, #472, #503, #462: In progress
@@ -201,7 +201,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #371 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #368 ─── depends on #303, #304, #390: Planning
 #482 ─── (none); blocks #327, #348, #457; T2 blocked by #438, #469, #472, #503, #502: In progress
-#503 ─── depends on #347, #400, #404, #438, #462, #468, #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: In progress
+#503 ─── depends on #438, #462, #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: In progress
 #501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
 #490 ─── depends on #501, #502, #503, #469, #472, #438; blocks #457, #491, #492, #493: In progress
@@ -217,14 +217,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #534 ─── (none): Waiting for release
 ```
 
-**T2 blockers from outside this milestone:**
-
-| Owner | Milestone | Blocks the T2 of |
-|---|---|---|
-| #347 | v1.9.0 | #339, #348, #411, #420, #503 |
-| #400 | v1.9.0 | #503 |
-| #404 | v1.9.0 | #305, #411, #503 |
-| #468 | v1.9.0 | #503 |
+**T2 blockers from outside this milestone:** none. #347, #400, #404 and #468 (v1.9.0) own failing steps in
+this milestone's documents, and are excepted until this milestone's release by #503's decision I.
 
 ---
 
