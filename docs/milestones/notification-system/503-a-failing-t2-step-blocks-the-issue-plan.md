@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 8)
+**Status:** In progress (step 9)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Start step 8, the audit of the issues at *Waiting for release*.** Steps 1 to 7 are done: step 7's run on
-the .NET 11 build (2026-12-18) passes verification rows 6 and 16. Steps 8, 9 and 10 are not started: they should not have been begun while
+**Start step 9, the correction of #490's step 8.** Steps 1 to 8 are done: step 7's run on the .NET 11 build
+(2026-12-18) passes verification rows 6 and 16, and step 8's review (2026-12-19) passes row 7. Steps 9 and 10
+are not started: they should not have been begun while
 steps 6 and 7 were open, but changes were made under them on 2026-11-21 and 2026-11-22, and those stay in
 place. Each step, when it starts, reviews them against its requirement and finishes them; step 10 then goes
 to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
@@ -783,10 +784,11 @@ is expected to exit `1`, so it was rerun with that exit accepted.
 
 ### 8. Audit the issues at *Waiting for release*
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). The audit
-was carried out before then, on 2026-11-21, and its changes stay in place: the 40 plan docs, `overview.md` and
-33 GitHub Definitions of done, recorded below. This step starts by reviewing them against the documents as
-they read once step 6 is finished, which can change which are red, and corrects what no longer holds.
+**Status:** ✅ Done 2026-12-19: verification row 7 passes on the review recorded at the end of this step. It
+could not start before steps 6 and 7 were done (developer, 2026-11-22). The audit was carried out before
+then, on 2026-11-21, and its changes stay in place: the 40 plan docs, `overview.md` and 33 GitHub Definitions
+of done, recorded below. This step reviewed them against the documents as they read once step 7 was done,
+which can change which are red, and found nothing that no longer holds.
 
 For every issue `overview.md` lists at *Waiting for release* with a T2 tier: read its plan's T2 step and
 Verification row, and list the documents in its scope (the smoke set, plus its own). Under decision B, every
@@ -845,6 +847,25 @@ What each set-back changed:
 **Decision G's two documents, classified:** `api-surface/06` is rewritten deterministic and passes (step 7),
 so it blocks nothing. `startup-and-degradation/03` stays failing until #438 rewrites it, and #438 is an owner of
 every issue above. #423's row 20 is that same allowance, covered by the same owner.
+
+**Review, 2026-12-19, against the documents as step 7 left them.**
+
+- **Every one of the 41 stays set back.** Three smoke documents still fail: `import-and-staged-actions/01`
+  step 8 (#469), `notifications-and-changelog/01` step 9 (#472) and `startup-and-degradation/03` (#438). All
+  three owners are at *Planning*. The owners beyond the smoke set, #347, #404, #462, #501 and #502, are all
+  open (`gh issue list --state closed` lists none of them, nor #400 or #468).
+- **What step 7 changed.** `database-lifecycle/03`, `import-and-staged-actions/14` and
+  `startup-and-degradation/06` now pass. The steps decision H moved out, `database-lifecycle/05` (#468) and
+  `import-and-staged-actions/31` (#400), are not in the smoke set, and the 2026-11-22 sync had already
+  taken #400 and #468 out of the 42 plans' T2 blockers.
+- **#503 stays a T2 blocker of the 42 plans** (developer, 2026-12-19), although the step it was named for,
+  `06` step 6, now passes. Each plan verifies, when it resumes, whether the issues it lists are solved
+  (developer, the same day), so a listed issue that no longer blocks costs a check, not a wait.
+- **GitHub Definitions of done**, read with `gh issue list --milestone "Notification system" --state all
+  --json number,state,body`: all 41 are open; none has *No regression in related tests* ticked, and #304's
+  *All expected tests pass* is unticked. #81 has no *No regression* box, as recorded above.
+- **Plans and `overview.md`.** All 41 plan headers read `In progress`; `overview.md` lists only #313, #83,
+  #383 and #534 at *Waiting for release*, and no row of the 41 reads `T2 ✅`.
 
 ### 9. Correct #490's step 8
 
@@ -942,7 +963,7 @@ Written at *Waiting for release*, after step 12.
 | 4 | ✅ | The README drops the exception and points to ADR 029 | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'more than one issue before it can be fully green'` returns nothing; `-Pattern '029-a-failing-t2-step-blocks-the-issue'` returns a match |
 | 5 | ✅ | The README names every failing-step shape: no command, unasserted, intermittent | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'runs no command','without asserting','intermittent'` returns all three |
 | 6 | ✅ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
-| 7 | ❌ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
+| 7 | ✅ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
 | 8 | ❌ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
 | 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
 | 10 | ❌ | #469 and #472 are in *Notification system*; the other four owners are named as blockers (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #468 |
