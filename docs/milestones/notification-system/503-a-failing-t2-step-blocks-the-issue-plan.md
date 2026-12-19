@@ -302,7 +302,7 @@ So that no bug is hidden behind it:
 - An owner that lands before the milestone closes takes its steps out of the table.
 - The exception ends when this milestone is released, and carries to no other milestone.
 
-ADR 029 does not allow this yet. Whether it should, and how without hiding bugs, is a separate issue.
+ADR 029 does not allow this yet. Whether it should, and how without hiding bugs, is #539 (v1.9.0).
 
 ---
 
