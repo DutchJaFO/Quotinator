@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 9)
+**Status:** In progress (step 10)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #347, #400, #404, #438, #462, #468, #469, #472. Blocks #457, #490.
@@ -9,12 +9,11 @@
 
 ## Next action
 
-**Start step 9, the correction of #490's step 8.** Steps 1 to 8 are done: step 7's run on the .NET 11 build
-(2026-12-18) passes verification rows 6 and 16, and step 8's review (2026-12-19) passes row 7. Steps 9 and 10
-are not started: they should not have been begun while
-steps 6 and 7 were open, but changes were made under them on 2026-11-21 and 2026-11-22, and those stay in
-place. Each step, when it starts, reviews them against its requirement and finishes them; step 10 then goes
-to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
+**Start step 10, the dependency map.** Steps 1 to 9 are done: step 7's run on the .NET 11 build
+(2026-12-18) passes verification rows 6 and 16, and the reviews of steps 8 and 9 (2026-12-19) pass rows 7
+and 8. Step 10 is not started: it should not have been begun while steps 6 and 7 were open, but changes
+were made under it on 2026-11-21 and 2026-11-22, and those stay in place. It starts by reviewing them
+against its requirement and finishes them; it then goes to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
 T2, waits for every owner (decision D), and step 13 follows it. Decisions A to G were all answered on
 2026-11-21, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
@@ -869,9 +868,9 @@ every issue above. #423's row 20 is that same allowance, covered by the same own
 
 ### 9. Correct #490's step 8
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). #490's plan
-was corrected before then, on 2026-11-21, and the correction stays in place, recorded below; this step
-starts by reviewing it.
+**Status:** ✅ Done 2026-12-19: verification row 8 passes on the review below. It could not start before steps
+6 and 7 were done (developer, 2026-11-22). #490's plan was corrected before then, on 2026-11-21, and the
+correction stays in place, recorded below; this step reviewed it and found nothing to change.
 
 Its *Knowledgebase* bullet records adding `the-database-could-not-be-checked.md` and
 `KnowledgebaseLinks.TheDatabaseCouldNotBeChecked`. Both were removed in `86eb15fd`; the bullet says so, and
@@ -882,6 +881,16 @@ linked from `CheckInconclusive`, which `86eb15fd`'s parent shows carried no link
 `NotEnoughSpace` reason. The bullet now records that this step added the entry, the constant and that reason,
 that `86eb15fd` removed all three when the check stopped needing a working copy, and that `CheckInconclusive`
 carries no link.
+
+**Review, 2026-12-19.** The bullet sits in #490's step 8 (*Run the check at startup*) and names `86eb15fd`.
+Each claim it makes was read from git:
+
+- `git grep` at `86eb15fd^` finds `KnowledgebaseLinks.TheDatabaseCouldNotBeChecked` declared in
+  `KnowledgebaseLinks.cs` and used once, at the end of `StartupDegradationReasons.NotEnoughSpace`, the reason
+  for a Storage layer that found too little room for a working copy. `CheckInconclusive` in the same file
+  carries no link.
+- `git grep` at `86eb15fd` finds neither the constant nor `the-database-could-not-be-checked`, in `src` or
+  `docs/knowledgebase`, and `git show --stat 86eb15fd` lists the entry's file as deleted.
 
 ### 10. Update the dependency map
 
@@ -964,7 +973,7 @@ Written at *Waiting for release*, after step 12.
 | 5 | ✅ | The README names every failing-step shape: no command, unasserted, intermittent | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'runs no command','without asserting','intermittent'` returns all three |
 | 6 | ✅ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
 | 7 | ✅ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
-| 8 | ❌ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
+| 8 | ✅ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
 | 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
 | 10 | ❌ | #469 and #472 are in *Notification system*; the other four owners are named as blockers (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #468 |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
