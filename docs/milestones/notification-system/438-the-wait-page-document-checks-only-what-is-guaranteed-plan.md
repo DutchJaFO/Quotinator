@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 4.** Step 2 is done; step 3 is done but for doc 03's half of row 1, read after step 6,
+**Execute: start step 5.** Steps 2 and 4 are done; step 3 is done but for doc 03's half of row 1, read after step 6,
 and doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
@@ -143,7 +143,7 @@ The patterns were searched with the Grep tool rather than `Select-String`, the s
 
 ### 4. Write the in-process test, red first
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 `tests/Quotinator.Api.Tests/Startup/StartupWindowTests.cs`, through the unchanged factory, with
 `StartupWindowProbe` and `FakeQuoteService` registered (decision B). The probe records each answer, or the
@@ -158,6 +158,19 @@ exception that stopped it:
 **Red first:** with `Program.cs`'s initialisation temporarily moved ahead of `await app.StartAsync()`, the
 build #280 replaced, the probe finds the `TestServer` not yet started and records that, so the first two fail
 naming it rather than hanging; restored, all three pass. The temporary change is never committed.
+
+The factory is built with `preparedDatabase: true`, its documented use for a host that replaces the
+initialiser: without the schema, the rest of startup logs missing-table warnings unrelated to the window.
+
+**Red, 2026-12-20:** with `await app.StartAsync()` moved to just after `initialisationSequence.CompleteAsync()`,
+before `MarkComplete()`: `Health_WhileInitialisationRuns_Answers503Starting` and
+`GatedRead_WhileInitialisationRuns_Answers503` fail, each with *The request sent while initialisation ran was
+not answered: InvalidOperationException: The server has not been started or no web application was
+configured*; `HealthAndGatedRead_OnceInitialisationCompletes_Answer200` passes. 2 failed, 1 passed, no hang.
+
+**Green, 2026-12-20:** `Program.cs` restored (`git checkout`); `StartupWindowTests`, `StartupReadinessTests`,
+`WebApplicationFactoryUsageGuardTests` and `UnguardedFactoryRuntimeGuardTests` pass, 77/77. The test project
+builds with 0 warnings, 0 errors.
 
 ### 5. Replace `startup-window.csx` with a `/health` watcher
 
@@ -254,8 +267,8 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 |---|--------|-------------|--------|--------------|
 | 1 | ❌ | Defect 1 stays fixed: no read of the startup window expects `200` from `/version`, and the browser case sends a browser's `Accept` | Unit test + Live | `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass; after step 6, `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'api/v1/version'` matches only step 2, which follows the watcher's `200` |
 | 2 | ❌ | Defect 2 stays fixed: `import-and-staged-actions/19` checks `Season` and carries no expected-type list | Live | `Select-String -Path docs/automated-testing/import-and-staged-actions/19-*.md -Pattern 'entityTypes.Season','seasons='` matches both; `-Pattern 'expectedInLog'` returns nothing; the document passes in step 10's smoke run |
-| 3 | ❌ | The application answers while initialisation runs: `/health` `starting` and a gated read `503`, both `200` once it completes | Unit test | `StartupWindowTests` (3) pass; the first two red with initialisation moved ahead of `StartAsync` (step 4) |
-| 4 | ❌ | The factory is unchanged and still waits for startup | Unit test + Live | `git diff 5bd5bb58 -- tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs` is empty; `StartupReadinessTests` and `WebApplicationFactoryUsageGuardTests` pass |
+| 3 | ✅ | The application answers while initialisation runs: `/health` `starting` and a gated read `503`, both `200` once it completes | Unit test | `StartupWindowTests` (3) pass; the first two red with initialisation moved ahead of `StartAsync` (step 4) |
+| 4 | ✅ | The factory is unchanged and still waits for startup | Unit test + Live | `git diff 5bd5bb58 -- tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs` is empty; `StartupReadinessTests` and `WebApplicationFactoryUsageGuardTests` pass |
 | 5 | ❌ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
 | 6 | ❌ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
 | 7 | ❌ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
