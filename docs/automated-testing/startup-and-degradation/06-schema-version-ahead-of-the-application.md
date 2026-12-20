@@ -3,7 +3,7 @@
 **Smoke:** yes
 **Environment:** Fresh
 **Deterministic:** yes
-**Traces to:** #350, #327, #289, #490
+**Traces to:** #350, #327, #289, #490, #472
 
 ## Preconditions
 
@@ -269,13 +269,15 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18406/api/v1/no
 dotnet script scripts/testing/http.csx -- --url http://localhost:18406/api/v1/masterdata/sources --expect 200 --status
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\browser-session.json --url http://localhost:18406/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\reset-result.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\reset-result.json --equals count=1 --equals type=success --equals action=Reset --equals outcome=Completed --equals restorePoint=Succeeded --equals "title=The database was reset"
+dotnet script scripts/testing/http.csx -- --url http://localhost:18406/api/v1/notifications --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\notifications-after-confirm.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\notifications-after-confirm.json --contains items=reseedrecommended
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-06 --since-mark C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\after-cancel.mark --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18406/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-06 --since-mark C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\after-cancel.mark --pattern "thrown: JsonReaderException" --at-least 1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-06 --mark C:\repos\Quotinator\.claude\temp\qt-startup-06-shots\after-control.mark
 ```
 
-**Expected:** the seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. The first `json` command exits `0` on the reason gone, `/health` answers `200`, the quote count is `0`, one result notification records the Reset (a `success`, *The database was reset*, naming the backup it took, #348), and the exception count is unchanged since Cancel. The malformed upload answers `422`, and the `log` command after it exits `0` on at least one `JsonReaderException` thrown since Cancel.
+**Expected:** the seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. The first `json` command exits `0` on the reason gone, `/health` answers `200`, the quote count is `0`, one result notification records the Reset (a `success`, *The database was reset*, naming the backup it took, #348), the reseed recommendation is among the notifications (#472), and the exception count is unchanged since Cancel. The malformed upload answers `422`, and the `log` command after it exits `0` on at least one `JsonReaderException` thrown since Cancel.
 
 **The malformed upload is the zero count's positive control.** A log with no exception in it is not
 proof that nothing was thrown: it proves it only once the same run has shown the channel recording one.
@@ -296,7 +298,9 @@ re-render from `DatabaseHealthState.Changed` instead. A `WebSocketException` her
 **On failure:** no `Reset the database` button means the degraded page has no repair control at all,
 and the reason names a route the operator cannot take from the UI. A `409` from the equivalent API call
 means the Reset refused for want of a backup, which is a different fault with its own documents in
-`backup/`; the modal reports that refusal in place of reloading.
+`backup/`; the modal reports that refusal in place of reloading. A result record with no reseed
+recommendation beside it means the page's Reset no longer finishes the way `POST /admin/database/reset`
+does: since #472 both run the same completion step, so the two cannot differ unless that step was bypassed.
 
 ## Observed effect
 
@@ -355,6 +359,11 @@ Remove the container, image and worktree afterwards.
 `quotinator:canary-490-overshoot`, and run steps 1 to 3. Step 3's second `json` command must fail on
 `databases.0.layers.6.status`: that build reports the Schema layer `skipped` on an overshoot, so the
 overshoot's schema went unexamined. Remove the container, image and worktree afterwards.
+
+**#472's canary.** Build `5844d6c4`, the commit before a degraded page's Reset left a reseed recommendation,
+as `quotinator:canary-472`, and run steps 1 to 6. Step 6's `json` command on `notifications-after-confirm.json`
+must fail on `items`: that build's page Reset wrote its result record and nothing else. Remove the container,
+image and worktree afterwards.
 
 ## Cleanup
 

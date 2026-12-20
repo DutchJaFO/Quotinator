@@ -3,15 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #472
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469.
+**Depends on:** none. T2 was blocked by #438 and #469, whose fixes this branch now carries.
 
 ---
 
 ## Next action
 
 **Execute: step 9, T2, on the developer's go-ahead and the Docker lock.** #438's and #469's fixes have landed:
-this branch carries `feature/notification-system` at `e935bb27`, which merges both. Whether T2 is to check that a
-degraded page's Reset leaves the recommendation, which no T2 document reads today, is with the developer. The one decision below was answered on 2026-12-19, the plan was reviewed against the
+this branch carries `feature/notification-system` at `e935bb27`, which merges both. T2 checks that a degraded
+page's Reset leaves the recommendation (developer decision, 2026-12-21): `startup-and-degradation/06` step 6 now
+reads it, and its canary is run first. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -243,10 +244,16 @@ page's Reset leaving the reseed offered, belongs to automated testing: it is hel
 **Status:** ⬜ Not started
 
 The smoke set, which includes `notifications-and-changelog/01`, `database-lifecycle/03` (the endpoint's
-recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of the branch once #438 and #469 have landed. Their smoke steps fail until then, and
-each is T2-blocked by this issue in turn: the three wait for each other's fixes, not for each other's T2. Every
-step passes (ADR 029), or this issue stays `In progress`. Each command is run with step 6's substitution, and
-the run record says so.
+recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of this
+branch, which carries #438's and #469's fixes since `e935bb27`. Every step passes (ADR 029), or this issue stays
+`In progress`. Each command is run with step 6's substitution, and the run record says so.
+
+**A degraded page's Reset is read at T2 too (developer decision, 2026-12-21).** No T2 document read it:
+`startup-and-degradation/06` is the only one that drives that Reset, and step 6 checked only its result record.
+Step 6 now also reads `/api/v1/notifications` after **Confirm** and requires `reseedrecommended` among them, the
+same check `notifications-and-changelog/01` step 9 makes. Red first: the document's *#472's canary*, run before
+the smoke set against `5844d6c4` (the commit before step 4's fix) as `quotinator:canary-472`, must fail on that
+check. The run record gives the canary's reading.
 
 ### 10. Changelog
 
@@ -271,3 +278,4 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
 | 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
+| 10 | ❌ | A degraded page's Reset leaves the recommendation, read live | Live | `startup-and-degradation/06` step 6's `notifications-after-confirm.json` check fails against `quotinator:canary-472` and passes against this branch; step 9's record |
