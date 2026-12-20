@@ -55,7 +55,7 @@ not asserted: the contract is that the application says it is degraded instead o
 | [Per-file, per-entity-type import/seed report](import-and-staged-actions/19-per-file-import-report.md) | `import-and-staged-actions/` |
 | [A first-boot seed reports what it loaded](import-and-staged-actions/32-a-first-boot-seed-reports-what-it-loaded.md) | `import-and-staged-actions/` |
 | [Reset is a full wipe with no reseed](database-lifecycle/03-reset-is-a-full-wipe.md) | `database-lifecycle/` |
-| [Startup wait page during database initialisation](startup-and-degradation/03-startup-wait-page.md) | `startup-and-degradation/` |
+| [From container start, /health answers without refusing once it has answered, reaches ready, and every endpoint then answers](startup-and-degradation/03-startup-wait-page.md) | `startup-and-degradation/` |
 | [Only a risky start takes a backup, a broken schema degrades, and Reset recovers](startup-and-degradation/01-seeding-backup-degraded-startup-and-reset-recovery.md) | `startup-and-degradation/` |
 | [Degraded-state pages survive an unwritable data directory with a migration pending](startup-and-degradation/05-degraded-pages-survive-a-migration-failure.md) | `startup-and-degradation/` |
 | [A recorded schema version ahead of the build degrades and says why](startup-and-degradation/06-schema-version-ahead-of-the-application.md) | `startup-and-degradation/` |
@@ -502,7 +502,7 @@ and [`09`](startup-and-degradation/09-a-truncated-database-degrades-instead-of-c
 **Writing the rule down immediately found two things, which is the argument for having it.**
 
 `GET /api/v1/version` answered `200` with `"status":"ready"` and every count at `0` on a database that
-could not be opened. [`03`](startup-and-degradation/03-startup-wait-page.md) records the rule that
+could not be opened. `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` proves the rule that
 broke, from #419: the endpoint is gated *while starting* precisely because a caller could otherwise
 reach for it as a readiness endpoint in `/health`'s place, and during startup it does answer `503`. The
 gate existed and the degraded state was not behind it. Fixed 2026-10-21: it answers `503` with
@@ -1258,7 +1258,7 @@ The tools this suite runs on:
 |---|---|
 | [`test-env.csx`](../../scripts/testing/test-env.csx) | Create, re-enter and destroy a test's own container and volume |
 | [`http.csx`](../../scripts/testing/http.csx) | One HTTP call: upload a file, expect a status, wait for one, write the body (`--body-out`) or the headers (`--headers-out`) to a file |
-| [`startup-window.csx`](../../scripts/testing/startup-window.csx) | Sends [`startup-and-degradation/03`](startup-and-degradation/03-startup-wait-page.md)'s requests together during the startup window, which separate commands cannot reach, and saves what each answered |
+| [`startup-health-watch.csx`](../../scripts/testing/startup-health-watch.csx) | Watches `/api/v1/health` from container start for [`startup-and-degradation/03`](startup-and-degradation/03-startup-wait-page.md): no answer only before the first, then only `503` *starting* or `200` *healthy*, until `200` within a limit; writes what it saw as a JSON record |
 | [`capture-page.csx`](../../scripts/testing/capture-page.csx) | Load a page headless, run a committed page script (`--script-file`), write its result (`--result-out`) and a PNG |
 | [`TestProbe`](../../tools/Quotinator.Tools.TestProbe/README.md) | Every assertion and set-up step between commands: wait for a field, assert on JSON from a file, set up and check files, count a container's log, damage a database file through its documented format |
 | [`SourceServer`](../../tools/Quotinator.Tools.SourceServer/README.md) | A source server a test controls, so the source refresh is tested without GitHub: up or down by container state, a chosen error status or an unusable body, and a record of what it received. Its README's *Using it from a T2 document* sets out how a document starts it, waits for it and reads it |
