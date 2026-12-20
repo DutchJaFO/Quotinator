@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "46200000-0000-4000-8000-00000000000a",
+      "quote": "Test quote A, the local copy startup-and-degradation/07 places next to its manifest; present in no bundled file and not served by the source server.",
+      "originalLanguage": "en",
+      "source": "Quotinator Test Harness",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

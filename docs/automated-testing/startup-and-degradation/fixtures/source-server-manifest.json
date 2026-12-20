@@ -1,0 +1,10 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    {
+      "file": "remote-quotes.json",
+      "name": "test/source-server-remote-quotes",
+      "downloadUrl": "http://qt-source-07:8080/sources/remote-quotes.json"
+    }
+  ]
+}

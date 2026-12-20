@@ -84,7 +84,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#430](https://github.com/DutchJaFO/Quotinator/issues/430) | A backup's filename version is inconsistent across call sites and cannot identify the schema state it came from | Planning | T1 ⬜ T2 ⬜ | none |
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
 | [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Planning | T1 ⬜ T2 ⬜ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
-| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Planning | T1 ⬜ T2 ⬜ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
+| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | In progress | T1 ⬜ T2 ⬜ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
 | [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Convert the remaining 60 T2 documents to single commands and run them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#475](https://github.com/DutchJaFO/Quotinator/issues/475) | One exception is logged as thrown once per awaited frame it crosses | Planning | T1 ⬜ T2 ⬜ | none |
 | [#476](https://github.com/DutchJaFO/Quotinator/issues/476) | Four notification payloads store their own fields without declared JSON names, and one stores an enum as a number | Planning | T1 ⬜ T2 ⬜ | none |
@@ -173,7 +173,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #438 ─── (none); T2 blocked by #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #469, #472, #462: Planning
 #469 ─── (none); soft-relates to #544; T2 blocked by #438, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #472, #462: Planning
 #472 ─── (none); T2 blocked by #438, #469; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #469, #462: Planning
-#462 ─── soft-relates to #329, #331, #543; T2 blocked by #438, #469, #472; blocks the T2 of #424, #503: Planning
+#462 ─── soft-relates to #329, #331, #543; T2 blocked by #438, #469, #472; blocks the T2 of #424, #503: In progress
 #473 ─── depends on #327: Planning
 #475 ─── (none); soft-relates to #406, #445: Planning
 #476 ─── (none): Planning
@@ -232,7 +232,7 @@ this milestone's documents, and are excepted until this milestone's release by #
 | 4 | **#472** | Planning |
 | 5 | **#501** | Planning |
 | 6 | **#502** | Planning |
-| 7 | **#462** | Planning |
+| 7 | **#462** 🚧 | In progress |
 | 8 | **#313** ✅ | Waiting for release |
 | 9 | **#323** 🚧 | In progress |
 | 10 | **#325** ⛔ | Closed as not planned |
