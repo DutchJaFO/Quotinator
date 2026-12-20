@@ -9,7 +9,8 @@
 
 ## Next action
 
-**Execute: step 13, T1, is the developer's.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: step 14, T2.** T1 passed on 2026-12-20, and #438, #469 and #472, which T2 waited on, are merged
+into `feature/notification-system` at `e935bb27` with this branch. The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -365,7 +366,10 @@ warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests
 
 ### 13. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, by the developer, in Visual Studio, on `feature/notification-system` at
+`e935bb27` (this branch and #438, #469 and #472 merged; .NET 11). Two starts, both reaching "Quotinator ready":
+one on an existing database, migrated Data v3→v30 and App v5→v9, and one with no database, the fresh baseline,
+seeded with 795 quotes. Reported to this session by the parent session.
 
 The developer starts the application in Visual Studio and confirms it starts without error.
 
@@ -402,5 +406,5 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 10 | ✅ | The Knowledgebase entry is gone, and nothing but this plan names it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer' \| Where-Object { $_.Path -notlike '*\docs\milestones\*' }` returns nothing |
 | 11 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
 | 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 13 | ❌ | T1: the application starts | Live | Step 13, the developer's confirmation |
+| 13 | ✅ | T1: the application starts | Live | Step 13, the developer's confirmation |
 | 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record |
