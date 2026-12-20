@@ -1,6 +1,6 @@
 # #438: The wait-page document checks only what is guaranteed, and an in-process test proves the server answers before initialisation finishes
 
-**Status:** Planning
+**Status:** In progress
 **GitHub issue:** #438
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #469, #472.
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Execute: start step 2.** Every decision below was answered on 2026-12-19, decision B revised on 2026-12-20
-after review, and no question is open. The plan is built against `5bd5bb58` (2026-12-19).
+**Execute: start step 3.** Step 2 is done. Every decision below was answered on 2026-12-19, decision B
+revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
+(2026-12-19).
 
 ---
 
@@ -121,7 +122,7 @@ after a `200`. It must reach `200` within a limit. The script replaces `startup-
 
 ### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 `.editorconfig`: `tests/Quotinator.Api.Tests/Startup/StartupWindowTests.cs` (new), in both lists. The factory
 is not touched (decision B). The `.csx` script is not compiled by the build.
