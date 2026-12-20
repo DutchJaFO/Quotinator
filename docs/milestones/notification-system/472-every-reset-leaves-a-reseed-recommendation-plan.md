@@ -46,13 +46,23 @@ Done 2026-12-19, per `process.md` → Planning, step 3.
 
 ### The code, as it stands
 
-After a successful Reset, the endpoint (`AdminEndpoints.cs`, `/database/reset`) runs, in order:
-`dbHealth.MarkHealthy()`; `DismissByTriggerAsync(DatabaseReset, Reset)`; `NotificationSeeding.SeedWhileUnresolvedAsync`
-with a `ReseedRecommendedMetadataDto` (`AfterReset`, `NotApplicable`) and the `ReseedAfterReset` texts; and
-`appVersionTracker.RecordCurrentAsync`, non-fatal. Then `conditionChecks.RunReportingFailuresAsync()`.
+Line numbers below are as at `5bd5bb58`.
 
-`NotificationActionExecutor`'s `DatabaseReset` case (`:145`) runs the first, second and fourth, and not the
-third. Its `ExecuteAsync` records the result and runs the condition checks itself, after every case.
+After a successful Reset, the endpoint (`AdminEndpoints.cs`, `/database/reset`, from line 356) does four things,
+in this order:
+
+1. marks the database healthy (`dbHealth.MarkHealthy()`);
+2. dismisses the `DatabaseReset` notifications (`DismissByTriggerAsync(DatabaseReset, Reset)`);
+3. writes the reseed recommendation (`NotificationSeeding.SeedWhileUnresolvedAsync` at line 375, with a
+   `ReseedRecommendedMetadataDto` (`AfterReset`, `NotApplicable`) and the `ReseedAfterReset` texts);
+4. records the current app version (`appVersionTracker.RecordCurrentAsync`), non-fatally.
+
+Then it runs `conditionChecks.RunReportingFailuresAsync()`.
+
+`NotificationActionExecutor`'s `DatabaseReset` case (`NotificationActionExecutor.cs`, line 160) marks the
+database healthy, dismisses the `DatabaseReset` notifications and records the current app version, but writes no
+reseed recommendation. Its `ExecuteAsync` records the result and runs the condition checks itself, after every
+case.
 
 `DatabaseRepairActions.razor.cs:161`, the degraded page's control, runs its Reset through
 `ActionExecutor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset)`, so it shares the executor's gap and its
@@ -65,7 +75,9 @@ the executor returns before its success steps on a refusal or an intact-schema f
 
 `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_CallsResetAndMarksHealthyAndDismissesMatchingNotifications`
 covers the action without checking for a recommendation, and `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation`
-covers only the endpoint. `StartupResilienceTests` has no test that drives the repair control.
+covers only the endpoint. `StartupResilienceTests` drives the repair control in
+`Startup_DatabaseFileCorrupt_RepairActionRecoversToHealthy` and `…RepairActionNotificationsSayWhichLayerShowedIt`,
+the same way the new test does, but neither checks for a recommendation.
 
 ### Knowledgebase
 
@@ -126,8 +138,11 @@ The issue's tests, each confirmed red against the current code where it should b
 
 **Status:** ⬜ Not started
 
-- New `ResetCompletion` in `src/Quotinator.Api/Services/`, registered in DI, with one method run after a
-  successful Reset: the four steps of decision A, in that order. Its own tests, `ResetCompletionTests`: the
+- New `ResetCompletion` in `src/Quotinator.Api/Services/`, registered as a singleton, with one method run after
+  a successful Reset. Singleton because `NotificationActionExecutor` is one (`Program.cs`), and a scoped service
+  captured by it would fail scope validation in Development and live silently as long as the application in
+  Production, where that validation is off by default; every dependency it takes is already a singleton. The
+  method runs the four steps of decision A, in that order. Its own tests, `ResetCompletionTests`: the
   database marked healthy, the `DatabaseReset` notifications dismissed, one recommendation written, the version
   recorded; a version-recording failure logged and not thrown, as both routes do today; and a second call
   writing no second recommendation, which `SeedWhileUnresolvedAsync`'s dedupe provides.
