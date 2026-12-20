@@ -75,7 +75,7 @@ public sealed class SourceServerTests
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.AreNotEqual(string.Empty, body);
-        Assert.ThrowsExactly<JsonException>(() => JsonDocument.Parse(body).Dispose());
+        Assert.Throws<JsonException>(() => JsonDocument.Parse(body).Dispose());
     }
 
     [TestMethod]

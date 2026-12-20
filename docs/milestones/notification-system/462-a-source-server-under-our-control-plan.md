@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 4.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: start step 5.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -144,7 +144,14 @@ what a document waits on (step 4, *Readiness*).
 
 ### 4. Build the server
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. All six `SourceServerTests` green (`Passed: 6`), and the solution builds with 0
+warnings, 0 errors. The first green run failed one test on the test itself, not the server:
+`ServedPath_UnusableBodySet_AnswersItWith200` asserted `ThrowsExactly<JsonException>`, and `JsonDocument.Parse`
+throws its subclass `JsonReaderException`; corrected to `Throws<JsonException>`, which is what the test means.
+Checked live against the image: started with `docker run` and the fixture directory mounted read-only, the
+readiness wait read `{"mode":"normal"}`, a served file answered `200` and was recorded, and after `docker stop`
+and `docker start` the wait read `normal` again and the record was empty. The README carries *Using it from a T2
+document*.
 
 - **The served path:** `GET /sources/{file}` answers the file of that name from a fixture directory given at
   start (`--fixtures <dir>`, mounted into the container). An unknown name answers `404`.
