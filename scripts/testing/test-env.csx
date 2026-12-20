@@ -35,6 +35,11 @@
 //                         relative one resolves on the host, and only the document knows which it
 //                         means. Guessing wrong binds a different filesystem and the test reads an
 //                         empty database that looks exactly like a passing check.
+//   --network <name>      Attach the container to this Docker network, passed to docker verbatim, so it
+//                         reaches another container on it by name: the source server a refresh test
+//                         controls (#462, tools/Quotinator.Tools.SourceServer). Creating and removing
+//                         the network is the document's job, through `docker network create` and
+//                         `docker network rm`, as a bind directory is.
 //   --env   <K=V>         Extra environment variable; repeatable.
 //   --unset <K>           Leave out one of the profile's own settings below, so the application falls
 //                         back to its own default; repeatable. For a document whose subject is that
@@ -242,6 +247,8 @@ settings.AddRange(Values("--env").Select(e => $"-e {e}"));
 
 string publish  = port is null ? "" : $"-p {port}:8080 ";
 string readOnly = Flag("--read-only") ? "--read-only " : "";
+string? network = Value("--network");
+string attach   = network is null ? "" : $"--network {network} ";
 
 // #348: a data directory with a hard size ceiling, for the backup case that needs the volume to run
 // out of space *during* a write rather than before it. tmpfs because a bind mount inherits the host
@@ -251,7 +258,7 @@ string readOnly = Flag("--read-only") ? "--read-only " : "";
 if (tmpfsSize is not null)
     mount = $"--mount type=tmpfs,destination=/data,tmpfs-size={tmpfsSize}";
 
-Run($"run -d --name {name} {publish}{readOnly}{mount} {keysMount}{string.Join(" ", settings)} {image}");
+Run($"run -d --name {name} {publish}{attach}{readOnly}{mount} {keysMount}{string.Join(" ", settings)} {image}");
 
 if (port is null)
 {

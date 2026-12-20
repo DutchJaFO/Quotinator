@@ -24,7 +24,6 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [Startup reports that the database file is damaged or cannot be opened](the-database-file-cannot-be-read.md) | Yes | 1.9.0-alpha onwards |
 | [Startup reports that the database's schema does not match the one its recorded version defines](the-schema-does-not-match-its-recorded-version.md) | Yes | 1.9.0-alpha onwards |
 | [A test environment reports it was removed, but docker could not remove it](a-test-environment-reports-removal-that-did-not-happen.md) | No | test tooling, not the application |
-| [A source refresh test fails when GitHub does not answer](a-source-refresh-test-fails-when-github-does-not-answer.md) | No | test suite, not the application |
 | [/version reports old counts after an import](version-counts-are-stale-after-an-import.md) | No | 1.9.0-alpha, the only version measured |
 | [A file added to imports is not loaded by a reseed until the container restarts](a-reseed-does-not-see-files-added-after-startup.md) | No | 1.9.0-alpha, the only version measured |
 | [Applying an import batch answers 200, but nothing was imported](applying-a-batch-that-does-not-exist-answers-200.md) | No | 1.9.0-alpha, the only version measured |

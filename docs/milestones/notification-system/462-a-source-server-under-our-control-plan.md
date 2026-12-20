@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 5.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: start step 7.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -180,7 +180,10 @@ document*.
 
 ### 5. Put the application and the server on one network
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Checked against `quotinator:local`: `docker network create qt-net-check`, then
+`test-env.csx -- create --name qt-net-check-app --image quotinator:local --network qt-net-check` echoed
+`docker run -d --name qt-net-check-app --network qt-net-check ...`, and `docker inspect` named `qt-net-check` as
+its network; container and network removed. Row 4 is still verified by step 10's runs.
 
 `test-env.csx` gains `--network <name>` on `create` and `reenter`, passed to `docker run` as is, so the
 application reaches the server by container name. Creating and removing the network stays the document's,
@@ -189,7 +192,9 @@ comment documents it.
 
 ### 6. Delete the Knowledgebase entry
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20: the entry, its README row and its `Quotinator.slnx` line removed; row 10 passes.
+Row 10's command as first written also matched this plan, which has to name the file to record its deletion, so
+it could never return nothing; it now leaves out `docs/milestones/` (found 2026-12-20, answered by the developer).
 
 `docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md`, its row in
 `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: it describes the
@@ -331,7 +336,7 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails and keeps the cached copy, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, each with a non-empty `lastRefreshedAtUtc`; `imports/download/remote-quotes.json` holds quote B's id; `/health` `200`, quote B `200` after each |
 | 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
-| 10 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer'` returns nothing |
+| 10 | ✅ | The Knowledgebase entry is gone, and nothing but this plan names it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer' \| Where-Object { $_.Path -notlike '*\docs\milestones\*' }` returns nothing |
 | 11 | ❌ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
 | 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ❌ | T1: the application starts | Live | Step 13, the developer's confirmation |
