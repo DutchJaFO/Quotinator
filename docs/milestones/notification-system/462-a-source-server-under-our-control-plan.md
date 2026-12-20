@@ -3,15 +3,14 @@
 **Status:** Planning
 **GitHub issue:** #462
 **Tiers required:** T1, T2
-**Depends on:** #543. T2 is blocked by #438, #469, #472.
+**Depends on:** none. T2 is blocked by #438, #469, #472.
 
 ---
 
 ## Next action
 
-**Execute: start step 2 once #543 has landed.** The one decision below was answered on 2026-12-19 and no
-question is open. Steps 2 to 6 and step 11 do not need #543 and may run first; step 7's fixture and step 8's
-document do.
+**Execute: start step 2.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+question is open.
 The plan is built against `5bd5bb58` (2026-12-19).
 
 ---
@@ -62,8 +61,8 @@ Read from the code on 2026-12-19:
   reads only the batches built at startup.
 - **A manifest entry can name a file that exists only as a download: does not hold.**
   `ManifestSeedPlanner.PlanSeed` drops every listed entry whose local file does not exist
-  (`ManifestSeedPlanner.cs:62`), before `SourceCacheUpdater` sees its `downloadUrl`. Reported as the issue asks
-  rather than worked around in the fixture: decision A.
+  (`ManifestSeedPlanner.cs:62`), before `SourceCacheUpdater` sees its `downloadUrl`. Reported as the issue asks:
+  decision A. The fixture does not need it, since it carries a local copy as every test here does.
 
 ### What the refresh does with each upstream state
 
@@ -90,10 +89,14 @@ starts with a cached copy, so the fallback to the local file (`:186`) is never e
 
 ### A. A manifest entry for a file that exists only as a download
 
-**Answered 2026-12-19: a separate issue, which this one depends on.** Filed as #543 in this milestone, with its
-Knowledgebase entry: an entry with a `downloadUrl` and no local file is planned, downloaded when the refresh is
-on, and left out with a warning when it has no copy at all. This issue's fixture has no local copy of the served
-file, so step 8's document cannot pass until #543 lands.
+**Answered 2026-12-19: a separate issue.** Filed as #543, with its Knowledgebase entry: an entry with a
+`downloadUrl` and no local file is planned, downloaded when the refresh is on, and left out with a warning when
+it has no copy at all.
+
+**Revised 2026-12-20 (developer): this issue does not depend on #543.** This project's tests always carry a
+local copy of what they download, so that no automated test depends on an external connection; the download is
+what is mocked. The fixture follows that rule (step 7). With a local copy that holds a different quote from the
+served file, every state of item 7 is still told apart: the served file's quote can only arrive by download.
 
 ---
 
@@ -101,7 +104,7 @@ file, so step 8's document cannot pass until #543 lands.
 
 ### 1. Confirm decision A
 
-**Status:** ✅ Done: answered on 2026-12-19; #543 filed.
+**Status:** ✅ Done: answered on 2026-12-19; #543 filed; revised on 2026-12-20, so this issue does not depend on it.
 
 ### 2. Create the two projects
 
@@ -164,12 +167,15 @@ test suite, and no release carried it (`docs/knowledgebase.md` → *Retention*).
 
 **Status:** ⬜ Not started
 
-Needs #543. In `docs/automated-testing/startup-and-degradation/fixtures/`:
+In `docs/automated-testing/startup-and-degradation/fixtures/`:
 
-- `source-server/remote-quotes.json`: a valid quote file with one quote of a fixed id that no bundled file
+- `source-server/remote-quotes.json`: a valid quote file with one quote, B, of a fixed id that no bundled file
   carries, served by the server.
+- `source-server-local-quotes.json`: the local copy, copied to `{dataDir}/imports/remote-quotes.json` (the
+  manifest resolves an entry's file next to itself, `ManifestSeedPlanner.cs:54`). A valid quote file with one
+  quote, A, of a different fixed id that neither the served file nor any bundled file carries.
 - `source-server-manifest.json`: copied to `{dataDir}/imports/manifest.json`, one entry, `remote-quotes.json`,
-  with `downloadUrl` `http://qt-source-07:8080/sources/remote-quotes.json` and no local copy.
+  with `downloadUrl` `http://qt-source-07:8080/sources/remote-quotes.json`.
 
 Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the project.
 
@@ -180,18 +186,20 @@ Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the pr
 `**Deterministic:** yes`, `Traces to` #424 and #462. Preconditions: the server image built
 (`docker build -f tools/Quotinator.Tools.SourceServer/Dockerfile -t quotinator-source-server:local .`), a network,
 the server `qt-source-07` on it publishing its port to the host for the control endpoints, and two application
-containers on it, each on a bind directory holding the fixture manifest and run with
+containers on it, each on a bind directory holding the fixture manifest and local copy and run with
 `Quotinator__IncludeDefaultSources=false`. Steps, item 7's four states:
 
 1. **Setting absent** (`--unset Quotinator__AutoUpdateSources`, confirmed absent as now): after startup, and after
-   a forced refresh reading `uptodate`, `GET /control/requests` lists none. Nothing at `imports/download`.
+   a forced refresh reading `uptodate`, `GET /control/requests` lists none. Nothing at `imports/download`. Quote A
+   answers `200` and quote B `404`: the local copy was loaded and nothing was downloaded.
 2. **Setting on, server up** (`--env Quotinator__AutoUpdateSources=true`): startup downloads the file; the server
-   lists the request; a forced refresh reads `updated`; `GET /api/v1/quotes/{the fixture's id}` answers `200`.
-   This is step 1's positive control: the same request record that read none can read one.
-3. **Server down** (`docker stop qt-source-07`): a forced refresh reads `failed`; `/health` `200`; the fixture's
-   quote still answers `200`, from the cached copy.
+   lists the request; a forced refresh reads `updated`; `GET /api/v1/quotes/{B's id}` answers `200`, which only
+   the download can have supplied. This is step 1's positive control: the same request record that read none can
+   read one, and the same quote that answered `404` answers `200`.
+3. **Server down** (`docker stop qt-source-07`): a forced refresh reads `failed`; `/health` `200`; quote B still
+   answers `200`.
 4. **Server answering an error status, then an unusable body** (`docker start`, then each mode through
-   `POST /control/mode`): each forced refresh reads `failed`, the server lists the request, and the quote still
+   `POST /control/mode`): each forced refresh reads `failed`, the server lists the request, and quote B still
    answers `200`.
 
 Plus the exception check the document makes today, with its malformed-upload control, and a cleanup that removes
@@ -257,7 +265,7 @@ The developer starts the application in Visual Studio and confirms it starts wit
 **Status:** ⬜ Not started
 
 The smoke set plus `startup-and-degradation/07`, against a build of the branch once #438, #469 and #472 have
-landed, whose smoke steps fail until then, and once #543 has. Every step passes (ADR 029), or this issue stays
+landed, whose smoke steps fail until then. Every step passes (ADR 029), or this issue stays
 `In progress`.
 
 ### 15. Changelog
@@ -277,9 +285,9 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 2 | ❌ | The server reports each request to a served path, and not its control calls | Unit test | `SourceServerTests.Requests_ReportsEachRequestToTheServedPath`, `.Requests_ControlEndpointCalls_AreNotCounted`, each red before step 4 |
 | 3 | ❌ | The server is a `tools/` project, never referenced from `src/`, with its paired test project | Unit test + Live | `RepositoryStructureTests` pass; `Select-String -Path src/*/*.csproj -Pattern 'SourceServer'` returns nothing |
 | 4 | ❌ | `test-env.csx` attaches a container to a named network | Live | Step 10's runs: `docker inspect -f "{{json .NetworkSettings.Networks}}" qt-startup-07` names the document's network |
-| 5 | ❌ | With the setting absent nothing reaches the server | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate` |
-| 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, the fixture's quote `200` |
-| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails, the application stays healthy and the cached copy is served | Live | Step 10's record: three `failed` refreshes, `/health` `200`, the fixture's quote `200` after each |
+| 5 | ❌ | With the setting absent nothing reaches the server and the local copy is loaded | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate`; quote A `200`, quote B `404` |
+| 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, quote B `200` |
+| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, `/health` `200`, quote B `200` after each |
 | 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
 | 10 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer'` returns nothing |
