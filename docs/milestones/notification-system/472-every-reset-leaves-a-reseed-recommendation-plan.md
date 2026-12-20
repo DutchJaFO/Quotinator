@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Execute: step 9, T2, once #438 and #469 have landed.** Whether T2 is to check that a degraded page's Reset
-leaves the recommendation, which no T2 document reads today, is with the developer. The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: step 9, T2, on the developer's go-ahead and the Docker lock.** #438's and #469's fixes have landed:
+this branch carries `feature/notification-system` at `e935bb27`, which merges both. Whether T2 is to check that a
+degraded page's Reset leaves the recommendation, which no T2 document reads today, is with the developer. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
