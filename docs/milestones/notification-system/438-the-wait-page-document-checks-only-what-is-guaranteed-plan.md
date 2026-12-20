@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Execute: start step 7.** Steps 2, 4, 5 and 6 are done; step 3 is done but for doc 19's pass, read in step
-10. Every decision below was answered on 2026-12-19, decision B
+**Wait: step 9 is the developer's T1, and step 10's T2 is blocked until #469 and #472 land.** Steps 2 and 4 to 8
+are done; step 3 is done but for doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -197,7 +197,10 @@ or a timeout of the 5-second request limit, since Docker's published port can ac
 before the application binds. The record names it `noAnswerBeforeFirst`, and adds `failure`, `null` on a pass.
 Since the watch stops at the first `200`, no `503` can follow one. Run with no arguments: usage, exit `1`. The
 no-listener control (row 8): exit `1`, *http://localhost:18499/api/v1/health did not answer within the 5s
-limit.*, two attempts, as Windows takes about two seconds to report a refused localhost connection. Doc 03 names
+limit.*, two attempts, as Windows takes about two seconds to report a refused localhost connection. That run
+wrote its record to the main checkout's `.claude\temp`, as the command reads; re-run the same day with
+`C:\repos\Quotinator` replaced by this worktree's path (the developer's decision for every run from a worktree),
+it gave the same reading. Doc 03 names
 the old script until step 6 rewrites it; no test reads a document's script links.
 
 ### 6. Rewrite `startup-and-degradation/03`
@@ -241,19 +244,48 @@ suite, `scripts/testing` or the solution. `RepositoryStructureTests` and the sui
 
 ### 7. Run the rewritten document
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 Against `quotinator:local` built from this branch, each command as written, one at a time: three runs from step
 1, each passing every step and its cleanup with the same result, which shows the step no longer varies. Then
-the canary's no-listener control. Recorded here, per run: the watcher's record.
+the canary's no-listener control. Recorded here, per run: the watcher's record. Every path under
+`C:\repos\Quotinator` is run with this worktree's path in its place, nothing else in the command changed, and
+the record says so.
+
+**Run 2026-12-20**, under the Docker lock, against `quotinator:local` built from this worktree at `aa464c93`.
+Every command was run one at a time as the document writes it, with `C:\repos\Quotinator` replaced by
+`C:\repos\Quotinator\.claude\worktrees\issue-438-0e911f` and nothing else changed. All three runs passed every
+step and their cleanup:
+
+| Run | No answer before the first | First status | `503` *starting* | Final status |
+|---|---|---|---|---|
+| 1 | 0 | `503` | 195 | `200` |
+| 2 | 0 | `503` | 150 | `200` |
+| 3 | 0 | `503` | 150 | `200` |
+
+No refusal came after a first answer in any run. Step 2 read the same in all three: `/health` `healthy`,
+`/version` `status=ready` with a `database` block (795 quotes, schema 9), the page `text/html; charset=utf-8`,
+the quote read and the reset `200`. The no-listener control, then: exit `1`, *did not answer within the 5s
+limit*. The document's Observed effect records the readings with `**Measured 2026-12-20**`, and its row leaves
+*Observed effects awaiting measurement* (37 → 36 of 88).
 
 ### 8. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
 `docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+**Windows, 2026-12-20, at `aa464c93`:** the build reports 0 warnings, 0 errors; the test run passes every test
+in all 12 projects, 5,362 in total (`Quotinator.Api.Tests` 1,531), none failed, 0 warnings, 0 errors. The only
+C# file the issue touches, `StartupWindowTests.cs`, is in both scoped lists and builds clean, so the boyscout
+pass has nothing to change.
+
+**Linux, 2026-12-20:** under the Docker lock, `quotinator:tests` built from this worktree at `aa464c93`
+(`docker build -f docker/Dockerfile.tests -t quotinator:tests .`, run from the worktree, so the build context is
+the worktree's), then `docker run --rm quotinator:tests`: the same 5,362 tests pass in the same 12 projects,
+none failed, 0 warnings, 0 errors.
 
 ### 9. T1
 
@@ -289,10 +321,10 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 4 | ✅ | The factory is unchanged and still waits for startup | Unit test + Live | `git diff 5bd5bb58 -- tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs` is empty; `StartupReadinessTests` and `WebApplicationFactoryUsageGuardTests` pass |
 | 5 | ✅ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
 | 6 | ✅ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
-| 7 | ❌ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
+| 7 | ✅ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
 | 8 | ✅ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
 | 9 | ✅ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
 | 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
-| 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 12 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record |

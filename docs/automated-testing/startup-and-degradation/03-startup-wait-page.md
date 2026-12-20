@@ -88,9 +88,19 @@ it.
 
 ## Observed effect
 
-Not yet measured against the rewritten steps: see *Observed effects awaiting measurement* in the index. Each
-run's watcher record is what an operator would read: how many attempts drew no answer before the application
-bound, its first answer, how many `503` *starting* answers came before `200`, and the final `200`.
+**Measured 2026-12-20** against `quotinator:local` built from `aa464c93`, three runs, every command as
+written: every step and its cleanup passed each time. The watcher's record per run:
+
+| Run | No answer before the first | First status | `503` *starting* | Final status |
+|---|---|---|---|---|
+| 1 | 0 | `503` | 195 | `200` |
+| 2 | 0 | `503` | 150 | `200` |
+| 3 | 0 | `503` | 150 | `200` |
+
+The port answered from the watcher's first attempt in every run: by the time `test-env.csx create` returns, the
+application is listening and initialisation has not finished. The `503` count is how long seeding took, at the
+watcher's pace, and is not asserted. Once ready, `/health` read `healthy`, `/version` `status=ready` with a
+`database` block, the page `text/html; charset=utf-8`, and the quote read and the reset `200`.
 
 ## Canary
 
