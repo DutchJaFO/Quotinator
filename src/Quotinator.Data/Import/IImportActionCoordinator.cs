@@ -88,6 +88,15 @@ public interface IImportActionCoordinator
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Whether an <see cref="ImportBatchEntity"/> exists with <paramref name="batchId"/>, by the same lookup
+    /// <see cref="TryApplyBatchAsync"/> makes (#469). For a consumer with work of its own to do before applying,
+    /// so that it can leave an unknown batch untouched rather than write for it first.
+    /// </summary>
+    /// <param name="batchId">The batch's id, as its actions carry it.</param>
+    /// <returns><see langword="false"/> when no batch has that id, or the id is not one.</returns>
+    Task<bool> BatchExistsAsync(string batchId);
+
+    /// <summary>
     /// Marks every action sharing <paramref name="batchId"/> that still awaits a decision as
     /// <see cref="ImportActionStatus.Discarded"/>, in one statement. Never touches any domain table — a
     /// discarded batch's Add actions never created anything to begin with (creation is deferred to apply

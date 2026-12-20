@@ -2,6 +2,7 @@ using Quotinator.Data.Enums;
 using System.Data;
 using Quotinator.Data.Connections;
 using Quotinator.Data.Entities;
+using Quotinator.Data.Models;
 using Quotinator.Data.Repositories;
 
 namespace Quotinator.Data.Import;
@@ -81,6 +82,12 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
         Func<ImportActionEntity, IDbConnection, IDbTransaction, Task> applyResolvedAction,
         CancellationToken cancellationToken = default)
     {
+        // #469: an id that names no batch is told apart from a batch with nothing left to apply. Both used to
+        // return the same answer, and every consumer ran its success path for a batch that does not exist.
+        ImportBatchEntity? batch = await FindBatchAsync(batchId);
+        if (batch is null)
+            return ImportActionApplyBatchResult.BatchNotFound(batchId);
+
         IReadOnlyList<ImportActionEntity> actions = await _reader.GetAllForBatchAsync(batchId);
 
         // Blocked and Pending (#165) hold the whole batch exactly like Stale — a row a human has marked
@@ -117,7 +124,12 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
 
         List<ImportActionEntity> decided = [.. actions.Where(a => a.Status.Parsed == ImportActionStatus.Decided)];
         if (decided.Count == 0)
-            return ImportActionApplyBatchResult.Applied(batchId); // Nothing left to apply — batch already fully applied/discarded, or had no actions at all.
+        {
+            // Nothing left to apply: the batch was already applied or discarded, or its actions were purged.
+            MarkApplied(batch);
+            await _importBatches.UpdateAsync(batch);
+            return ImportActionApplyBatchResult.Applied(batchId);
+        }
 
         using IDbConnection conn = _factory.CreateConnection();
         conn.Open();
@@ -130,8 +142,35 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
             await _writer.MarkAppliedAsync(action.Id, conn, tx);
         }
 
+        // #469: in the actions' own transaction, so a batch is never marked applied without them, nor they without it.
+        MarkApplied(batch);
+        await _importBatches.UpdateAsync(batch, new SqliteUnitOfWork(conn, tx));
+
         tx.Commit();
         return ImportActionApplyBatchResult.Applied(batchId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> BatchExistsAsync(string batchId) => await FindBatchAsync(batchId) is not null;
+
+    /// <summary>
+    /// Looks a batch up by the id its actions carry. A soft-deleted batch, such as a reversed one, reads as
+    /// absent, as it does to every other read of <see cref="IImportBatchRepository"/>.
+    /// </summary>
+    /// <param name="batchId">The batch's id, as its actions carry it.</param>
+    /// <returns>The batch, or <see langword="null"/> when none has that id or the id is not one.</returns>
+    private async Task<ImportBatchEntity?> FindBatchAsync(string batchId)
+        => Guid.TryParse(batchId, out Guid id) ? await _importBatches.GetByIdAsync(id) : null;
+
+    /// <summary>
+    /// Sets a batch's status to <see cref="ImportBatchStatus.Applied"/>, stamped now. Every applied batch
+    /// needs it, or it can never satisfy reversal's <c>Status == Applied</c> precondition (#177).
+    /// </summary>
+    /// <param name="batch">The batch to mark.</param>
+    private static void MarkApplied(ImportBatchEntity batch)
+    {
+        batch.Status    = new SafeValue<ImportBatchStatus?>(ImportBatchStatus.Applied.ToString(), ImportBatchStatus.Applied);
+        batch.AppliedAt = DateTime.UtcNow.ToString(SafeDateValue.TimestampFormat);
     }
 
     /// <inheritdoc/>

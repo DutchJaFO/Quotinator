@@ -435,15 +435,18 @@ public sealed class SqliteImportActionService(
     /// <inheritdoc/>
     public async Task<ImportActionApplyBatchResult> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default)
     {
+        // #469: before ClearStaleAddTargetsAsync, which writes, so that a batch that does not exist changes nothing.
+        if (!await _coordinator.BatchExistsAsync(batchId))
+            return ImportActionApplyBatchResult.BatchNotFound(batchId);
+
         await ClearStaleAddTargetsAsync(batchId);
 
+        // The coordinator marks the batch applied itself (#469), in the same transaction as its actions.
         ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(
             batchId, (action, conn, tx) => ApplyResolvedActionAsync(action, conn, tx, initiatedByType), cancellationToken);
 
         if (result.Outcome is ImportActionApplyBatchOutcome.Applied)
         {
-            await MarkImportBatchAppliedAsync(batchId);
-
             // #304: content has just landed, which resolves a reseed recommendation as surely as a
             // reseed would. Dismissed here rather than at each endpoint because this is the single
             // choke point both /import/ and /import/actions/apply funnel through, and because the
@@ -490,27 +493,6 @@ public sealed class SqliteImportActionService(
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// #177: every caller of <see cref="ApplyBatchAsync"/> (the direct <c>/actions/apply</c> route and
-    /// both call sites in <see cref="SqliteQuoteImportService"/>) must mark the owning
-    /// <see cref="ImportBatchEntity"/> <see cref="ImportBatchStatus.Applied"/> once every one of its actions
-    /// has genuinely applied, or it can never satisfy <see cref="ReverseBatchAsync"/>'s own
-    /// <c>Status == Applied</c> precondition. This is the single shared choke point for that write.
-    /// </summary>
-    private async Task MarkImportBatchAppliedAsync(string batchId)
-    {
-        if (!Guid.TryParse(batchId, out Guid batchGuid))
-            return;
-
-        ImportBatchEntity? batch = await _importBatchRepository.GetByIdAsync(batchGuid);
-        if (batch is null)
-            return;
-
-        batch.Status    = new SafeValue<ImportBatchStatus?>(ImportBatchStatus.Applied.ToString(), ImportBatchStatus.Applied);
-        batch.AppliedAt = DateTime.UtcNow.ToString(SafeDateValue.TimestampFormat);
-        await _importBatchRepository.UpdateAsync(batch);
     }
 
     /// <summary>
