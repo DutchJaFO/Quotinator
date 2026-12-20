@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 5.** Steps 2 and 4 are done; step 3 is done but for doc 03's half of row 1, read after step 6,
+**Execute: start step 6.** Steps 2, 4 and 5 are done; step 3 is done but for doc 03's half of row 1, read after step 6,
 and doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
@@ -174,7 +174,7 @@ builds with 0 warnings, 0 errors.
 
 ### 5. Replace `startup-window.csx` with a `/health` watcher
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 `scripts/testing/startup-health-watch.csx`, decision C:
 
@@ -191,6 +191,14 @@ builds with 0 warnings, 0 errors.
 `startup-window.csx` is deleted. The README's tool table row names the new script and what it does. In
 `Quotinator.slnx`, the `startup-window.csx` entry is replaced by `startup-health-watch.csx`, under the same
 folder.
+
+**Written 2026-12-20.** A refusal is counted as any attempt that draws no answer: a refused connection, a reset,
+or a timeout of the 5-second request limit, since Docker's published port can accept and then drop a connection
+before the application binds. The record names it `noAnswerBeforeFirst`, and adds `failure`, `null` on a pass.
+Since the watch stops at the first `200`, no `503` can follow one. Run with no arguments: usage, exit `1`. The
+no-listener control (row 8): exit `1`, *http://localhost:18499/api/v1/health did not answer within the 5s
+limit.*, two attempts, as Windows takes about two seconds to report a refused localhost connection. Doc 03 names
+the old script until step 6 rewrites it; no test reads a document's script links.
 
 ### 6. Rewrite `startup-and-degradation/03`
 
@@ -272,7 +280,7 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 5 | ❌ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
 | 6 | ❌ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
 | 7 | ❌ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
-| 8 | ❌ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
+| 8 | ✅ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
 | 9 | ❌ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
 | 10 | ❌ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
 | 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |

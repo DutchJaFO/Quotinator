@@ -1259,7 +1259,7 @@ The tools this suite runs on:
 |---|---|
 | [`test-env.csx`](../../scripts/testing/test-env.csx) | Create, re-enter and destroy a test's own container and volume |
 | [`http.csx`](../../scripts/testing/http.csx) | One HTTP call: upload a file, expect a status, wait for one, write the body (`--body-out`) or the headers (`--headers-out`) to a file |
-| [`startup-window.csx`](../../scripts/testing/startup-window.csx) | Sends [`startup-and-degradation/03`](startup-and-degradation/03-startup-wait-page.md)'s requests together during the startup window, which separate commands cannot reach, and saves what each answered |
+| [`startup-health-watch.csx`](../../scripts/testing/startup-health-watch.csx) | Watches `/api/v1/health` from container start for [`startup-and-degradation/03`](startup-and-degradation/03-startup-wait-page.md): no answer only before the first, then only `503` *starting* or `200` *healthy*, until `200` within a limit; writes what it saw as a JSON record |
 | [`capture-page.csx`](../../scripts/testing/capture-page.csx) | Load a page headless, run a committed page script (`--script-file`), write its result (`--result-out`) and a PNG |
 | [`TestProbe`](../../tools/Quotinator.Tools.TestProbe/README.md) | Every assertion and set-up step between commands: wait for a field, assert on JSON from a file, set up and check files, count a container's log, damage a database file through its documented format |
 | [`execute-sql.csx`](../../scripts/testing/execute-sql.csx) | Run SQL against a database file, to break or repair it from the host side |
