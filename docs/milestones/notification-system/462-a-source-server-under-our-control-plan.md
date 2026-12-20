@@ -299,6 +299,16 @@ The canary, `29b55805` built as `quotinator:canary-424` from a temporary `git wo
 `GET /sources/remote-quotes.json` at startup, so `--length-equals requests=0` failed with 1. The image and the
 worktree were removed in the cleanup.
 
+Paths: every command ran as the document writes it, without substituting this worktree's path for
+`C:\repos\Quotinator`. That applies to the three runs, the canary and the first attempt. Their scratch
+directories therefore sat under the main checkout's `.claude/temp`: `qt-startup-07`, `qt-startup-07b`,
+`qt-source-07` and `qt-startup-07-out`. Everything else came from this worktree: both images were built with
+`.` as the context, the fixtures were copied from this worktree's
+`docs/automated-testing/startup-and-degradation/fixtures`, and every script and tool ran from here. No other
+main-checkout file was read or written, and the cleanup removed those directories. The canary's image came
+from its own worktree, `.claude/temp/canary-424` inside this one. Later runs substitute this worktree's path
+and record that they did, per the developer's decision of 2026-12-20.
+
 Against `quotinator:local` and `quotinator-source-server:local` built from this branch, each command as written:
 three runs, each passing every step and its cleanup with the same readings, which shows it no longer varies. Then
 the canary against the commit before #424 (`29b55805`), under a distinct tag, step 1 only, which must find a
