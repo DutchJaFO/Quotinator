@@ -97,6 +97,7 @@ it has no copy at all.
 local copy of what they download, so that no automated test depends on an external connection; the download is
 what is mocked. The fixture follows that rule (step 7). With a local copy that holds a different quote from the
 served file, every state of item 7 is still told apart: the served file's quote can only arrive by download.
+#543 moved to v1.9.0 the same day, since it does not affect notifications.
 
 ---
 
