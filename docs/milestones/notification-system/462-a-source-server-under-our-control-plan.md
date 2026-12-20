@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 3.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: start step 4.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -125,7 +125,10 @@ served file, every state of item 7 is still told apart: the served file's quote 
 
 ### 3. Write the server's tests, red first
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Signatures first: `SourceServerMode` and the control types (`ModeRequest`,
+`ModeResponse`, `ReceivedRequestDto`, `ReceivedRequestsResponse`) with no endpoint mapped. All six red on the
+assertion, not the build: `dotnet test tests/Quotinator.Tools.SourceServer.Tests --configuration Release` read
+`Failed: 6, Passed: 0`, each on an expected `200` met by the empty server's `404`.
 
 `SourceServerTests`, through `WebApplicationFactory` against the server, the issue's five:
 
