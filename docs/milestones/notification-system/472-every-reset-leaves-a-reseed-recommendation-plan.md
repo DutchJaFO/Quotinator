@@ -1,6 +1,6 @@
 # #472: Every successful Reset leaves a reseed recommendation, whichever route ran it
 
-**Status:** Planning
+**Status:** In progress
 **GitHub issue:** #472
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #469.
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Execute: start step 2.** The one decision below was answered on 2026-12-19 and no question is open. The plan
-is built against `5bd5bb58` (2026-12-19).
+**Execute: start step 3.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
+(2026-12-19).
 
 ---
 
@@ -111,7 +112,8 @@ Api-level notification decision into the Core initializer.
 
 ### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Every existing file named below was already in both lists; only the two new
+files were added.
 
 `.editorconfig`, both lists, each file not already there: `AdminEndpoints.cs`, `NotificationActionExecutor.cs`,
 `Program.cs`, the new `ResetCompletion.cs` and `ResetCompletionTests.cs`, `NotificationActionExecutorTests.cs`,
