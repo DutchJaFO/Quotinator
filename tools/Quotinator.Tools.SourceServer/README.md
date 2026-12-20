@@ -40,7 +40,7 @@ reaches it by container name, publish its port so the document can reach the con
 the fixture directory read-only:
 
 ```powershell
-docker run -d --name qt-source-07 --network qt-net-07 -p 18417:8080 -v C:\path\to\fixtures:/fixtures:ro quotinator-source-server:local --fixtures /fixtures
+docker run -d --name qt-source-07 --network qt-net-07 -p 20407:8080 -v C:\path\to\fixtures:/fixtures:ro quotinator-source-server:local --fixtures /fixtures
 ```
 
 Without `--fixtures` the server refuses to start rather than answering `404` to everything.
@@ -49,7 +49,7 @@ Without `--fixtures` the server refuses to start rather than answering `404` to 
 endpoint rather than on a fixed delay:
 
 ```powershell
-dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18417/control/mode --field mode --in normal
+dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:20407/control/mode --field mode --in normal
 ```
 
 **State lives in memory and resets on every start.** The mode returns to `normal` and the request record

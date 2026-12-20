@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 10.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: step 13, T1, is the developer's.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -275,7 +275,29 @@ document*; the document's index row follows its title.
 
 ### 10. Run the document
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, under the Docker lock the parent session hands out, with both images rebuilt from
+this branch first (`quotinator:local` at `b738bcdb`; the source server's layers were all cached, its code unchanged
+since `46533489`). The first attempt stopped at the document's step 5, recorded under step 8, and was re-run
+from the start after `45f82495`.
+
+Three runs, every step and cleanup passing, with the same readings in each:
+
+| Document step | Reading, each run |
+|---|---|
+| 1 | `AutoUpdateSources` absent from the environment; 0 requests after startup and after the refresh; `uptodate`; no `imports/download`; quote A `200`, quote B `404` |
+| 2 | 1 request, `GET /sources/remote-quotes.json`, at startup; the cached file holds quote B; `updated`; 2 requests; quote B `200` |
+| 3 | `failed`, with the `lastRefreshedAtUtc` of step 2's refresh; the cached file holds quote B; health `200`; quote B `200` |
+| 4 | `503` set: `failed`, same `lastRefreshedAtUtc`, 1 request since the restart; unusable body set: the same, 2 requests; the cached file holds quote B; health `200`; quote B `200` |
+| 5 | 0 unexplained exceptions; 1 `JsonReaderException` before the upload, `422`, 2 after |
+| Cleanup | 0 `[Runtime - Exception]` on `qt-startup-07` |
+
+The document's *Observed effect* and *Canary* now carry these readings, and its row is gone from the index's
+awaiting list (back to 36 of 88).
+
+The canary, `29b55805` built as `quotinator:canary-424` from a temporary `git worktree`, step 1 with
+`--image quotinator:canary-424`: the environment showed `AutoUpdateSources` absent, and the server recorded
+`GET /sources/remote-quotes.json` at startup, so `--length-equals requests=0` failed with 1. The image and the
+worktree were removed in the cleanup.
 
 Against `quotinator:local` and `quotinator-source-server:local` built from this branch, each command as written:
 three runs, each passing every step and its cleanup with the same readings, which shows it no longer varies. Then
@@ -319,7 +341,13 @@ Each mutation is reverted, and the rest of `SourceCacheUpdaterTests` stays green
 
 ### 12. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, at `b738bcdb`. `dotnet build --configuration Release`: 0 warnings, 0 errors.
+`dotnet test --configuration Release --verbosity normal -m:1`: 0 warnings, 0 errors, all 13 projects passed,
+5,367 tests, 0 failed (`Quotinator.Tools.SourceServer.Tests` 6 of 6). The Linux run, `quotinator:tests` built from
+this branch: `docker run --rm` exited 0, 0 warnings, 0 errors; its per-project counts were not captured by the
+filter used, so its result is read from the exit code. `RepositoryStructureTests` 70 of 70 after step 10's
+document edits. The boyscout pass covered only the C# files this issue touched, all in the scoped
+`.editorconfig` lists.
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
@@ -359,10 +387,10 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 5 | ❌ | With the setting absent nothing reaches the server and the local copy is loaded | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate`; quote A `200`, quote B `404` |
 | 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, quote B `200` |
 | 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails and keeps the cached copy, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, each with a non-empty `lastRefreshedAtUtc`; `imports/download/remote-quotes.json` holds quote B's id; `/health` `200`, quote B `200` after each |
-| 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
-| 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
+| 8 | ✅ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
+| 9 | ✅ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
 | 10 | ✅ | The Knowledgebase entry is gone, and nothing but this plan names it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer' \| Where-Object { $_.Path -notlike '*\docs\milestones\*' }` returns nothing |
 | 11 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
-| 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ❌ | T1: the application starts | Live | Step 13, the developer's confirmation |
 | 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record |

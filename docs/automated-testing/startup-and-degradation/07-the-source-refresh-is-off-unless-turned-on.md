@@ -191,11 +191,14 @@ times than once, or something else failed to parse; read the log before going on
 
 ## Observed effect
 
-What the steps above produce, stated from the document and not yet read from a run of this version: with
-the setting absent the server records no request and the local copy's quote is served; turned on, startup
-downloads the served file once and a forced refresh again, and the downloaded quote is served; with the
-server stopped, answering `503`, or serving a body that is not JSON, each forced refresh fails, keeps the
-cached copy, and leaves the application healthy.
+**Measured 2026-12-20**, three runs against `quotinator:local` at `b738bcdb`, the same readings in each. With
+the setting absent the server's record held 0 requests after startup and after the forced refresh, which read
+`uptodate`, and quote A answered `200`, quote B `404`. Turned on, the record held 1
+`GET /sources/remote-quotes.json` from startup, the forced refresh read `updated` and made it 2, and quote B
+answered `200`. With the server stopped, then answering `503`, then serving a body that is not JSON, each forced
+refresh read `failed` carrying the `lastRefreshedAtUtc` of the last download, the cached file still held quote B,
+and health and quote B answered `200`; the record grew by one for each of the last two. One
+`JsonReaderException` was logged before the malformed upload and two after, and no other unexplained type.
 
 ## Canary
 
@@ -203,9 +206,9 @@ Built from `29b55805`, the commit before #424's first code change, as `quotinato
 `git worktree add` and `docker build`, and run through step 1 with `--image quotinator:canary-424` on its
 `create`. Step 1 must find a request at the server: on that build the refresh is on by default.
 
-**Measured 2026-11-01**, against the earlier version of this document, which downloaded from GitHub: on
-`quotinator:canary-424`, with the setting confirmed absent, `sources/download` existed after startup and the
-forced refresh read `updated` for both sources rather than `uptodate`.
+**Measured 2026-12-20**: on `quotinator:canary-424`, with the setting confirmed absent, the server recorded
+`GET /sources/remote-quotes.json` at startup, and step 1's `--length-equals requests=0` failed with 1. An
+earlier version of this document, which downloaded from GitHub, was measured the same way on 2026-11-01.
 
 **A document that is ever run against more than one build names its image in every `create`.** The first
 attempt at this canary named none, so `test-env.csx` used its default, `quotinator:local`, and the "canary"
