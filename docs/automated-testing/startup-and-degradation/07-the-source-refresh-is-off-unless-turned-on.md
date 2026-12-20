@@ -169,17 +169,25 @@ Stop in every case.
 ### 5. Nothing was thrown that a network call does not explain
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-07b --pattern "thrown: (?!SocketException|TaskCanceledException|OperationCanceledException|HttpRequestException|IOException)" --exactly 0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-07b --pattern "thrown: (?!SocketException|TaskCanceledException|OperationCanceledException|HttpRequestException|IOException|JsonReaderException)" --exactly 0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-07b --pattern "thrown: JsonReaderException" --exactly 1
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:19407/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-07b --pattern "thrown: JsonReaderException" --at-least 1
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-startup-07b --pattern "thrown: JsonReaderException" --at-least 2
 ```
 
-**Expected:** no exception of a type a network call does not explain was thrown; the malformed upload
-answers `422` and its `JsonReaderException` is logged, which is the positive control that makes that zero
-mean something.
+**Expected:** no exception of a type that neither a network call nor step 4's unusable body explains was
+thrown; exactly one `JsonReaderException` is logged before the upload, step 4's; the malformed upload answers
+`422`, and at least one more `JsonReaderException` is logged. That rising count is the positive control that
+makes the zero mean something: the logger records what is thrown.
 
-**A refresh against a stopped server, or a download cut short, can throw the five types excluded there**:
-see the Knowledgebase entry *A cancelled socket or transport connection*. Any other type is an issue.
+**A refresh against a stopped server, or a download cut short, can throw the five network types excluded
+there**: see the Knowledgebase entry *A cancelled socket or transport connection*. **Step 4's unusable body
+throws a `JsonReaderException`** as the refresh validates it: `SourceQuoteFileReader.TryParse` parses the body
+and catches the exception, so the body is rejected and the cache kept, and the exception logger records the
+throw. Any other type is an issue.
+
+**On failure:** a count other than one before the upload means step 4's body was parsed a different number of
+times than once, or something else failed to parse; read the log before going on. Stop.
 
 ## Observed effect
 

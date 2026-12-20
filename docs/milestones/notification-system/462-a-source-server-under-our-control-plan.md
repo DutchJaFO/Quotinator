@@ -224,7 +224,11 @@ Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the pr
 **Status:** ✅ Written 2026-12-20; proven by step 10's runs. The server publishes `20407` (the category-4
 scheme, as `database-lifecycle/02`'s third container takes `20302`); the network is `qt-net-07`; the served file
 is copied to `.claude/temp/qt-source-07` and that directory mounted, so the run reads the fixture from the
-checkout it runs in. The exception check is its own step 5. The document is not yet measured, so its
+checkout it runs in. The exception check is its own step 5. Step 10's first run stopped there (2026-12-20): step
+4's unusable body is rejected by `SourceQuoteFileReader.TryParse`, which parses it and catches the
+`JsonReaderException`, and the exception logger records that throw, so the zero-check found one. The behaviour
+is correct, and the check now excludes `JsonReaderException` too, with its positive control reading exactly one
+before the malformed upload and at least two after (answered by the developer). The document is not yet measured, so its
 *Observed effect* states the effect and its row is under the index's *Observed effects awaiting measurement*
 until step 10 records the reading.
 
