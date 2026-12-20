@@ -9,9 +9,14 @@
 
 ## Next action
 
-**Execute: start step 7.** Steps 2 to 6 are done: an unknown batch answers `404` and changes nothing, a malformed
-id answers `422`, and the Knowledgebase entry is gone. Steps 7 and 8 need the Docker lock from the parent
-session. No question is open. The plan is built against `3595421d` (2026-12-20).
+**Step 9 (T1) is the developer's; step 10 (T2) is blocked by #438 and #472.** Steps 2 to 8 are done:
+- an unknown batch answers `404` and changes nothing;
+- a malformed id answers `422`;
+- the Knowledgebase entry is gone;
+- `import-and-staged-actions/01` passes on this branch;
+- the full suite passes on Windows and Linux.
+
+T2 runs once #438 and #472 have landed. No question is open. The plan is built against `3595421d` (2026-12-20).
 
 ---
 
@@ -287,19 +292,45 @@ carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #42
 
 ### 7. Run `import-and-staged-actions/01`
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20).
 
 Against `quotinator:local` built from this branch, each command as written: every step and the cleanup pass,
 step 8's unknown batch answering `404` with the action still `Pending`. The malformed case is not added to the
 document: the endpoint test proves it, and the document's subject is the review workflow.
 
+**Record.** Run against `quotinator:local` built from `836f7107` in this worktree. The document's absolute paths
+name the main checkout; by the developer's decision every one was run with this worktree's path in its place,
+the fixtures and test tools being identical to the base branch's. Every step and both cleanup commands passed:
+
+- steps 2 to 7 read as the document's *Observed effect* table;
+- step 8: `422` with one `pendingActionIds` entry in both cases, then **`404`** for the batch that does not exist,
+  and this batch's one action still `Pending`;
+- steps 9 to 11: `204`, nothing pending, `200` on apply, both actions `Applied`, the kept text read in either
+  case, `404` for an unknown quote;
+- step 12: 0 `[Runtime - Exception]` lines before the malformed upload, which then answered `422` with one
+  `JsonReaderException` logged.
+
 ### 8. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20).
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
 `docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+**Record.** All at `836f7107`, from this worktree:
+
+- **Windows:** the build reported 0 warnings and 0 errors. The test run passed 5,367 of 5,367 tests across 12
+  projects, with 0 warnings and 0 errors, and `dotnet test` exited `0`.
+- **Linux:** the test image built from this worktree, and its run passed the same 5,367, with 0 warnings and 0
+  errors.
+- **Boyscout:**
+  - every touched C# file is already on both the `IDE0008` and `IDE0090` lists, and the build flags nothing;
+  - no log call in a touched `src/` file lacks its `[Subsystem - Phase]` prefix.
+
+The Windows restore logs six *Failed to load prune package data from PrunePackageData folder* messages. They come
+from the installed SDK, not this branch: each falls back to the targeting packs. They are not warnings, and the
+build and tests are unaffected. At the developer's request their cause is being checked in a session of its own.
 
 ### 9. T1
 
@@ -339,8 +370,8 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 5a | ✅ | The coordinator marks a batch applied, and only when it applies | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied` and `TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied`, red before step 4; `TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged` passes before and after, its mutation recorded in step 4 |
 | 5b | ✅ | Marking the batch applied lives in the generic layer only | Live (review) | `git grep -n MarkImportBatchAppliedAsync -- src` returns nothing |
 | 6 | ✅ | The documentation states both answers | Live | `git grep -n -E "actions/apply.*404" -- docs/api-endpoints.md` matches; `git grep -n -E "404|422" -- src/Quotinator.Api/Endpoints/ImportEndpoints.cs` reports a line inside `ApplyImportActionBatch`'s `WithDescription` naming the `404`, and one naming the `422` for a malformed `batchId` |
-| 7 | ❌ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
+| 7 | ✅ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
 | 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
-| 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 10 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
