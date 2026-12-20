@@ -433,14 +433,14 @@ public sealed class SqliteImportActionService(
         => await _coordinator.UndoDecisionAsync(actionId);
 
     /// <inheritdoc/>
-    public async Task<ImportActionBatchStatusResponse?> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default)
+    public async Task<ImportActionApplyBatchResult> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default)
     {
         await ClearStaleAddTargetsAsync(batchId);
 
-        IReadOnlyList<Guid>? pending = await _coordinator.TryApplyBatchAsync(
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(
             batchId, (action, conn, tx) => ApplyResolvedActionAsync(action, conn, tx, initiatedByType), cancellationToken);
 
-        if (pending is null)
+        if (result.Outcome is ImportActionApplyBatchOutcome.Applied)
         {
             await MarkImportBatchAppliedAsync(batchId);
 
@@ -489,9 +489,7 @@ public sealed class SqliteImportActionService(
             }
         }
 
-        return pending is null
-            ? null
-            : new ImportActionBatchStatusResponse { BatchId = batchId, PendingActionIds = pending };
+        return result;
     }
 
     /// <summary>

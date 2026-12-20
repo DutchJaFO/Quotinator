@@ -11,11 +11,13 @@ namespace Quotinator.Data.Import;
 /// <param name="reader">Reader used to look up staged import actions and their current state.</param>
 /// <param name="writer">Writer used to stage, decide, and apply/discard import actions.</param>
 /// <param name="factory">Factory used to open connections and transactions for operations with no caller-supplied connection.</param>
-public sealed class ImportActionResolutionCoordinator(IImportActionReader reader, IImportActionWriter writer, IDbConnectionFactory factory) : IImportActionCoordinator
+/// <param name="importBatches">Repository used to look a batch up before applying it, and to mark it applied (#469).</param>
+public sealed class ImportActionResolutionCoordinator(IImportActionReader reader, IImportActionWriter writer, IDbConnectionFactory factory, IImportBatchRepository importBatches) : IImportActionCoordinator
 {
     private readonly IImportActionReader _reader = reader;
     private readonly IImportActionWriter _writer = writer;
     private readonly IDbConnectionFactory _factory = factory;
+    private readonly IImportBatchRepository _importBatches = importBatches;
 
     /// <inheritdoc/>
     public async Task StageAsync(IEnumerable<ImportActionEntity> actions, IDbConnection? connection = null, IDbTransaction? transaction = null)
@@ -74,7 +76,7 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<Guid>?> TryApplyBatchAsync(
+    public async Task<ImportActionApplyBatchResult> TryApplyBatchAsync(
         string batchId,
         Func<ImportActionEntity, IDbConnection, IDbTransaction, Task> applyResolvedAction,
         CancellationToken cancellationToken = default)
@@ -111,11 +113,11 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
                     && a.ExistingBatchId != a.BatchId))
             .Select(a => a.Id)];
         if (pending.Count > 0)
-            return pending;
+            return ImportActionApplyBatchResult.StillPending(batchId, pending);
 
         List<ImportActionEntity> decided = [.. actions.Where(a => a.Status.Parsed == ImportActionStatus.Decided)];
         if (decided.Count == 0)
-            return null; // Nothing left to apply — batch already fully applied/discarded, or had no actions at all.
+            return ImportActionApplyBatchResult.Applied(batchId); // Nothing left to apply — batch already fully applied/discarded, or had no actions at all.
 
         using IDbConnection conn = _factory.CreateConnection();
         conn.Open();
@@ -129,7 +131,7 @@ public sealed class ImportActionResolutionCoordinator(IImportActionReader reader
         }
 
         tx.Commit();
-        return null;
+        return ImportActionApplyBatchResult.Applied(batchId);
     }
 
     /// <inheritdoc/>

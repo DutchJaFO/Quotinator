@@ -340,13 +340,13 @@ internal static class ImportEndpoints
             if (string.IsNullOrWhiteSpace(batchId))
                 return Results.Problem(detail: localizer[ApiMessages.ImportActionBatchIdRequired], statusCode: StatusCodes.Status422UnprocessableEntity);
 
-            ImportActionBatchStatusResponse? stillPending = await service.ApplyBatchAsync(batchId, purgeOnSuccess: purgeOnSuccess ?? false);
-            return stillPending is null
-                ? Results.Ok()
-                : Results.Problem(
+            ImportActionApplyBatchResult result = await service.ApplyBatchAsync(batchId, purgeOnSuccess: purgeOnSuccess ?? false);
+            return result.Outcome is ImportActionApplyBatchOutcome.StillPending
+                ? Results.Problem(
                     detail: localizer[ApiMessages.ImportActionBatchNotFullyDecided],
                     statusCode: StatusCodes.Status422UnprocessableEntity,
-                    extensions: new Dictionary<string, object?> { ["pendingActionIds"] = stillPending.PendingActionIds });
+                    extensions: new Dictionary<string, object?> { ["pendingActionIds"] = result.PendingActionIds })
+                : Results.Ok();
         })
         .WithName("ApplyImportActionBatch")
         .WithSummary("Apply every decided action in a batch")

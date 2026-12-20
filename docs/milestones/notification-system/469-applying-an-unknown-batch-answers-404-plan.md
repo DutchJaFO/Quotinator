@@ -1,6 +1,6 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** Planning
+**Status:** In progress
 **GitHub issue:** #469
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
@@ -9,10 +9,8 @@
 
 ## Next action
 
-**Execute: start step 2.** The review of 2026-12-20 against the code is done and no question is open: decision C
-moved the fix into `Quotinator.Data`'s coordinator and steps 2 to 4 were rewritten for it, test 3 observes the
-recording notification writer, and the documentary checks use `git grep`. The plan is built against `3595421d`
-(2026-12-20).
+**Execute: start step 4.** Steps 2 and 3 are done: the failing tests are written and recorded red. No question
+is open. The plan is built against `3595421d` (2026-12-20).
 
 ---
 
@@ -131,7 +129,13 @@ in #547 (v1.9.0), which depends on this one. Until then it stays where it is.
 
 ### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20): the two new files added to both lists. Every other file named here was already in
+both, and so were the twelve test setups that construct the coordinator and gained its new argument
+(`ConflictResolutionTests`, `DatabaseInitializerTests`, `FileResourceCaptureTests`, `ImportActionPlannerTests`,
+`QuotinatorTestInitializer`, `SourceCacheWiringTests`, `ImportBatchesTests`, `SeriesUniverseNameResolverTests`,
+`QuoteImportServiceTests`, `SqliteQuoteServiceConversationTests`, `SqliteQuoteServiceSearchTests`,
+`SqliteQuoteServiceTests`, `SqliteQuoteServiceUnicodeSearchTests`). `Program.cs` is untouched: the container
+resolves the coordinator's new parameter from the registered `IImportBatchRepository`.
 
 `.editorconfig`, both lists, each file not already there: `IImportActionCoordinator.cs`,
 `ImportActionResolutionCoordinator.cs`, `ImportEndpoints.cs`, `SqliteImportActionService.cs`,
@@ -143,7 +147,29 @@ registration changes, the new result and enum files, `ImportActionResolutionCoor
 
 ### 3. Write the failing tests
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20). Signatures first: the coordinator and the service return
+`ImportActionApplyBatchResult`, still reading an unknown batch as `Applied` and still answering `200`, so the
+solution built with 0 warnings and 0 errors and each test below failed on its assertion, not on compilation.
+
+| Test | Against the current code |
+|---|---|
+| `TryApplyBatchAsync_NoBatchRow_ReturnsBatchNotFoundWithoutInvokingCallback` | ❌ red: outcome `Applied`, expected `BatchNotFound` |
+| `TryApplyBatchAsync_MalformedBatchId_ReturnsBatchNotFound` | ❌ red: outcome `Applied`, expected `BatchNotFound` |
+| `TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied` | ❌ red: row status `Staged`, expected `Applied` |
+| `TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied` | ❌ red: row status `Staged`, expected `Applied` |
+| `TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged` | ✅ passes, as expected; its mutation is step 4's |
+| `ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage` | ❌ red: `200`, expected `404` |
+| `ApplyBatch_MalformedBatchId_ReturnsAClearError` | ❌ red: `200`, expected `422` |
+| `ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation` | ❌ red: outcome `Applied`, expected `BatchNotFound` |
+| `ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour` | ✅ passes, as expected; run again on the fix in step 4 |
+
+The seven existing coordinator apply tests now stage under a real batch row created as production creates it,
+and pass. `TryApplyBatchAsync_CallbackThrows_RollsBackAndLeavesActionsDecided` also asserts the row is still
+`Staged` after the rollback. The endpoint's apply tests use a well-formed id, since from step 5 `BATCH-1` is
+refused before the service is called.
+
+While a failing endpoint test's host shuts down, it logs an `Error` line, `no such table: System_AppVersion`.
+Results are unaffected, and no passing test logs it. Step 5 checks whether it stops once these tests pass.
 
 The issue's tests, and the coordinator's, each confirmed red against the current code unless it says otherwise.
 

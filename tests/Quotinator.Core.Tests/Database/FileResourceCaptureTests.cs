@@ -67,7 +67,7 @@ public class FileResourceCaptureTests
         SqliteImportBatchRepository importBatches   = new(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance);
         ImportActionReader actionReader    = new(factory);
         ImportActionWriter actionWriter    = new(factory);
-        ImportActionResolutionCoordinator coordinator     = new(actionReader, actionWriter, factory);
+        ImportActionResolutionCoordinator coordinator     = new(actionReader, actionWriter, factory, importBatches);
         SqliteImportActionService actionService   = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
