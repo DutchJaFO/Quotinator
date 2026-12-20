@@ -9,7 +9,8 @@
 
 ## Next action
 
-**Execute: step 8, T1, the developer's own action.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: step 9, T2, once #438 and #469 have landed.** Whether T2 is to check that a degraded page's Reset
+leaves the recommendation, which no T2 document reads today, is with the developer. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -226,12 +227,15 @@ warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests
 
 ### 8. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. The developer started the application in Visual Studio on
+`feature/notification-system` at `e935bb27`, which carries this branch, on .NET 11. It started twice and reached
+*Quotinator ready* both times: once on an existing database, migrated from Data v3 to v30 and App v5 to v9, and
+once with none, which created the baseline and seeded 795 quotes.
 
-The developer starts the application in Visual Studio and confirms it starts without error. The change touches
-the degraded page's repair path, so the developer is asked for one named extra test: start on a file that is not
-a database, click **Reset the database** and **Confirm**, and see the reseed offered on `/notifications`, the
-reproduction the issue records from #482's T1.
+The developer starts the application in Visual Studio and confirms it starts without error. T1 is only about
+the application starting (developer rule, 2026-12-20). The extra test this step used to ask for, a degraded
+page's Reset leaving the reseed offered, belongs to automated testing: it is held at unit tier by
+`StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`.
 
 ### 9. T2
 
@@ -264,5 +268,5 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
 | 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
+| 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
 | 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
