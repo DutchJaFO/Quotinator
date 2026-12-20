@@ -9,14 +9,16 @@
 
 ## Next action
 
-**Step 9 (T1) is the developer's; step 10 (T2) is blocked by #438 and #472.** Steps 2 to 8 are done:
+**Run step 10 (T2).** #438 and #472 have landed on `feature/notification-system`, and this branch is
+fast-forwarded to it at `e935bb27`. Steps 2 to 9 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
 - the Knowledgebase entry is gone;
 - `import-and-staged-actions/01` passes on this branch;
-- the full suite passes on Windows and Linux.
+- the full suite passes on Windows and Linux;
+- T1 passed on 2026-12-20.
 
-T2 runs once #438 and #472 have landed. No question is open. The plan is built against `3595421d` (2026-12-20).
+No question is open. The plan is built against `3595421d` (2026-12-20).
 
 ---
 
@@ -334,9 +336,14 @@ build and tests are unaffected. At the developer's request their cause is being 
 
 ### 9. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20).
 
 The developer starts the application in Visual Studio and confirms it starts without error.
+
+The developer ran it on `feature/notification-system` at `e935bb27`, which holds this branch merged with #438,
+#462 and #472, on .NET 11. It ran twice. The first run used an existing database, migrating Data v3 to v30 and
+App v5 to v9. The second ran with no database, applying the fresh baseline and seeding 795 quotes. Both reached
+*Quotinator ready*.
 
 ### 10. T2
 
@@ -344,7 +351,7 @@ The developer starts the application in Visual Studio and confirms it starts wit
 
 The smoke set, which includes `import-and-staged-actions/01`, plus `03-batch-id-mode-alias` and
 `11-batch-id-validation`, which apply batches through this route or its alias, against a build of the branch
-once #438 and #472 have landed. Their smoke steps fail until then, and each is T2-blocked by this issue in turn:
+once #438 and #472 have landed. Both landed on 2026-12-20. Their smoke steps failed until then, and each is T2-blocked by this issue in turn:
 the three wait for each other's fixes, not for each other's T2. Every step passes (ADR 029), or this issue stays
 `In progress`.
 
@@ -373,5 +380,5 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 7 | ✅ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
 | 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 10 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 10 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
