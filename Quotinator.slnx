@@ -632,6 +632,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Quotinator.Tools.DbInspector/Quotinator.Tools.DbInspector.csproj" />
+    <Project Path="tools/Quotinator.Tools.SourceServer/Quotinator.Tools.SourceServer.csproj" />
     <Project Path="tools/Quotinator.Tools.TestProbe/Quotinator.Tools.TestProbe.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -647,6 +648,7 @@
     <Project Path="tests/Quotinator.Data.Testing.Tests/Quotinator.Data.Testing.Tests.csproj" />
     <Project Path="tests/Quotinator.Logging.Tests/Quotinator.Logging.Tests.csproj" />
     <Project Path="tests/Quotinator.Tools.DbInspector.Tests/Quotinator.Tools.DbInspector.Tests.csproj" />
+    <Project Path="tests/Quotinator.Tools.SourceServer.Tests/Quotinator.Tools.SourceServer.Tests.csproj" />
     <Project Path="tests/Quotinator.Tools.TestProbe.Tests/Quotinator.Tools.TestProbe.Tests.csproj" />
   </Folder>
   <Folder Name="/CVE/" />
@@ -752,6 +754,12 @@
   </Folder>
   <Folder Name="/CVE/Quotinator.Tools.DbInspector.Tests/archived/">
     <File Path="tests/Quotinator.Tools.DbInspector.Tests/CVE/archived/CVE-2025-6965.md" />
+  </Folder>
+  <Folder Name="/CVE/Quotinator.Tools.SourceServer/">
+    <File Path="tools/Quotinator.Tools.SourceServer/CVE/.gitkeep" />
+  </Folder>
+  <Folder Name="/CVE/Quotinator.Tools.SourceServer.Tests/">
+    <File Path="tests/Quotinator.Tools.SourceServer.Tests/CVE/.gitkeep" />
   </Folder>
   <Folder Name="/CVE/Quotinator.Tools.TestProbe/">
     <File Path="tools/Quotinator.Tools.TestProbe/CVE/.gitkeep" />

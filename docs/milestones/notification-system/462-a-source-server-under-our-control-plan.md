@@ -1,6 +1,6 @@
 # #462: A source server under this project's control, so the source refresh is tested without GitHub
 
-**Status:** Planning
+**Status:** In progress
 **GitHub issue:** #462
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #469, #472.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 2.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: start step 3.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -112,10 +112,13 @@ served file, every state of item 7 is still told apart: the served file's quote 
 
 ### 2. Create the two projects
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20: both projects build with 0 warnings, 0 errors; the server's image builds and its
+`Config.User` reads `app`; no `src/` project names it.
 
 - `tools/Quotinator.Tools.SourceServer/`: a minimal ASP.NET Core application, its `Dockerfile` (SDK build stage,
-  `aspnet` runtime, non-root, like the application's), `README.md`, `CVE/.gitkeep`.
+  `aspnet` runtime, `USER app`), `README.md`, `CVE/.gitkeep`. Non-root as `docker/Dockerfile.tests` is; the
+  application's own image has no `USER` line and so runs as root (found 2026-12-20, reviewing this plan before
+  execution), which this issue does not change: filed as #545 (v1.9.0).
 - `tests/Quotinator.Tools.SourceServer.Tests/`: MSTest, `[assembly: DoNotParallelize]`, `CVE/.gitkeep`.
 - Both in `Quotinator.slnx` (projects, and their `CVE` folders as solution folders), and in `.editorconfig`'s
   IDE0008/IDE0090 scoped lists.
