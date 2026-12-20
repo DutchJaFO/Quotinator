@@ -199,8 +199,13 @@ passed, once the last was reverted:
 
 **Status:** ⬜ Not started
 
-Against `quotinator:local` built from this branch, each command as written: every step and the cleanup pass,
-step 9 finding both the Reset's result record and the recommendation.
+Against `quotinator:local` built from this branch, each command as written but for one substitution (developer
+decision, 2026-12-20): every `C:\repos\Quotinator`, the main checkout, is replaced by this worktree,
+`C:\repos\Quotinator\.claude\worktrees\issue-472-47e9b2`, so fixtures, data and output are this branch's. The
+run record says the substitution was made. Every step and the cleanup pass,
+step 9 finding both the Reset's result record and the recommendation. Its reading replaces the document's
+`Observed effect`, measured against this branch's commit: steps 1 to 10 and the cleanup, step 9 listing the
+recommendation, and step 10's reading, which the 2026-12-13 run never reached.
 
 ### 7. Full build and test run
 
@@ -226,7 +231,8 @@ reproduction the issue records from #482's T1.
 The smoke set, which includes `notifications-and-changelog/01`, `database-lifecycle/03` (the endpoint's
 recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of the branch once #438 and #469 have landed. Their smoke steps fail until then, and
 each is T2-blocked by this issue in turn: the three wait for each other's fixes, not for each other's T2. Every
-step passes (ADR 029), or this issue stays `In progress`.
+step passes (ADR 029), or this issue stays `In progress`. Each command is run with step 6's substitution, and
+the run record says so.
 
 ### 10. Changelog
 
@@ -247,7 +253,7 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ❌ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
-| 6 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-reset-from-a-notification-leaves-no-reseed-recommendation'` returns nothing; `RepositoryStructureTests` pass |
+| 6 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
 | 7 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
 | 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
