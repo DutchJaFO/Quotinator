@@ -189,9 +189,9 @@ Until 2026-11-15 this step asserted exactly one notification, from before the re
 now read by its kind, so neither one's presence can stand in for the other's.
 
 **On failure:** the second command failing, with the first passing, means a Reset run from a notification's action
-left no reseed recommendation, the bug [#472](https://github.com/DutchJaFO/Quotinator/issues/472) owns and the
-[Knowledgebase](../../knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md) describes. Any
-other reading is a different fault. Either way, stop: do not run step 10.
+left no reseed recommendation: a regression in what a Reset from a notification leaves, which
+`POST /admin/database/reset` and the notification's action share since #472. Any other reading is a different
+fault. Either way, stop: do not run step 10.
 
 ### 10. Nothing unexpected was thrown since the restart
 

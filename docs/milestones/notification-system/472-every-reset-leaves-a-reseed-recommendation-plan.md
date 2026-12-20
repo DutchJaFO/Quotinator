@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 5.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: start step 6.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -187,7 +187,9 @@ passed, once the last was reverted:
 
 ### 5. The document and the Knowledgebase entry
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Row 6's `git grep` printed nothing and exited `1`; `RepositoryStructureTests`
+passed, 70 of 70. Deleted in the fix's own branch, while #472 stays open, as #419, #420, #422, #423 and #490 did
+with theirs.
 
 - `notifications-and-changelog/01` step 9's *On failure* stops naming #472 and the entry, and says what a missing
   recommendation would mean: a regression in what a Reset from a notification leaves.
@@ -253,7 +255,7 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ❌ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
-| 6 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
+| 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
 | 7 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
 | 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
