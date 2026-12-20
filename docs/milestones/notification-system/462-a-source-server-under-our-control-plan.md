@@ -284,7 +284,19 @@ request at the server. Recorded here.
 
 ### 11. Cover the refresh's two untested failures
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Both tests pass against the code as it stands (25 of 25 in
+`SourceCacheUpdaterTests`); each mutation was applied, read, and reverted, leaving `src/` unchanged:
+
+- Status check replaced by `if (false)`: `ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning` red on
+  `Assert.AreEqual(SourceRefreshOutcome.Failed, …)`; the other 24 green.
+- No-cache fallback returning `targetPath`: `ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile` red
+  on the effective file path, and so is the existing `ResolveAsync_UnregisteredConverterName_FailsClosedAndLogsWarning`,
+  against the text below: that test reaches the same fallback line through a converter failure rather than a
+  download failure. The other 23 green. The new test is the one that covers the download failure and the null
+  `LastRefreshedAtUtc`.
+
+The test file's `var` declarations were converted with `dotnet format style` (three passes) when it joined the
+scoped lists; the project builds with 0 warnings.
 
 Two tests in `tests/Quotinator.Data.Tests/Import/SourceCacheUpdaterTests.cs`, against the existing fake
 `HttpMessageHandler`, with a new helper `RespondWithStatus(HttpStatusCode status, string body)`:
@@ -350,7 +362,7 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
 | 10 | ✅ | The Knowledgebase entry is gone, and nothing but this plan names it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer' \| Where-Object { $_.Path -notlike '*\docs\milestones\*' }` returns nothing |
-| 11 | ❌ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
+| 11 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
 | 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ❌ | T1: the application starts | Live | Step 13, the developer's confirmation |
 | 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record |
