@@ -93,7 +93,7 @@ public partial class DatabaseInitializerTests
         ILogger<DatabaseInitializer> resolvedLogger = logger ?? NullLogger<DatabaseInitializer>.Instance;
         ImportActionReader actionReader   = new(factory);
         ImportActionWriter actionWriter   = new(factory);
-        ImportActionResolutionCoordinator coordinator    = new(actionReader, actionWriter, factory);
+        ImportActionResolutionCoordinator coordinator    = new(actionReader, actionWriter, factory, importBatches);
         // #377: defaults to NoOpChangeWriter as every existing test expects, but a test asserting what
         // an apply does or does not write to Audit_Change must pass the real ChangeWriter, or it passes
         // whether or not the behaviour is correct, because nothing writes a change entry at all.

@@ -340,13 +340,23 @@ internal static class ImportEndpoints
             if (string.IsNullOrWhiteSpace(batchId))
                 return Results.Problem(detail: localizer[ApiMessages.ImportActionBatchIdRequired], statusCode: StatusCodes.Status422UnprocessableEntity);
 
-            ImportActionBatchStatusResponse? stillPending = await service.ApplyBatchAsync(batchId, purgeOnSuccess: purgeOnSuccess ?? false);
-            return stillPending is null
-                ? Results.Ok()
-                : Results.Problem(
+            // #469: an id that is not one is invalid input, answered as every other id parameter's is, and never
+            // reaches the service.
+            if (!Guid.TryParse(batchId, out _))
+                return Results.Problem(detail: localizer.Format(ApiMessages.InvalidEntityFilterId, nameof(batchId)), statusCode: StatusCodes.Status422UnprocessableEntity);
+
+            ImportActionApplyBatchResult result = await service.ApplyBatchAsync(batchId, purgeOnSuccess: purgeOnSuccess ?? false);
+            return result.Outcome switch
+            {
+                ImportActionApplyBatchOutcome.StillPending => Results.Problem(
                     detail: localizer[ApiMessages.ImportActionBatchNotFullyDecided],
                     statusCode: StatusCodes.Status422UnprocessableEntity,
-                    extensions: new Dictionary<string, object?> { ["pendingActionIds"] = stillPending.PendingActionIds });
+                    extensions: new Dictionary<string, object?> { ["pendingActionIds"] = result.PendingActionIds }),
+                ImportActionApplyBatchOutcome.BatchNotFound => Results.Problem(
+                    detail: localizer[ApiMessages.ImportBatchNotFound],
+                    statusCode: StatusCodes.Status404NotFound),
+                _ => Results.Ok(),
+            };
         })
         .WithName("ApplyImportActionBatch")
         .WithSummary("Apply every decided action in a batch")
@@ -355,7 +365,8 @@ internal static class ImportEndpoints
             "decision recorded — mirrors git: resolving individual actions doesn't commit anything " +
             "until every action in the batch has been decided. If any are still pending, applies " +
             "nothing and returns `422` with the list of action ids still needing a decision. " +
-            "Returns `422` if `batchId` is missing. " +
+            "Returns `422` if `batchId` is missing or is not a valid identifier, and `404` with nothing " +
+            "changed if no import batch exists with that id. " +
             "`purgeOnSuccess=true` (#249) purges the batch's conflict-resolution history (`Import_Action` " +
             "rows) immediately once it applies fully — has no effect on the `422`/still-pending outcome. " +
             "Purging forfeits `POST /import/actions/reverse` for that batch, since it depends on those " +

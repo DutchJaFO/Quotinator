@@ -16,7 +16,8 @@ internal sealed class FakeImportActionService : IImportActionService
     public Exception? ThrowOnUndo { get; set; }
     public Exception? ThrowOnDiscard { get; set; }
     public Exception? ThrowOnReverse { get; set; }
-    public ImportActionBatchStatusResponse? ReturnApplyResult { get; set; }
+    /// <summary>What <see cref="ApplyBatchAsync"/> returns for the batch id it is given — <c>Applied</c> unless a test sets otherwise.</summary>
+    public Func<string, ImportActionApplyBatchResult> ApplyResult { get; set; } = ImportActionApplyBatchResult.Applied;
 
     public Guid? LastDecidedActionId { get; private set; }
     public ConflictDecisionRequest? LastDecisionRequest { get; private set; }
@@ -75,12 +76,12 @@ internal sealed class FakeImportActionService : IImportActionService
         return Task.CompletedTask;
     }
 
-    public Task<ImportActionBatchStatusResponse?> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default)
+    public Task<ImportActionApplyBatchResult> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default)
     {
         LastAppliedResolution = resolution;
         LastAppliedBatchId     = batchId;
         LastApplyPurgeOnSuccess = purgeOnSuccess;
-        return Task.FromResult(ReturnApplyResult);
+        return Task.FromResult(ApplyResult(batchId));
     }
 
     public Task DiscardBatchAsync(string batchId, CancellationToken cancellationToken = default)

@@ -118,7 +118,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#454](https://github.com/DutchJaFO/Quotinator/issues/454) | The pages answer a bare 500 when the key ring cannot be used, though /health reports the fault | Planning | T1 ⬜ T2 ⬜ | none |
 | [#455](https://github.com/DutchJaFO/Quotinator/issues/455) | An unusable keys directory is reported as an unwritable data directory, and a Reset clears it from /health while it remains | Planning | T1 ⬜ T2 ⬜ | none |
 | [#456](https://github.com/DutchJaFO/Quotinator/issues/456) | A degraded start on an unwritable data directory offers remedies that cannot fix it | Planning | T1 ⬜ T2 ⬜ | none |
-| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | Planning | T1 ⬜ T2 ⬜ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
+| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | In progress | T1 ⬜ T2 ⬜ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
 | [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | Planning | T1 ⬜ T2 ⬜ | [472-every-reset-leaves-a-reseed-recommendation-plan.md](472-every-reset-leaves-a-reseed-recommendation-plan.md) |
 | [#453](https://github.com/DutchJaFO/Quotinator/issues/453) | Six admin endpoints return an unhandled 500 while the database is degraded | Planning | T1 ⬜ T2 ⬜ | none |
 | [#428](https://github.com/DutchJaFO/Quotinator/issues/428) | Degraded startup shows database counts as 0 instead of withholding them | Planning | T1 ⬜ T2 ⬜ | none |
@@ -171,7 +171,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #423 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
 #424 ─── (none); T2 blocked by #438, #469, #472, #503, #462: In progress
 #438 ─── (none); T2 blocked by #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #469, #472, #462: In progress
-#469 ─── (none); soft-relates to #544; T2 blocked by #438, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #472, #462: Planning
+#469 ─── (none); soft-relates to #544; blocks #547; T2 blocked by #438, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #472, #462: In progress
 #472 ─── (none); T2 blocked by #438, #469; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #469, #462: Planning
 #462 ─── soft-relates to #329, #331, #543; T2 blocked by #438, #469, #472; blocks the T2 of #424, #503: In progress
 #473 ─── depends on #327: Planning
@@ -228,7 +228,7 @@ this milestone's documents, and are excepted until this milestone's release by #
 |---|-------|--------|
 | 1 | **#503** 🚧 | In progress |
 | 2 | **#438** 🚧 | In progress |
-| 3 | **#469** | Planning |
+| 3 | **#469** 🚧 | In progress |
 | 4 | **#472** | Planning |
 | 5 | **#501** | Planning |
 | 6 | **#502** | Planning |

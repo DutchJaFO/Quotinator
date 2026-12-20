@@ -52,7 +52,7 @@ public class QuoteImportServiceTests
         SqliteImportBatchRepository importBatches = new(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance);
         ImportActionReader actionReader  = new(_factory);
         ImportActionWriter actionWriter  = new(_factory);
-        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, _factory);
+        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, _factory, importBatches);
         SqliteImportActionService actionService = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
@@ -91,7 +91,7 @@ public class QuoteImportServiceTests
         SqliteImportBatchRepository importBatches  = new(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance);
         ImportActionReader actionReader   = new(_factory);
         ImportActionWriter actionWriter   = new(_factory);
-        ImportActionResolutionCoordinator coordinator    = new(actionReader, actionWriter, _factory);
+        ImportActionResolutionCoordinator coordinator    = new(actionReader, actionWriter, _factory, importBatches);
         SqliteImportActionService actionService  = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, changeLogWriter ?? NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
