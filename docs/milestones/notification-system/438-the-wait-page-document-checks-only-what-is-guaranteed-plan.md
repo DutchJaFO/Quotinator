@@ -9,7 +9,8 @@
 
 ## Next action
 
-**Execute: start step 3.** Step 2 is done. Every decision below was answered on 2026-12-19, decision B
+**Execute: start step 4.** Step 2 is done; step 3 is done but for doc 03's half of row 1, read after step 6,
+and doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -129,10 +130,16 @@ is not touched (decision B). The `.csx` script is not compiled by the build.
 
 ### 3. Re-verify the two original defects
 
-**Status:** ⬜ Not started
+**Status:** 🔄 Partly done, 2026-12-20: what can be read now holds; doc 03's half of row 1 waits for step 6,
+and doc 19's pass for step 10.
 
 Decision A. Read both documents as they stand and run verification rows 1 and 2. Doc 03's half of row 1 is
 read again after step 6, against the rewritten document.
+
+**Read 2026-12-20:** `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and
+`.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass (2/2). In `import-and-staged-actions/19-per-file-import-report.md`,
+`entityTypes.Season` matches (line 57) and `seasons=` matches (lines 67, 77); `expectedInLog` matches nothing.
+The patterns were searched with the Grep tool rather than `Select-String`, the same match over the same file.
 
 ### 4. Write the in-process test, red first
 
