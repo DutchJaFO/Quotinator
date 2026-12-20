@@ -211,11 +211,12 @@ page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
-command run as written, one at a time, pages read through one browser session per run of the container, the
-first closed after step 7's log read and before the stop, the second as the cleanup's first command. Steps 1
-to 8 passed. Step 9's second command failed, so step 10 was not run; the cleanup was. Every reading below
-matches the one measured on .NET 10 on 2026-12-09, against image `649b9dcf026c` on `0acf794c`.
+**Measured 2026-12-20** against `quotinator:local` built from `3b331673`, on .NET 11 (`aspnet:11.0`), every
+command run as written, one at a time, but for one substitution: `C:\repos\Quotinator` was replaced by the
+worktree the build came from, `C:\repos\Quotinator\.claude\worktrees\issue-472-47e9b2`, so fixtures, data and
+output were that branch's. Pages were read through one browser session per run of the container, the first
+closed after step 7's log read and before the stop, the second as the cleanup's first command. Every step and
+the cleanup passed.
 
 | Stage | Reading |
 |---|---|
@@ -224,17 +225,18 @@ matches the one measured on .NET 10 on 2026-12-09, against image `649b9dcf026c` 
 | Dismiss the all-zero id, with the key | `404` |
 | Spec | The list operation carries `Notifications`, and the top-level `tags` declares it |
 | `/notifications` | 3 rows, with the announcement's body, and no stack trace |
-| `/` | *Quotinator is ready*, *Startup completed successfully.*, 3 notifications, the stats, and no stack trace |
-| Dismiss one id upper-cased, one lower-cased, and the rest | `200` each, none still active, all 3 still listed |
+| `/` | The startup-success wording, 3 notifications, the stats, and no stack trace |
+| Dismiss one id upper-cased, one lower-cased, and the rest | `200` each, the script dismissing 1 and leaving none active, all 3 still listed |
 | `/notifications` after that | No rows, and *No notifications match this filter.* |
 | `/` after that | No notifications, no Notifications heading, and the stats still render |
-| Filters, with the four constructed rows | Opens on Active with 1 row. All reads `Active`, `Expired`, `Dismissed`, `No longer applicable`. Expired only lists 1 row |
+| Filters, with the four constructed rows | `4 row(s) affected`. Opens on Active with 1 row. All reads `Active`, `Expired`, `Dismissed`, `No longer applicable`. Expired only lists 1 row |
 | Cancel | `Confirm` and `Cancel` offered, then `Reset the database` again, and `/quotes` still reads `1` |
 | Confirm | The row leaves the page, `/quotes` reads `0`, and none of the constructed rows survives |
 | After Confirm | The Reset's own result record, `databaseactionresult`, titled *The database was reset* with a backup taken first |
-| The reseed recommendation after Confirm | **Not listed, where it should be: #472** |
+| The reseed recommendation after Confirm | `reseedrecommended`, titled *The database holds no quotes*, active, offering `backupthenreseed` |
+| Since the restart | No `[Runtime - Exception]`; the malformed upload answers `422`, and one `thrown: JsonReaderException` is logged |
 
-**No exception was logged before the stop.** What was logged after the restart is step 10's to read, and it was not run.
+**No exception was logged before the stop, and none after the restart** but the positive control's.
 
 ## Canary
 

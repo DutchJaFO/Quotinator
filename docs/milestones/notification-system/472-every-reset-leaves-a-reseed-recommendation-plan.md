@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 6.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: step 8, T1, the developer's own action.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -199,7 +199,11 @@ with theirs.
 
 ### 6. Run `notifications-and-changelog/01`
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, against `quotinator:local` built from `3b331673` (image config `f73275b27ce6`), with
+the substitution below. Steps 1 to 10 and the cleanup passed, each command run alone. Step 9 found both the
+Reset's result record and the reseed recommendation, which the 2026-12-13 run did not, and step 10 read no
+exception since the restart and one `JsonReaderException` from its control. The document's `Observed effect`
+now holds this run's reading.
 
 Against `quotinator:local` built from this branch, each command as written but for one substitution (developer
 decision, 2026-12-20): every `C:\repos\Quotinator`, the main checkout, is replaced by this worktree,
@@ -211,7 +215,10 @@ recommendation, and step 10's reading, which the 2026-12-13 run never reached.
 
 ### 7. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, on `3b331673`. Windows: the build and the test run each 0 warnings, 0 errors,
+5,368 of 5,368 tests passing across 12 projects. Linux, `quotinator:tests` built from the same commit: 5,368 of
+5,368, 0 warnings, 0 errors. Boyscout: every touched C# file is already in both scoped lists, and the build is
+clean. Step 6's document edits came after; `RepositoryStructureTests` pass on them, 70 of 70.
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
@@ -254,8 +261,8 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 2 | ✅ | A refused Reset from the action writes none | Unit test | `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation` passes before and after step 4 |
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
-| 5 | ❌ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
+| 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
 | 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
-| 7 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
 | 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
