@@ -472,6 +472,13 @@
   <Folder Name="/docs/automated-testing/startup-and-degradation/fixtures/">
     <File Path="docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json" />
     <File Path="docs/automated-testing/startup-and-degradation/fixtures/sentinel-quote.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-local-quotes.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-manifest.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-mode-status-503.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-mode-unusable.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/startup-and-degradation/fixtures/source-server/">
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server/remote-quotes.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/">
     <File Path="docs/automated-testing/notifications-and-changelog/01-notification-system.md" />

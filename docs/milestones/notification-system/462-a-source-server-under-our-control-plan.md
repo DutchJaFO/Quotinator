@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 7.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
+**Execute: start step 10.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -202,7 +202,10 @@ test suite, and no release carried it (`docs/knowledgebase.md` → *Retention*).
 
 ### 7. The fixture
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20, with quote A `46200000-0000-4000-8000-00000000000a` and quote B
+`46200000-0000-4000-8000-00000000000b`. Two more fixtures than listed below, the bodies step 8 sends to
+`POST /control/mode` (`source-server-mode-status-503.json`, `source-server-mode-unusable.json`): `http.csx`
+sends a JSON body only from a file (`--json-file`), and a fixture keeps the body out of PowerShell's quoting.
 
 In `docs/automated-testing/startup-and-degradation/fixtures/`:
 
@@ -218,7 +221,12 @@ Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the pr
 
 ### 8. Rewrite `startup-and-degradation/07`
 
-**Status:** ⬜ Not started
+**Status:** ✅ Written 2026-12-20; proven by step 10's runs. The server publishes `20407` (the category-4
+scheme, as `database-lifecycle/02`'s third container takes `20302`); the network is `qt-net-07`; the served file
+is copied to `.claude/temp/qt-source-07` and that directory mounted, so the run reads the fixture from the
+checkout it runs in. The exception check is its own step 5. The document is not yet measured, so its
+*Observed effect* states the effect and its row is under the index's *Observed effects awaiting measurement*
+until step 10 records the reading.
 
 `**Deterministic:** yes`, `Traces to` #424 and #462. Preconditions: the server image built
 (`docker build -f tools/Quotinator.Tools.SourceServer/Dockerfile -t quotinator-source-server:local .`), a network,
@@ -254,7 +262,8 @@ paragraph in *Determinism* go.
 
 ### 9. Index and tool table
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20: the tool table names `SourceServer` and links its README; the document's title,
+and so its index row, is unchanged. All 70 `RepositoryStructureTests` pass.
 
 `docs/automated-testing/README.md`'s tool table gains the server, linking its README's *Using it from a T2
 document*; the document's index row follows its title.
