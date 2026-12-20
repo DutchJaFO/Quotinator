@@ -3,14 +3,16 @@
 **Status:** Planning
 **GitHub issue:** #469
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #472.
+**Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
 
 ---
 
 ## Next action
 
-**Execute: start step 2.** Every decision below was answered on 2026-12-19 and no question is open. The plan
-is built against `5bd5bb58` (2026-12-19).
+**Execute: start step 2.** The review of 2026-12-20 against the code is done and no question is open: decision C
+moved the fix into `Quotinator.Data`'s coordinator and steps 2 to 4 were rewritten for it, test 3 observes the
+recording notification writer, and the documentary checks use `git grep`. The plan is built against `3595421d`
+(2026-12-20).
 
 ---
 
@@ -32,11 +34,17 @@ Done 2026-12-19, per `process.md` → Planning, step 3.
 ### ADRs
 
 - **ADR 022**: a condition the code has checked is returned as an outcome, never thrown. *The batch does not
-  exist* is checked by a lookup, so `ApplyBatchAsync` returns it as an outcome. The alias's
+  exist* is checked by a lookup, so `TryApplyBatchAsync` returns it as an outcome, and `ApplyBatchAsync` passes
+  it on. The alias's
   `ImportBatchNotFoundException` (`SqliteQuoteImportService.cs:158`) is that same condition thrown; changing it
   is not this issue's (the alias already answers correctly), and #404 (v1.9.0) owns the class of refusals
   reported by throwing.
-- **ADR 016**: the outcome type carries the `Result` suffix, and its enum lives in `Quotinator.Core/Enums/`.
+- **ADR 016**: the outcome type carries the `Result` suffix and its enum lives in an `Enums/` folder. Both are
+  `Quotinator.Data`'s (decision C), beside the decide path's `ImportActionDecideResult` and
+  `ImportActionDecideOutcome`.
+- **ADR 004 / ADR 018**: `Quotinator.Data` stays domain-agnostic. `Import_Batch` and `Import_Action` are both
+  `Quotinator.Data`'s tables, so a batch's existence and its applied status are generic, and the check adds no
+  Quotinator concept to the generic layer.
 - **ADR 026**: no notification's text changes. The fix only stops a dismissal that should not happen.
 - **ADR 012**: the lookup by `batchId` goes through the existing `IImportBatchRepository.GetByIdAsync`, whose
   id comparison is already case-insensitive; doc 01 step 8 applies in both casings.
@@ -48,14 +56,25 @@ Done 2026-12-19, per `process.md` → Planning, step 3.
   marks the batch applied, dismisses the `Reseed` and the batch's `ImportReviewResolved` notifications, and
   purges when asked.
 - `ImportActionResolutionCoordinator.TryApplyBatchAsync` returns `null` both when every action is decided and
-  when the batch has no actions. The issue leaves to the fix whether that stays correct at that level. It does:
-  the coordinator works on `Import_Action` rows and has no notion of `Import_Batch`, and
-  `TryApplyBatchAsync_NoActionsForBatch_ReturnsNullWithoutInvokingCallback` stays as it is. The lookup goes in
-  the service, which already owns `MarkImportBatchAppliedAsync`.
+  when the batch has no actions. The issue leaves to the fix whether that stays correct at that level. It does
+  not: the ambiguity is in the generic contract, so any other consumer of `Quotinator.Data`'s stage/decide/apply
+  workflow is told an unknown batch applied. Decision C moves the lookup into the coordinator, and with it
+  marking the batch applied, which `SqliteImportActionService.MarkImportBatchAppliedAsync` does today.
+  `TryApplyBatchAsync_NoActionsForBatch_ReturnsNullWithoutInvokingCallback` is replaced (step 3).
+- **The coordinator's own tests apply batches that have no `Import_Batch` row**: `ImportActionResolutionCoordinatorTests`
+  stages actions under `"BATCH-1"`, not a GUID, and inserts no batch row. After the move every apply test there
+  would read `BatchNotFound`, so each one stages its actions under a real batch row first. The service tests
+  already do (`PlanAndStageAsync` inserts one).
+- **A reversed batch's row is soft-deleted** (Quotinator's reverse callback deletes it), and
+  `IImportBatchRepository.GetByIdAsync` excludes soft-deleted rows. Applying a reversed batch therefore answers
+  `BatchNotFound`, where today it answers `200` and dismisses the recommendation without marking anything. This
+  agrees with *soft-deleted rows are invisible by default* (`CLAUDE.md`): `GET /import/batches/{id}` answers the
+  same batch with `404` already.
 - **Every staged batch has an `Import_Batch` row:** both producers insert one, the seed
   (`QuotinatorDatabaseInitializer.cs:1012`) and an import (`SqliteQuoteImportService.cs:73`). So *exists* means
   *has a row*, and a batch emptied by `purgeOnSuccess` still exists. Review rows whose batch row is gone are
   #369's orphaned rows, which offer only discard; refusing to apply them agrees with that.
+- **`TryApplyBatchAsync`'s callers:** `SqliteImportActionService.ApplyBatchAsync` only.
 - **`ApplyBatchAsync`'s callers:** the endpoint; `SqliteQuoteImportService` twice, after its own lookup; the
   seed (`QuotinatorDatabaseInitializer.cs:848`), on a batch it has just inserted; `NotificationActionExecutor`
   (`:250`) and `ImportReview.razor.cs` (`:262`), each on the batch of a review row it holds, and each ignoring
@@ -91,37 +110,70 @@ notifications. This
 issue changes `/import/actions/apply` only, so for now the alias answers a malformed `batchId` with `404` and
 this route with `422`, until #544 lands.
 
+### C. The check belongs to the generic layer
+
+**Answered 2026-12-20:** `Quotinator.Data` is a generic library that has to work without Quotinator, so a
+feature other applications can use is made as generic as possible. A batch's existence, and marking it applied,
+belong in `Quotinator.Data`'s coordinator, and both move there in this issue. `SqliteImportActionService` keeps
+Quotinator's own part of the success path: dismissing notifications.
+
+The purge of an applied batch is generic for the same reason, and is written twice today, in
+`SqliteImportActionService` (`purgeOnSuccess`) and in the seed. It is not needed to fix this issue, so it moves
+in #547 (v1.9.0), which depends on this one. Until then it stays where it is.
+
 ---
 
 ## Steps
 
-### 1. Confirm decisions A and B
+### 1. Confirm decisions A, B and C
 
-**Status:** ✅ Done: both answered on 2026-12-19; #544 filed.
+**Status:** ✅ Done: A and B answered on 2026-12-19, #544 filed; C answered on 2026-12-20, #547 filed.
 
 ### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
 
 **Status:** ⬜ Not started
 
-`.editorconfig`, both lists, each file not already there: `ImportEndpoints.cs`,
-`SqliteImportActionService.cs`, `IImportActionService.cs`, `NotificationActionExecutor.cs`,
-`ImportReview.razor.cs`, `QuotinatorDatabaseInitializer.cs`, `SqliteQuoteImportService.cs`, the new result and
-enum files, `ImportActionEndpointsTests.cs`, `SqliteImportActionServiceTests.cs`, and every test fake of
+`.editorconfig`, both lists, each file not already there: `IImportActionCoordinator.cs`,
+`ImportActionResolutionCoordinator.cs`, `ImportEndpoints.cs`, `SqliteImportActionService.cs`,
+`IImportActionService.cs`, `NotificationActionExecutor.cs`, `ImportReview.razor.cs`,
+`QuotinatorDatabaseInitializer.cs`, `SqliteQuoteImportService.cs`, `Program.cs` if the coordinator's
+registration changes, the new result and enum files, `ImportActionResolutionCoordinatorTests.cs`,
+`ImportActionEndpointsTests.cs`, `SqliteImportActionServiceTests.cs`, and every test fake of
 `IImportActionService` the signature change touches.
 
 ### 3. Write the failing tests
 
 **Status:** ⬜ Not started
 
-The issue's tests, each confirmed red against the current code:
+The issue's tests, and the coordinator's, each confirmed red against the current code unless it says otherwise.
+
+At the coordinator (`Quotinator.Data.Tests`), against a real database:
+
+- `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_NoBatchRow_ReturnsBatchNotFoundWithoutInvokingCallback`:
+  replaces `TryApplyBatchAsync_NoActionsForBatch_ReturnsNullWithoutInvokingCallback`. An id with no
+  `Import_Batch` row reads `BatchNotFound`, the callback never runs, and no row is written.
+- `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_MalformedBatchId_ReturnsBatchNotFound`: an id that
+  is not a GUID reads `BatchNotFound`, since no batch can have it.
+- `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied`:
+  a batch row with no actions reads `Applied`, and its row reads `Status = Applied` with `AppliedAt` set.
+- `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied`: the row
+  reads `Applied` once the batch applies.
+- `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged`: the
+  row stays `Staged` while anything is pending. It passes against the current code, where the coordinator writes
+  no batch row at all; it is the control that the marking sits inside the success path, proven on the fix by
+  moving the marking outside it and watching it fail.
+- Every existing apply test in the class stages its actions under a real batch row, in place of `"BATCH-1"`.
+
+At the service and the endpoint:
 
 - `ImportActionEndpointsTests.ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage`: the fake reports the
   batch not found; `404`, `detail` the alias's message.
 - `ImportActionEndpointsTests.ApplyBatch_MalformedBatchId_ReturnsAClearError`: `batchId=not-a-guid`; `422`,
   `detail` naming `batchId`, and the service is never called.
-- `SqliteImportActionServiceTests.ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation`: a real
-  database with an active `reseedrecommended` notification; applying an unknown id reports it not found and
-  the notification stays undismissed, with no batch marked applied.
+- `SqliteImportActionServiceTests.ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation`: applying an
+  id with no batch row reports `BatchNotFound`, the recording notification writer receives no dismissal of any
+  kind, and no `Import_Batch` row exists for the id afterwards. The recording writer, as its siblings use it,
+  rather than a real notification row (answered 2026-12-20): it catches any dismissal, not one row's.
 - `SqliteImportActionServiceTests.ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour`: a
   batch whose actions were purged applies as now: reported applied, recommendation dismissed. It passes
   against the current code, the control that the lookup did not break the purged case; it is red only against
@@ -130,17 +182,26 @@ The issue's tests, each confirmed red against the current code:
 `ApplyBatch_EveryActionDecided_Returns200` keeps its meaning with the fake reporting *applied*. Its fake today
 returns `null`, which is why it cannot tell the two cases apart.
 
-### 4. Return the outcome from `ApplyBatchAsync`
+### 4. Return the outcome from the coordinator, and pass it through the service
 
 **Status:** ⬜ Not started
 
-- New `ApplyBatchResult` (`Quotinator.Core/Models/`) with an `ApplyBatchOutcome` (`Quotinator.Core/Enums/`):
-  `Applied`, `StillPending`, `BatchNotFound`, and the pending ids for `StillPending`. Replaces the nullable
-  `ImportActionBatchStatusResponse?` on `IImportActionService.ApplyBatchAsync`; the response type stays what the
-  endpoint's `422` body is built from.
-- `SqliteImportActionService.ApplyBatchAsync` parses the id and looks the batch up through
-  `IImportBatchRepository` before `ClearStaleAddTargetsAsync`. Not found: returns `BatchNotFound` and nothing
-  else runs. Otherwise the current path, unchanged.
+- New `ImportActionApplyBatchResult` (`Quotinator.Data/Import/`) with an `ImportActionApplyBatchOutcome`
+  (`Quotinator.Data/Enums/`): `Applied`, `StillPending`, `BatchNotFound`, and the pending ids for
+  `StillPending`. It replaces the nullable `IReadOnlyList<Guid>?` on `IImportActionCoordinator.TryApplyBatchAsync`
+  and the nullable `ImportActionBatchStatusResponse?` on `IImportActionService.ApplyBatchAsync`; the response
+  type stays what the endpoint's `422` body is built from.
+- `ImportActionResolutionCoordinator` takes `IImportBatchRepository`. `TryApplyBatchAsync` parses the id and
+  looks the batch up before reading its actions. Not found, or not a GUID: returns `BatchNotFound` and nothing
+  else runs. Pending: `StillPending`, as now. Otherwise it applies what is decided, marks the batch row
+  `Applied` with `AppliedAt`, and returns `Applied`. Where actions were applied, the marking joins their
+  transaction, so a batch is never marked applied without its actions or the other way round; where none
+  were left, it is written on its own.
+- `SqliteImportActionService.ApplyBatchAsync` asks the coordinator whether the batch exists before
+  `ClearStaleAddTargetsAsync`, which writes, so that an unknown batch changes nothing: the lookup is a
+  coordinator method both use, not a second copy in the service. `MarkImportBatchAppliedAsync` is deleted. On
+  `Applied` the service runs the rest of the success path as now: the notification dismissals, and the purge
+  until #547 moves it.
 - Callers: the endpoint maps the three outcomes (step 5); `SqliteQuoteImportService` and the seed map
   `StillPending` and `Applied` as now, and never see `BatchNotFound`, having just looked the batch up or written
   it; `NotificationActionExecutor` and `ImportReview.razor.cs` keep ignoring the outcome, since neither reports
@@ -215,12 +276,14 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 |---|--------|-------------|--------|--------------|
 | 1 | ❌ | Applying a batch that does not exist answers `404` with the alias's message | Unit test | `ImportActionEndpointsTests.ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage`, red before step 4 |
 | 2 | ❌ | A malformed `batchId` answers `422` naming `batchId`, without calling the service | Unit test | `ImportActionEndpointsTests.ApplyBatch_MalformedBatchId_ReturnsAClearError`, red before step 5 |
-| 3 | ❌ | An unknown batch changes nothing: the reseed recommendation stays, no batch is marked applied | Unit test | `SqliteImportActionServiceTests.ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation`, red before step 4 |
+| 3 | ❌ | An unknown batch changes nothing: no notification is dismissed, no batch row is written | Unit test | `SqliteImportActionServiceTests.ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation`, red before step 4 |
 | 4 | ❌ | A batch that exists with no actions left keeps its current behaviour | Unit test | `SqliteImportActionServiceTests.ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour` passes before and after step 4 |
-| 5 | ❌ | The coordinator's contract is unchanged | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_NoActionsForBatch_ReturnsNullWithoutInvokingCallback` passes unchanged |
-| 6 | ❌ | The documentation states both answers | Live | `Select-String -Path docs/api-endpoints.md -Pattern 'actions/apply.*404'` matches; `Select-String -Path src/Quotinator.Api/Endpoints/ImportEndpoints.cs -Pattern 'batchId.*does not exist|404'` matches inside `ApplyImportActionBatch`'s description |
+| 5 | ❌ | The generic coordinator tells an unknown or malformed batch apart from an applied one, and changes nothing for it | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_NoBatchRow_ReturnsBatchNotFoundWithoutInvokingCallback` and `TryApplyBatchAsync_MalformedBatchId_ReturnsBatchNotFound`, red before step 4 |
+| 5a | ❌ | The coordinator marks a batch applied, and only when it applies | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied` and `TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied`, red before step 4; `TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged` passes before and after, its mutation recorded in step 4 |
+| 5b | ❌ | Marking the batch applied lives in the generic layer only | Live (review) | `git grep -n MarkImportBatchAppliedAsync -- src` returns nothing |
+| 6 | ❌ | The documentation states both answers | Live | `git grep -n -E "actions/apply.*404" -- docs/api-endpoints.md` matches; `git grep -n -E "404\|422" -- src/Quotinator.Api/Endpoints/ImportEndpoints.cs` reports a line inside `ApplyImportActionBatch`'s `WithDescription` naming the `404`, and one naming the `422` for a malformed `batchId` |
 | 7 | ❌ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
-| 8 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'applying-a-batch-that-does-not-exist-answers-200'` returns nothing; `RepositoryStructureTests` pass |
+| 8 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 10 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
