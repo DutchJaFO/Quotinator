@@ -10,7 +10,8 @@
 ## Next action
 
 **Execute: start step 2 once #543 has landed.** The one decision below was answered on 2026-12-19 and no
-question is open. Steps 2 to 6 do not need #543 and may run first; step 7's fixture and step 8's document do.
+question is open. Steps 2 to 6 and step 11 do not need #543 and may run first; step 7's fixture and step 8's
+document do.
 The plan is built against `5bd5bb58` (2026-12-19).
 
 ---
@@ -71,6 +72,10 @@ that succeeds and validates, `updated`; a non-success status (`:230`) or content
 falling back to a valid cached copy when one exists. A refused connection is the `HttpRequestException` path,
 also `failed`. So all four states the issue lists are distinguishable in the refresh's own response, and the
 cached copy is what a `failed` refresh keeps serving.
+
+`SourceCacheUpdaterTests` prove these paths in-process, against a fake `HttpMessageHandler`, with two gaps
+(read 2026-12-20): no test answers a non-success status, so `:230` is never exercised, and every failure test
+starts with a cached copy, so the fallback to the local file (`:186`) is never exercised. Step 11 closes both.
 
 ### Elsewhere in the repository
 
@@ -210,7 +215,30 @@ three runs, each passing every step and its cleanup with the same readings, whic
 the canary against the commit before #424 (`29b55805`), under a distinct tag, step 1 only, which must find a
 request at the server. Recorded here.
 
-### 11. Full build and test run
+### 11. Cover the refresh's two untested failures
+
+**Status:** ⬜ Not started
+
+Two tests in `tests/Quotinator.Data.Tests/Import/SourceCacheUpdaterTests.cs`, against the existing fake
+`HttpMessageHandler`, with a new helper `RespondWithStatus(HttpStatusCode status, string body)`:
+
+- `ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`: a stale, valid cached copy; the fake answers
+  `503` with a non-empty body. The result reads `Failed`, the effective file is the cached copy, its content is
+  unchanged, and a `Warning` names the status `503`.
+- `ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`: no cached copy; the request throws. The
+  result reads `Failed` with `LastRefreshedAtUtc` null, and the effective file is the entry's own `FilePath`.
+
+Both cover behaviour that holds before this issue, so neither can be red against the code before it. Per
+`docs/testing-policy.md` → *Red first means signatures first*, each is proven by mutation, recorded here:
+
+- Remove the `IsSuccessStatusCode` check (`SourceCacheUpdater.cs:230`): the error body is cached and the first
+  test reads `Updated`, red.
+- Make the no-cache fallback (`:186`) return the target path instead of `file.FilePath`: the second test is red.
+
+Each mutation is reverted, and the rest of `SourceCacheUpdaterTests` stays green under it. The test file joins
+`.editorconfig`'s IDE0008/IDE0090 scoped lists when it is first touched.
+
+### 12. Full build and test run
 
 **Status:** ⬜ Not started
 
@@ -218,13 +246,13 @@ request at the server. Recorded here.
 warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
 `docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
 
-### 12. T1
+### 13. T1
 
 **Status:** ⬜ Not started
 
 The developer starts the application in Visual Studio and confirms it starts without error.
 
-### 13. T2
+### 14. T2
 
 **Status:** ⬜ Not started
 
@@ -232,12 +260,12 @@ The smoke set plus `startup-and-degradation/07`, against a build of the branch o
 landed, whose smoke steps fail until then, and once #543 has. Every step passes (ADR 029), or this issue stays
 `In progress`.
 
-### 14. Changelog
+### 15. Changelog
 
 **Status:** ⬜ Not started
 
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #462 in
-`unreleased.issues`; no highlight. Written at *Waiting for release*, after step 13.
+`unreleased.issues`; no highlight. Written at *Waiting for release*, after step 14.
 
 ---
 
@@ -255,6 +283,7 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
 | 10 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer'` returns nothing |
-| 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 12 | ❌ | T1: the application starts | Live | Step 12, the developer's confirmation |
-| 13 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 13's record |
+| 11 | ❌ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
+| 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 13 | ❌ | T1: the application starts | Live | Step 13, the developer's confirmation |
+| 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record |
