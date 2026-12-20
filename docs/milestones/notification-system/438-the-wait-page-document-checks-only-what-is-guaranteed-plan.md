@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Execute: start step 6.** Steps 2, 4 and 5 are done; step 3 is done but for doc 03's half of row 1, read after step 6,
-and doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
+**Execute: start step 7.** Steps 2, 4, 5 and 6 are done; step 3 is done but for doc 19's pass, read in step
+10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -130,8 +130,8 @@ is not touched (decision B). The `.csx` script is not compiled by the build.
 
 ### 3. Re-verify the two original defects
 
-**Status:** 🔄 Partly done, 2026-12-20: what can be read now holds; doc 03's half of row 1 waits for step 6,
-and doc 19's pass for step 10.
+**Status:** 🔄 Partly done, 2026-12-20: what can be read now holds, doc 03's half of row 1 included after
+step 6; doc 19's pass waits for step 10.
 
 Decision A. Read both documents as they stand and run verification rows 1 and 2. Doc 03's half of row 1 is
 read again after step 6, against the rewritten document.
@@ -202,7 +202,7 @@ the old script until step 6 rewrites it; no test reads a document's script links
 
 ### 6. Rewrite `startup-and-degradation/03`
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-20
 
 - **Title:** from container start, `/health` answers without refusing once it has answered, and reaches ready;
   every endpoint then answers.
@@ -228,6 +228,16 @@ the old script until step 6 rewrites it; no test reads a document's script links
 
 README line 505's reference becomes `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup`, which is where
 `/version`'s startup gate is now proven. The smoke table's title follows the document's.
+
+**Written 2026-12-20.** Step 1 also reads the record's `finalStatus=200` with TestProbe. Until step 7 measures
+it, the Observed effect carries no `**Measured**` marker, so the document is listed under *Observed effects
+awaiting measurement* (36 → 37 of 88), as `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` requires;
+step 7 removes the row. The Canary keeps the 2026-11-01 pre-fix readings, labelled as taken against the
+previous steps, since they are the evidence for what the in-process tests now prove. Cleanup also deletes the
+no-listener control's record. Read with the Grep tool: `api/v1/version` matches only step 2 (line 74);
+`**Deterministic:** yes` matches and `What varies` nothing; `StartupWaitMiddlewareTests` and
+`StartupWindowTests` both match under *Explicitly not covered here*; `startup-window` matches nothing in the
+suite, `scripts/testing` or the solution. `RepositoryStructureTests` and the suite tests pass, 148/148.
 
 ### 7. Run the rewritten document
 
@@ -273,16 +283,16 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | Defect 1 stays fixed: no read of the startup window expects `200` from `/version`, and the browser case sends a browser's `Accept` | Unit test + Live | `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass; after step 6, `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'api/v1/version'` matches only step 2, which follows the watcher's `200` |
+| 1 | ✅ | Defect 1 stays fixed: no read of the startup window expects `200` from `/version`, and the browser case sends a browser's `Accept` | Unit test + Live | `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass; after step 6, `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'api/v1/version'` matches only step 2, which follows the watcher's `200` |
 | 2 | ❌ | Defect 2 stays fixed: `import-and-staged-actions/19` checks `Season` and carries no expected-type list | Live | `Select-String -Path docs/automated-testing/import-and-staged-actions/19-*.md -Pattern 'entityTypes.Season','seasons='` matches both; `-Pattern 'expectedInLog'` returns nothing; the document passes in step 10's smoke run |
 | 3 | ✅ | The application answers while initialisation runs: `/health` `starting` and a gated read `503`, both `200` once it completes | Unit test | `StartupWindowTests` (3) pass; the first two red with initialisation moved ahead of `StartAsync` (step 4) |
 | 4 | ✅ | The factory is unchanged and still waits for startup | Unit test + Live | `git diff 5bd5bb58 -- tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs` is empty; `StartupReadinessTests` and `WebApplicationFactoryUsageGuardTests` pass |
-| 5 | ❌ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
-| 6 | ❌ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
+| 5 | ✅ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
+| 6 | ✅ | Doc 03 names where the window is proven | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'StartupWaitMiddlewareTests','StartupWindowTests'` matches both, under `## Explicitly not covered here` |
 | 7 | ❌ | Doc 03 passes three runs of the same build with the same result | Live | Step 7's record: three runs, every step and the cleanup passing, each watcher record ending `200` with no refusal after the first answer |
 | 8 | ✅ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
-| 9 | ❌ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
-| 10 | ❌ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
+| 9 | ✅ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
+| 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
 | 11 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 12 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record |
