@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Wait: step 9 is the developer's T1, and step 10's T2 is blocked until #469 and #472 land.** Steps 2 and 4 to 8
-are done; step 3 is done but for doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
+**Execute step 10, T2, once this branch carries the fixes for #469 and #472.** They have landed on
+`feature/notification-system` (`e935bb27`). Steps 2 and 4 to 9 are done; step 3 is done but for doc 19's pass,
+read in step 10. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -289,9 +290,14 @@ none failed, 0 warnings, 0 errors.
 
 ### 9. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done
 
 The developer starts the application in Visual Studio and confirms it starts without error.
+
+**2026-12-20:** the developer started the application in Visual Studio on `feature/notification-system` at
+`e935bb27`, which contains this branch up to `d5fca97e` along with #462, #469 and #472, on .NET 11. It ran twice,
+once on an existing database (Data migrated v3 to v30, App v5 to v9) and once with no database (fresh baseline,
+795 quotes seeded). Both runs reached *Quotinator ready*.
 
 ### 10. T2
 
@@ -326,5 +332,5 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 9 | ✅ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
 | 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
 | 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 12 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 12 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record |
