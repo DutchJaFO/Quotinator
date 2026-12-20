@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 3.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: start step 4.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -121,14 +121,30 @@ files were added.
 
 ### 3. Write the failing tests
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Both red tests confirmed red against `bc9d3ea8`, each on its own claim:
+`ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation` failed *Expected collection to contain exactly one
+element*, actual count 0; `Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation` passed both
+preconditions (`/health` `503` before, `200` after the repair) and failed the same way, the listing having answered
+`200`. The control's mutation proof is below.
 
 The issue's tests, each confirmed red against the current code where it should be:
 
 - `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation`: one active
   `reseedrecommended` notification after a completed Reset. Red.
 - `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation`: none after a refused
-  Reset. Green before and after: the control that the fix writes the recommendation on success only.
+  Reset. It holds today, since the executor never writes a recommendation, so it is proven by mutation before any
+  code changes: a temporary write of a `ReseedRecommended` notification at the top of the executor's
+  `DatabaseReset` case turns it red, and reverting that write turns it green. Both runs are recorded here. It must
+  stay green after step 4.
+
+  **Proven 2026-12-20** on `bc9d3ea8` plus the new test, `dotnet test tests/Quotinator.Api.Tests --configuration
+  Release --filter "FullyQualifiedName~NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation"`:
+
+  | Run | Executor | Result |
+  |---|---|---|
+  | 1 | As committed | Passed |
+  | 2 | `await notificationWriter.WriteAsync(NotificationType.ActionRequired, "mutation", null, metadataKind: NotificationMetadataKind.ReseedRecommended);` added above `ResetAsync` | Failed: `Expected collection to be empty`, expected count 0, actual count 1 |
+  | 3 | Mutation reverted with `git checkout`, `git diff` on the file empty | Passed |
 - `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`: a host started on
   a file that is not a database, the degraded page's route taken by resolving `INotificationActionExecutor` from
   that host and executing `DatabaseReset`; afterwards `/health` reads `200` and `GET /api/v1/notifications`

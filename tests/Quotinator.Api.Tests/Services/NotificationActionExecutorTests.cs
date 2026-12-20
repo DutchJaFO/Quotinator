@@ -248,6 +248,44 @@ public class NotificationActionExecutorTests
     }
 
     /// <summary>
+    /// #472: a completed Reset leaves the database with no quotes, so a Reset run from a notification's action
+    /// recommends a reseed exactly as <c>POST /admin/database/reset</c> does
+    /// (<c>AdminEndpointsTests.Reset_Success_WritesReseedRecommendation</c>).
+    /// </summary>
+    [TestMethod]
+    public async Task ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation()
+    {
+        FakeNotificationWriter notificationWriter = new();
+        NotificationActionExecutor executor = CreateExecutor(notificationWriter: notificationWriter);
+
+        await executor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset);
+
+        Assert.ContainsSingle(
+            notificationWriter.WrittenMetadata.Where(m => m.Kind == NotificationMetadataKind.ReseedRecommended),
+            "A successful Reset must recommend a reseed exactly once: the database now holds no quote content.");
+    }
+
+    /// <summary>
+    /// #472: a Reset that refused to run left the database untouched, so there is nothing to recommend. The
+    /// counterpart of <c>AdminEndpointsTests.Reset_WhenRefused_WritesNoReseedRecommendation</c>, for the route
+    /// a notification's action and the degraded page's repair control take.
+    /// </summary>
+    [TestMethod]
+    public async Task DatabaseReset_WhenRefused_WritesNoReseedRecommendation()
+    {
+        FakeNotificationWriter notificationWriter = new();
+        NotificationActionExecutor executor = CreateExecutor(
+            dbInitializer: new SpyDatabaseInitializer { ResetResult = DatabaseOperationResult.RefusedForBackup(BackupOutcome.BudgetExceeded, BackupGuardedStep.Reset) },
+            notificationWriter: notificationWriter);
+
+        await executor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset);
+
+        Assert.IsEmpty(
+            notificationWriter.WrittenMetadata.Where(m => m.Kind == NotificationMetadataKind.ReseedRecommended),
+            "The reset never ran, so the content is still there and recommending a reseed would be wrong.");
+    }
+
+    /// <summary>
     /// The originating notification's payload reaches the executor (#312 step 7). DatabaseReset ignores
     /// it (a schema-version overshoot is resolved for the whole database, so there is nothing to narrow),
     /// but the channel has to be proven to carry the value, or #304's Reseed inherits an untested seam
