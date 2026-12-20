@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Description>Developer-only tool: a source server automated-testing documents control, so the source refresh is tested without GitHub (#462). Not part of the shipped product.</Description>
+  </PropertyGroup>
+
+</Project>

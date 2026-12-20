@@ -38,7 +38,7 @@ public class SeriesUniverseNameResolverTests
         SqliteImportBatchRepository importBatches = new(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance);
         ImportActionReader actionReader  = new(_factory);
         ImportActionWriter actionWriter  = new(_factory);
-        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, _factory);
+        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, _factory, importBatches);
         SqliteImportActionService actionService = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<Quotinator.Core.Entities.QuoteEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<Quotinator.Core.Entities.SourceEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),

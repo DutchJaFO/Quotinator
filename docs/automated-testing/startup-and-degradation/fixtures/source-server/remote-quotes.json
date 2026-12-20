@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "46200000-0000-4000-8000-00000000000b",
+      "quote": "Test quote B, served only by the source server startup-and-degradation/07 controls; present in no bundled file and not in the local copy.",
+      "originalLanguage": "en",
+      "source": "Quotinator Test Harness",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

@@ -57,7 +57,7 @@ public class SourceCacheWiringTests
         SeedBatch batch         = new([new SeedFile(CuratedFile, null)], ManifestPolicy.HardcodedDefault, "bundled sources");
         ImportActionReader actionReader  = new(factory);
         ImportActionWriter actionWriter  = new(factory);
-        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, factory);
+        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, factory, importBatches);
         SqliteImportActionService actionService = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
@@ -160,7 +160,7 @@ public class SourceCacheWiringTests
             ManifestPolicy.HardcodedDefault, "bundled sources");
         ImportActionReader actionReader  = new(factory);
         ImportActionWriter actionWriter  = new(factory);
-        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, factory);
+        ImportActionResolutionCoordinator coordinator   = new(actionReader, actionWriter, factory, importBatches);
         SqliteImportActionService actionService = new(actionReader, coordinator, actionWriter, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
@@ -199,7 +199,7 @@ public class SourceCacheWiringTests
         SeedBatch batch = new([new SeedFile(missingPath, null)], ManifestPolicy.HardcodedDefault, "bundled sources");
         ImportActionReader actionReader2  = new(factory);
         ImportActionWriter actionWriter2  = new(factory);
-        ImportActionResolutionCoordinator coordinator2   = new(actionReader2, actionWriter2, factory);
+        ImportActionResolutionCoordinator coordinator2   = new(actionReader2, actionWriter2, factory, importBatches);
         SqliteImportActionService actionService2 = new(actionReader2, coordinator2, actionWriter2, NoOpAuditEntryWriter.Instance, NoOpChangeWriter.Instance,
             new SqliteRestorableRepository<QuoteEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),

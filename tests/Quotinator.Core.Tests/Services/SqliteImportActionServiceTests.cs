@@ -94,7 +94,7 @@ public class SqliteImportActionServiceTests
 
         _actionReader = new ImportActionReader(_factory);
         _actionWriter = new ImportActionWriter(_factory);
-        _coordinator  = new ImportActionResolutionCoordinator(_actionReader, _actionWriter, _factory);
+        _coordinator  = new ImportActionResolutionCoordinator(_actionReader, _actionWriter, _factory, importBatches);
         _service      = new SqliteImportActionService(_actionReader, _coordinator, _actionWriter, NoOpAuditEntryWriter.Instance, new ChangeWriter(_factory),
             new SqliteRestorableRepository<QuoteEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
             new SqliteRestorableRepository<SourceEntity>(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance),
@@ -676,12 +676,49 @@ public class SqliteImportActionServiceTests
         Guid batchId = Guid.NewGuid();
         await PlanAndStageAsync([BuildQuote(id)], batchId, DuplicateResolutionPolicy.Review);
 
-        ImportActionBatchStatusResponse? pending =
+        ImportActionApplyBatchResult pending =
             await _service.ApplyBatchAsync(batchId.ToString("D"), cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNotNull(pending, "This batch is staged for review, so it must report pending actions rather than applying.");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.StillPending, pending.Outcome, "This batch is staged for review, so it must report pending actions rather than applying.");
         Assert.IsEmpty(_notificationWriter.DismissByTriggerCalls,
             "Nothing was applied, so nothing resolved the recommendation.");
+    }
+
+    /// <summary>
+    /// #469: a batch that does not exist changes nothing. Before, it read as applied, and the success path
+    /// dismissed a reseed recommendation that was still true, with nothing imported.
+    /// </summary>
+    [TestMethod]
+    public async Task ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation()
+    {
+        string unknown = Guid.NewGuid().ToString("D");
+
+        ImportActionApplyBatchResult result = await _service.ApplyBatchAsync(unknown, cancellationToken: TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.BatchNotFound, result.Outcome);
+        Assert.IsEmpty(_notificationWriter.DismissByTriggerCalls, "Nothing was imported, so nothing resolved the recommendation.");
+        Assert.IsEmpty(_notificationWriter.DismissByTriggerAndBatchCalls, "No batch was reviewed, so no review alert was resolved.");
+        using SqliteConnection conn = new($"Data Source={_dbPath}");
+        await conn.OpenAsync(TestContext.CancellationToken);
+        Assert.AreEqual(0, await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Import_Batch WHERE LOWER(Id) = LOWER(@id)", new { id = unknown }),
+            "Nothing may be written for a batch that does not exist.");
+    }
+
+    /// <summary>
+    /// #469: the control for the lookup. A batch that exists with no actions left, as after <c>purgeOnSuccess</c>,
+    /// still applies as it did: reported applied, the recommendation dismissed. A fix that refused every empty
+    /// batch would fail here.
+    /// </summary>
+    [TestMethod]
+    public async Task ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour()
+    {
+        Guid batchId = Guid.NewGuid();
+        await PlanAndStageAsync([], batchId, DuplicateResolutionPolicy.NewestWins);
+
+        ImportActionApplyBatchResult result = await _service.ApplyBatchAsync(batchId.ToString("D"), cancellationToken: TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
+        Assert.Contains(NotificationDismissTrigger.Reseed, _notificationWriter.DismissByTriggerCalls);
     }
 
     /// <summary>
@@ -754,9 +791,9 @@ public class SqliteImportActionServiceTests
         Guid batchId = Guid.NewGuid();
         await PlanAndStageAsync([BuildQuote("41111111-1111-4111-8111-111111111111")], batchId, DuplicateResolutionPolicy.NewestWins);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result, "Nothing pending — the whole batch must apply");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"Nothing pending — the whole batch must apply");
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
         Assert.AreEqual(1, await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Quotinator_Quote"));
@@ -781,9 +818,9 @@ public class SqliteImportActionServiceTests
         PagedItems<ImportActionSummaryResponse> page = await _service.GetPagedAsync(lowercaseBatchId, null, null, 1, 50, TestContext.CancellationToken);
         Assert.AreEqual(2, page.TotalCount, "Quote + Source actions for a brand-new quote with no character");
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(lowercaseBatchId, cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(lowercaseBatchId, cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result, "Nothing pending — the whole batch must apply despite the lowercase batch id");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"Nothing pending — the whole batch must apply despite the lowercase batch id");
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
         Assert.AreEqual(1, await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Quotinator_Quote"));
@@ -798,10 +835,10 @@ public class SqliteImportActionServiceTests
         Guid batchId = Guid.NewGuid();
         await PlanAndStageAsync([BuildQuote(id)], batchId, DuplicateResolutionPolicy.Review);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNotNull(result);
-        Assert.HasCount(1, result!.PendingActionIds);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.StillPending, result.Outcome);
+        Assert.HasCount(1, result.PendingActionIds);
     }
 
     /// <summary>
@@ -825,8 +862,8 @@ public class SqliteImportActionServiceTests
         {
             QuoteText = new FieldDecision { Choice = FieldResolutionChoice.Replace },
         }, TestContext.CancellationToken);
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result, "The batch's only action was decided — nothing should remain pending");
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"The batch's only action was decided — nothing should remain pending");
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -845,9 +882,9 @@ public class SqliteImportActionServiceTests
         IReadOnlyList<ImportActionEntity> actions = await PlanAndStageAsync([BuildQuote(id)], Guid.NewGuid(), DuplicateResolutionPolicy.NewestWins);
         string batchId = actions[0].BatchId;
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result, "a single unambiguous Add applies fully — nothing should remain pending");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"a single unambiguous Add applies fully — nothing should remain pending");
         IReadOnlyList<ImportActionEntity> remaining = await _actionReader.GetAllForBatchAsync(batchId);
         Assert.IsEmpty(remaining, "purgeOnSuccess=true on a fully-applied batch must purge its Import_Action rows");
     }
@@ -859,9 +896,9 @@ public class SqliteImportActionServiceTests
         IReadOnlyList<ImportActionEntity> actions = await PlanAndStageAsync([BuildQuote(id)], Guid.NewGuid(), DuplicateResolutionPolicy.NewestWins);
         string batchId = actions[0].BatchId;
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId, cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId, cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
         IReadOnlyList<ImportActionEntity> remaining = await _actionReader.GetAllForBatchAsync(batchId);
         Assert.IsNotEmpty(remaining, "the default (purgeOnSuccess=false) must never purge — this is the pre-#249 behaviour every existing caller relies on");
     }
@@ -874,9 +911,9 @@ public class SqliteImportActionServiceTests
         IReadOnlyList<ImportActionEntity> actions = await PlanAndStageAsync([BuildQuote(id)], Guid.NewGuid(), DuplicateResolutionPolicy.Review);
         string batchId = actions[0].BatchId;
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNotNull(result, "an undecided Review-policy Modify must still be pending");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.StillPending, result.Outcome, "an undecided Review-policy Modify must still be pending");
         IReadOnlyList<ImportActionEntity> remaining = await _actionReader.GetAllForBatchAsync(batchId);
         Assert.IsNotEmpty(remaining, "purgeOnSuccess must have no effect when the batch didn't fully apply");
     }
@@ -900,8 +937,8 @@ public class SqliteImportActionServiceTests
             new SqliteImportBatchRepository(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance), _factory,
             NoOpNotificationWriter.Instance);
 
-        ImportActionBatchStatusResponse? result = await serviceWithRealAudit.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await serviceWithRealAudit.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         await conn.OpenAsync(TestContext.CancellationToken);
@@ -918,8 +955,8 @@ public class SqliteImportActionServiceTests
         IReadOnlyList<ImportActionEntity> actions = await PlanAndStageAsync([BuildQuote(id)], Guid.NewGuid(), DuplicateResolutionPolicy.NewestWins);
         string batchId = actions[0].BatchId;
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batchId, purgeOnSuccess: true, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         ImportBatchStateException ex = await Assert.ThrowsExactlyAsync<ImportBatchStateException>(
             () => _service.ReverseBatchAsync(batchId, cancellationToken: TestContext.CancellationToken));
@@ -975,9 +1012,9 @@ public class SqliteImportActionServiceTests
 
         Guid batch2 = Guid.NewGuid();
         await PlanAndStageAsync([quote], batch2, DuplicateResolutionPolicy.NewestWins);
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result, "Nothing pending — re-adding previously soft-deleted content must apply cleanly");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"Nothing pending — re-adding previously soft-deleted content must apply cleanly");
         using SqliteConnection verifyConn = new($"Data Source={_dbPath}");
         verifyConn.Open();
         Assert.AreEqual(0, await verifyConn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Quotinator_Quote WHERE Id = @id AND IsDeleted = 1", new { id = quoteId }));
@@ -1006,9 +1043,9 @@ public class SqliteImportActionServiceTests
 
         Guid batch2 = Guid.NewGuid();
         await PlanAndStageAsync([quote], batch2, DuplicateResolutionPolicy.NewestWins);
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
 
-        Assert.IsNull(result, "Re-import after reversal must apply cleanly, not throw a FOREIGN KEY constraint error");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"Re-import after reversal must apply cleanly, not throw a FOREIGN KEY constraint error");
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
         Assert.AreEqual(1, await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Quotinator_Quote WHERE UPPER(Id) = UPPER(@id) AND IsDeleted = 0", new { id = quote.Id }));
@@ -1702,8 +1739,8 @@ public class SqliteImportActionServiceTests
         ImportActionEntity sourceAction = actions.Single(a => a.EntityType == "Source");
         Assert.AreEqual(ImportActionStatus.Decided, sourceAction.Status.Parsed, "NewestWins resolves immediately");
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -1725,8 +1762,8 @@ public class SqliteImportActionServiceTests
         ImportActionEntity sourceAction = actions.Single(a => a.EntityType == "Source");
         Assert.AreEqual(ImportActionStatus.Decided, sourceAction.Status.Parsed);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -1747,8 +1784,8 @@ public class SqliteImportActionServiceTests
         ImportActionEntity sourceAction = actions.Single(a => a.EntityType == "Source");
         Assert.AreEqual(ImportActionStatus.Decided, sourceAction.Status.Parsed);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -1782,8 +1819,8 @@ public class SqliteImportActionServiceTests
             SourceSeriesId = new FieldDecision { Choice = FieldResolutionChoice.Replace },
         }, TestContext.CancellationToken);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result, "Every action in the batch (the Series Add and the now-Decided Source Modify) must apply cleanly");
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(sourceAction.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome,"Every action in the batch (the Series Add and the now-Decided Source Modify) must apply cleanly");
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2216,8 +2253,8 @@ public class SqliteImportActionServiceTests
         ImportActionEntity action = actions.Single(a => a.EntityType == "Person");
         Assert.AreEqual(ImportActionKind.Add, action.ActionType.Parsed);
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2238,8 +2275,8 @@ public class SqliteImportActionServiceTests
         ImportActionEntity action = actions.Single(a => a.EntityType == "Person");
         Assert.AreEqual(ImportActionStatus.Decided, action.Status.Parsed, "NewestWins resolves immediately");
 
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2315,8 +2352,8 @@ public class SqliteImportActionServiceTests
         Guid batch2 = Guid.NewGuid();
         await PlanAndStageAsync([], batch2, DuplicateResolutionPolicy.NewestWins,
             people: [new PersonEntryDto { Id = id, Name = "Fresh Name After Undo" }]);
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2414,8 +2451,8 @@ public class SqliteImportActionServiceTests
         Guid batch2 = Guid.NewGuid();
         await PlanAndStageAsync([], batch2, DuplicateResolutionPolicy.NewestWins,
             characters: [new CharacterEntryDto { Id = id, Name = "Fresh Name After Undo", SourceTitle = "Existing Film", SourceType = QuoteType.Movie }]);
-        ImportActionBatchStatusResponse? result = await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(result);
+        ImportActionApplyBatchResult result =await _service.ApplyBatchAsync(batch2.ToString("D").ToUpperInvariant(), cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2485,8 +2522,8 @@ public class SqliteImportActionServiceTests
         {
             SeriesName = new FieldDecision { Choice = FieldResolutionChoice.Replace },
         }, TestContext.CancellationToken);
-        ImportActionBatchStatusResponse? stillPending = await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(stillPending, "The batch must apply cleanly once its only action is decided");
+        ImportActionApplyBatchResult stillPending =await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, stillPending.Outcome,"The batch must apply cleanly once its only action is decided");
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();
@@ -2509,8 +2546,8 @@ public class SqliteImportActionServiceTests
         {
             UniverseName = new FieldDecision { Choice = FieldResolutionChoice.Replace },
         }, TestContext.CancellationToken);
-        ImportActionBatchStatusResponse? stillPending = await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
-        Assert.IsNull(stillPending, "The batch must apply cleanly once its only action is decided");
+        ImportActionApplyBatchResult stillPending =await _service.ApplyBatchAsync(action.BatchId, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, stillPending.Outcome,"The batch must apply cleanly once its only action is decided");
 
         using SqliteConnection conn = new($"Data Source={_dbPath}");
         conn.Open();

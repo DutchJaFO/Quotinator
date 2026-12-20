@@ -845,12 +845,12 @@ public sealed class QuotinatorDatabaseInitializer(
                 foreach (RetirableRuleFinding finding in retirableRuleFindings)
                     Logger.LogRetirableRule(fileName, finding.EntityType, finding.EntityId, finding.Field);
 
-                ImportActionBatchStatusResponse? applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Seed);
+                ImportActionApplyBatchResult applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Seed);
 
-                // #374: `applyResult is null` alone no longer means "every action in this batch is
+                // #374: an `Applied` outcome alone no longer means "every action in this batch is
                 // resolved": TryApplyBatchAsync's isolated hold lets an unrelated Blocked/Pending Add
                 // (e.g. a quote-uniqueness collision, or a series-capable Source's own date conflict)
-                // apply everything else around it instead of holding the whole batch, so `null` can come
+                // apply everything else around it instead of holding the whole batch, so `Applied` can come
                 // back with that one action still genuinely outstanding. Checked directly against the
                 // actions this same batch staged, not re-derived from applyResult's own (now narrower)
                 // list, so the alert and the purge-eligibility below see the true remaining state.
@@ -861,7 +861,7 @@ public sealed class QuotinatorDatabaseInitializer(
                 // describes) can still genuinely apply/confirm cleanly on its own terms, independent of
                 // a handful of permanent conflicts sitting in an unrelated, still-active alert elsewhere.
                 bool hasOutstandingReviewItems = actions.Any(a => a.Status.Parsed is ImportActionStatus.Pending or ImportActionStatus.Blocked or ImportActionStatus.Stale);
-                if (applyResult is null && !hasOutstandingReviewItems)
+                if (applyResult.Outcome is ImportActionApplyBatchOutcome.Applied && !hasOutstandingReviewItems)
                 {
                     int imported = actions.Count(a => a.EntityType == ImportActionEntityTypes.Quote && a.ActionType.Parsed == ImportActionKind.Add);
                     // #374: Skip alone excluded; see ConfirmFileAppliedCleanlyAsync's Modified count for why Review must not be.

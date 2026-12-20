@@ -1239,7 +1239,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [notifications-and-changelog/11-clean-reseed-confirmation.md](notifications-and-changelog/11-clean-reseed-confirmation.md) | The confirmation count per file, and the breakdown's own totals against its parts |
 | [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |
 | [notifications-and-changelog/13-notification-layout.md](notifications-and-changelog/13-notification-layout.md) | The computed `white-space`, the line-box count, and the dialog's height against a non-zero viewport |
-
 ---
 
 ## Where things live
@@ -1262,6 +1261,7 @@ The tools this suite runs on:
 | [`startup-health-watch.csx`](../../scripts/testing/startup-health-watch.csx) | Watches `/api/v1/health` from container start for [`startup-and-degradation/03`](startup-and-degradation/03-startup-wait-page.md): no answer only before the first, then only `503` *starting* or `200` *healthy*, until `200` within a limit; writes what it saw as a JSON record |
 | [`capture-page.csx`](../../scripts/testing/capture-page.csx) | Load a page headless, run a committed page script (`--script-file`), write its result (`--result-out`) and a PNG |
 | [`TestProbe`](../../tools/Quotinator.Tools.TestProbe/README.md) | Every assertion and set-up step between commands: wait for a field, assert on JSON from a file, set up and check files, count a container's log, damage a database file through its documented format |
+| [`SourceServer`](../../tools/Quotinator.Tools.SourceServer/README.md) | A source server a test controls, so the source refresh is tested without GitHub: up or down by container state, a chosen error status or an unusable body, and a record of what it received. Its README's *Using it from a T2 document* sets out how a document starts it, waits for it and reads it |
 | [`execute-sql.csx`](../../scripts/testing/execute-sql.csx) | Run SQL against a database file, to break or repair it from the host side |
 | [`sqlite-storage-probe.csx`](../../scripts/testing/sqlite-storage-probe.csx) | Measure what SQLite reports about a file's storage |
 | [`corrupt-csv-cell.csx`](../../scripts/testing/corrupt-csv-cell.csx) | Damage one cell of an exported CSV, so a re-import has something to reject |

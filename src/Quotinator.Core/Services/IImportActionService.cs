@@ -82,15 +82,20 @@ public interface IImportActionService
     Task UndoDecisionAsync(Guid actionId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Attempts to apply every action sharing <paramref name="batchId"/>. Returns <c>null</c> if the
-    /// whole batch was applied; otherwise the ids still pending a decision. <paramref name="initiatedByType"/>
+    /// Attempts to apply every action sharing <paramref name="batchId"/>, through
+    /// <see cref="IImportActionCoordinator.TryApplyBatchAsync"/>. A batch that does not exist (#469) changes
+    /// nothing: no action is applied, no notification dismissed, nothing purged. <paramref name="initiatedByType"/>
     /// records who's applying it (the live import endpoint, startup seeding, or a manual apply of an
     /// already-decided batch) in every <c>System_ChangeLog</c> row this produces.
     /// </summary>
+    /// <returns>
+    /// <see cref="ImportActionApplyBatchOutcome.Applied"/>, <see cref="ImportActionApplyBatchOutcome.StillPending"/>
+    /// with the ids still pending a decision, or <see cref="ImportActionApplyBatchOutcome.BatchNotFound"/>.
+    /// </returns>
     /// <param name="batchId">The batch to apply.</param>
     /// <param name="initiatedByType">Recorded in every <c>System_ChangeLog</c> row this produces.</param>
     /// <param name="purgeOnSuccess">
-    /// #249: when <c>true</c> and the batch applies fully (return value is <c>null</c>), that batch's
+    /// #249: when <c>true</c> and the batch applies fully (<see cref="ImportActionApplyBatchOutcome.Applied"/>), that batch's
     /// <c>Import_Action</c> rows are hard-deleted immediately as part of this same call, with an
     /// <c>Audit_Entry</c> row recording the purge. Has no effect when the batch still has pending
     /// actions. Forfeits <c>ReverseBatchAsync</c> for this batch — its resolution-tracking rows are
@@ -102,7 +107,7 @@ public interface IImportActionService
     /// field and has no single answer, so it passes <see langword="null"/>.
     /// </param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    Task<ImportActionBatchStatusResponse?> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default);
+    Task<ImportActionApplyBatchResult> ApplyBatchAsync(string batchId, InitiatorType initiatedByType = InitiatorType.WriteEndpoint, bool purgeOnSuccess = false, NotificationResolution? resolution = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Discards every action sharing <paramref name="batchId"/> that still awaits a decision. A plan-time
