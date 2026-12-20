@@ -41,3 +41,4 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [Two "A task was canceled" errors appear about three minutes after a page was closed](two-task-cancelled-exceptions-three-minutes-after-a-page-closes.md) | No | 1.9.0-alpha, the only version measured |
 | [A page capture starts a fresh browser because the page produced no frames](a-page-capture-stops-producing-frames.md) | No | test tooling, not the application |
 | [Files named quotinatordata.db-wal and quotinatordata.db-shm appear beside the database](database-wal-and-shm-files-beside-the-database.md) | No | all |
+| [A restore or build reports "Failed to load prune package data"](restore-reports-failed-to-load-prune-package-data.md) | No | building with a .NET 11 SDK, not the application |
