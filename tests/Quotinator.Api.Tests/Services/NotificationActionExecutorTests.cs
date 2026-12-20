@@ -60,8 +60,8 @@ public class NotificationActionExecutorTests
         string batchId = Guid.NewGuid().ToString("D");
         FakeImportActionService importActions = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(
             NotificationDismissTrigger.ImportReviewResolved, ReviewPayload(batchId), FieldResolutionChoice.Keep);
@@ -82,8 +82,8 @@ public class NotificationActionExecutorTests
         string batchId = Guid.NewGuid().ToString("D");
         FakeImportActionService importActions = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(
             NotificationDismissTrigger.ImportReviewResolved, ReviewPayload(batchId), FieldResolutionChoice.Replace);
@@ -101,8 +101,8 @@ public class NotificationActionExecutorTests
     {
         FakeImportActionService importActions = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
             executor.ExecuteAsync(NotificationDismissTrigger.ImportReviewResolved, ReviewPayload(Guid.NewGuid().ToString("D"))));
@@ -119,8 +119,8 @@ public class NotificationActionExecutorTests
     {
         FakeImportActionService importActions = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
             executor.ExecuteAsync(NotificationDismissTrigger.ImportReviewResolved, ReviewPayload(Guid.NewGuid().ToString("D"))));
@@ -134,8 +134,8 @@ public class NotificationActionExecutorTests
     {
         FakeImportActionService importActions = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, importActions, new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
             executor.ExecuteAsync(NotificationDismissTrigger.ImportReviewResolved, metadata: null, FieldResolutionChoice.Keep));
@@ -148,8 +148,8 @@ public class NotificationActionExecutorTests
     public void CanExecute_ImportReviewResolved_ReturnsTrue()
     {
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         Assert.IsTrue(executor.CanExecute(NotificationDismissTrigger.ImportReviewResolved));
     }
@@ -158,8 +158,8 @@ public class NotificationActionExecutorTests
     public void CanExecute_DatabaseReset_ReturnsTrue()
     {
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         Assert.IsTrue(executor.CanExecute(NotificationDismissTrigger.DatabaseReset));
     }
@@ -169,8 +169,8 @@ public class NotificationActionExecutorTests
     public void CanExecute_Reseed_ReturnsTrue()
     {
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), new DatabaseHealthState(), new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), new DatabaseHealthState(), Completion(), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         Assert.IsTrue(executor.CanExecute(NotificationDismissTrigger.Reseed));
     }
@@ -182,8 +182,8 @@ public class NotificationActionExecutorTests
         SpyDatabaseInitializer dbInitializer = new();
         FakeNotificationWriter notificationWriter = new();
         NotificationActionExecutor executor = new(
-            dbInitializer, new DatabaseHealthState(), notificationWriter,
-            new SpyAppVersionTracker(), new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            dbInitializer, new DatabaseHealthState(), Completion(writer: notificationWriter), notificationWriter,
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(NotificationDismissTrigger.Reseed);
 
@@ -213,8 +213,8 @@ public class NotificationActionExecutorTests
         health.MarkFailed("some prior failure");
         SpyAppVersionTracker appVersionTracker = new();
         NotificationActionExecutor executor = new(
-            new SpyDatabaseInitializer(), health, new FakeNotificationWriter(),
-            appVersionTracker, new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            new SpyDatabaseInitializer(), health, Completion(health, tracker: appVersionTracker), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(NotificationDismissTrigger.Reseed);
 
@@ -233,7 +233,7 @@ public class NotificationActionExecutorTests
         FakeNotificationWriter notificationWriter = new();
         SpyAppVersionTracker appVersionTracker = new();
         NotificationActionExecutor executor = new(
-            dbInitializer, health, notificationWriter, appVersionTracker, new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            dbInitializer, health, Completion(health, notificationWriter, appVersionTracker), notificationWriter, NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset);
 
@@ -317,8 +317,8 @@ public class NotificationActionExecutorTests
         SpyDatabaseInitializer dbInitializer = new();
         DatabaseHealthState health = new();
         NotificationActionExecutor executor = new(
-            dbInitializer, health, new FakeNotificationWriter(), new SpyAppVersionTracker(),
-            new FakeVersionService(), NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
+            dbInitializer, health, Completion(health), new FakeNotificationWriter(),
+            NullLogger<NotificationActionExecutor>.Instance, new FakeImportActionService(), new FakeImportBatchRepository(), NoBackups(), BackupsFor(new SpyDatabaseInitializer()), NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance, new NotificationConditionChecks([], NullLogger<NotificationConditionChecks>.Instance), new RecordingResultRecorder());
 
         await executor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset);
 
@@ -331,6 +331,16 @@ public class NotificationActionExecutorTests
     private const string LiveBatch = "7f00000a-0000-4000-8000-00000000000b";
     private const string GoneBatch = "7f00000c-0000-4000-8000-00000000000d";
 
+    /// <summary>
+    /// #472: what follows a successful Reset, over the same health state and writer the executor is given, so a
+    /// test asserting on either sees what the completion did.
+    /// </summary>
+    private static ResetCompletion Completion(
+        DatabaseHealthState? health = null, FakeNotificationWriter? writer = null, IAppVersionTracker? tracker = null) =>
+        new(health ?? new DatabaseHealthState(), new FakeNotificationReader(), writer ?? new FakeNotificationWriter(),
+            NoOpNotificationTextSource.Instance, tracker ?? new SpyAppVersionTracker(), new FakeVersionService(),
+            NullLogger<ResetCompletion>.Instance);
+
     private static NotificationActionExecutor CreateExecutor(
         FakeImportBatchRepository? importBatches = null, SpyDatabaseInitializer? dbInitializer = null, IDatabaseBackupReader? backupReader = null,
         DatabaseHealthState? health = null, FakeNotificationWriter? notificationWriter = null, RecordingAuditEntryWriter? auditWriter = null,
@@ -339,9 +349,10 @@ public class NotificationActionExecutorTests
     {
         SpyDatabaseInitializer db = dbInitializer ?? new SpyDatabaseInitializer();
         IAuditEntryWriter audit = (IAuditEntryWriter?)auditWriter ?? NoOpAuditEntryWriter.Instance;
+        DatabaseHealthState state = health ?? new DatabaseHealthState();
+        FakeNotificationWriter writer = notificationWriter ?? new FakeNotificationWriter();
         return new(
-            db, health ?? new DatabaseHealthState(), notificationWriter ?? new FakeNotificationWriter(),
-            new SpyAppVersionTracker(), new FakeVersionService(), logger ?? NullLogger<NotificationActionExecutor>.Instance,
+            db, state, Completion(state, writer), writer, logger ?? NullLogger<NotificationActionExecutor>.Instance,
             new FakeImportActionService(), importBatches ?? new FakeImportBatchRepository(),
             backupReader ?? (backupsFolder is null ? NoBackups() : BackupsIn(backupsFolder)),
             BackupsFor(db, audit, backupsFolder, backupWriter), audit, NoOpCallerContext.Instance,

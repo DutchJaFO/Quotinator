@@ -17,11 +17,10 @@ namespace Quotinator.Api.Services;
 /// <inheritdoc cref="INotificationActionExecutor"/>
 /// <remarks>Initialises the executor with every dependency an executable trigger might need.</remarks>
 /// <param name="databaseInitializer">Runs the Reset action for <see cref="NotificationDismissTrigger.DatabaseReset"/>.</param>
-/// <param name="databaseHealth">Marked healthy after a successful Reset, matching <c>AdminEndpoints.cs</c>'s own <c>POST /admin/database/reset</c> handler.</param>
-/// <param name="notificationWriter">Dismisses any notification carrying the trigger just executed, matching <c>AdminEndpoints.cs</c>'s own reset-success wiring (#278 Step 6).</param>
-/// <param name="appVersionTracker">Re-populates <c>System_AppVersion</c> after a Reset, matching <c>AdminEndpoints.cs</c>'s own reset-success wiring (#81).</param>
-/// <param name="versionService">Supplies the current version for <paramref name="appVersionTracker"/>.</param>
-/// <param name="logger">Logs a non-fatal warning if <paramref name="appVersionTracker"/>'s write fails.</param>
+/// <param name="databaseHealth">Keeps the application degraded on a Reset whose rebuilt schema does not match (#305).</param>
+/// <param name="resetCompletion">What follows a successful Reset, shared with <c>POST /admin/database/reset</c> (#472).</param>
+/// <param name="notificationWriter">Dismisses the reseed recommendation once a reseed has run (#304).</param>
+/// <param name="logger">Logs a reseed that proceeds without a backup (#348).</param>
 /// <param name="importActions">Resolves a staged batch for <see cref="NotificationDismissTrigger.ImportReviewResolved"/> (#303).</param>
 /// <param name="importBatches">Supplies the batches that still exist, for <see cref="GetAvailabilityAsync"/> (#369).</param>
 /// <param name="backupReader">Supplies the oldest backup, whose removal <see cref="GetAvailabilityAsync"/> weighs (#348).</param>
@@ -31,8 +30,8 @@ namespace Quotinator.Api.Services;
 /// <param name="conditionChecks">Re-checks every notification whose condition an action can change, once the action has finished (#348).</param>
 /// <param name="resultRecorder">Records the end result of a Reset or reseed as a notification (#348).</param>
 internal sealed class NotificationActionExecutor(
-    IDatabaseInitializer databaseInitializer, DatabaseHealthState databaseHealth, INotificationWriter notificationWriter,
-    IAppVersionTracker appVersionTracker, IVersionService versionService, ILogger<NotificationActionExecutor> logger,
+    IDatabaseInitializer databaseInitializer, DatabaseHealthState databaseHealth, ResetCompletion resetCompletion,
+    INotificationWriter notificationWriter, ILogger<NotificationActionExecutor> logger,
         IImportActionService importActions, IImportBatchRepository importBatches, IDatabaseBackupReader backupReader,
     BackupOperations backupOperations, IAuditEntryWriter auditWriter, ICallerContext callerContext,
     Quotinator.Data.Notifications.NotificationConditionChecks conditionChecks,
@@ -179,21 +178,9 @@ internal sealed class NotificationActionExecutor(
                 if (!reset.Succeeded)
                     return NotificationActionResult.RefusedForBackup(reset.BackupObstacle ?? BackupOutcome.Unclassified);
 
-                databaseHealth.MarkHealthy();
-                await notificationWriter.DismissByTriggerAsync(
-                    NotificationDismissTrigger.DatabaseReset, NotificationResolution.Reset);
-                // #81: matches AdminEndpoints.cs's own POST /admin/database/reset wiring: Reset
-                // rebuilds System_AppVersion empty like every other table, so re-populate it
-                // immediately rather than leaving it empty until the next full app restart.
-                // Non-fatal, same reasoning as AdminEndpoints.cs's own try/catch around this call.
-                try
-                {
-                    await appVersionTracker.RecordCurrentAsync(versionService.Application, versionService.Version);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "[Server] Failed to record the current app version after Reset; non-fatal, the reset itself still succeeded.");
-                }
+                // #472: the same completion POST /admin/database/reset runs, held once so the two routes
+                // cannot drift apart again; this one had stopped recommending a reseed.
+                await resetCompletion.CompleteAsync();
                 // #348: what the Reset left to restore from reaches whoever ran it.
                 return NotificationActionResult.Success(reset.RestorePoint);
             }

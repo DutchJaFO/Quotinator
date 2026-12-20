@@ -7,6 +7,7 @@ using Quotinator.Api.Enums;
 using Quotinator.Api.Startup;
 using Quotinator.Api.Endpoints.Filters;
 using Quotinator.Api.Endpoints.Shared;
+using Quotinator.Api.Services;
 using Quotinator.Constants.Api;
 using Quotinator.Constants.RateLimiting;
 using Quotinator.Constants.Routes;
@@ -275,7 +276,7 @@ internal static class AdminEndpoints
             "Protected by a concurrency-1 limiter: a second call while one is in progress receives `429 Too Many Requests` immediately. " +
             "Requires `X-Api-Key: <key>` matching `Quotinator:AdminApiKey`. Returns `401` if the key is not configured or does not match.");
 
-        adminGroup.MapPost("/database/reset", async (IDatabaseInitializer db, Quotinator.Api.Startup.DatabaseHealthState dbHealth, INotificationWriter notificationWriter, INotificationReader notificationReader, INotificationTextSource notificationTextSource, IAppVersionTracker appVersionTracker, IVersionService versionService, IAuditEntryWriter auditWriter, ICallerContext callerContext, NotificationConditionChecks conditionChecks, ILogger<Program> logger, bool preserveSchemaVersion = false, bool forceSourceRefresh = false, bool allowNoBackup = false) =>
+        adminGroup.MapPost("/database/reset", async (IDatabaseInitializer db, Quotinator.Api.Startup.DatabaseHealthState dbHealth, ResetCompletion resetCompletion, IAuditEntryWriter auditWriter, ICallerContext callerContext, NotificationConditionChecks conditionChecks, bool preserveSchemaVersion = false, bool forceSourceRefresh = false, bool allowNoBackup = false) =>
         {
             DatabaseOperationResult reset = await db.ResetAsync(preserveSchemaVersion, forceSourceRefresh, allowNoBackup);
 
@@ -353,56 +354,9 @@ internal static class AdminEndpoints
                 });
             }
 
-            dbHealth.MarkHealthy();
-            // #278: dismiss any ActionRequired notification recommending a Reset, now that one has
-            // actually completed. Reset replaces the whole database, System_Notification included
-            // (ADR 027), and the only row it writes itself, #482's set-aside notice, carries no
-            // dismiss trigger, so in practice this call always affects zero rows immediately after
-            // ResetAsync. Kept anyway, matching #278's own
-            // explicit wiring instruction: it's the correct call site for the general mechanism
-            // (a future action that does *not* wipe the whole database would make it load-bearing),
-            // and it's harmless here.
-            await notificationWriter.DismissByTriggerAsync(
-                NotificationDismissTrigger.DatabaseReset, NotificationResolution.Reset);
-            // #304 trigger 2: Reset rebuilds the schema and deliberately does not reimport bundled
-            // content (#156, and CLAUDE.md's endpoint side-effect policy), so the database now holds no
-            // quotes and nothing else says so. Recommend a reseed rather than performing one: the
-            // caller reset in order to decide what goes back in, and choosing for them is the exact
-            // bundled-side-effect that policy forbids.
-            //
-            // After ResetAsync, never before: the reset replaces the whole database, so a row written
-            // earlier would not survive.
-            await NotificationSeeding.SeedWhileUnresolvedAsync(
-                notificationReader, notificationWriter, NotificationType.ActionRequired,
-                new ReseedRecommendedMetadataDto
-                {
-                    Reason = ReseedReason.AfterReset,
-                    ReleaseState = NotificationReleaseState.NotApplicable,
-                },
-                body: NotificationTranslations.Original(notificationTextSource, NotificationMessageKeys.ReseedAfterResetBody),
-                appVersionId: null,
-                title: NotificationTranslations.Original(notificationTextSource, NotificationMessageKeys.ReseedAfterResetTitle),
-                dismissTrigger: NotificationDismissTrigger.Reseed,
-                translations: NotificationTranslations.Build(
-                    notificationTextSource,
-                    NotificationMessageKeys.ReseedAfterResetTitle,
-                    NotificationMessageKeys.ReseedAfterResetBody));
-            // #81: Reset rebuilds System_AppVersion empty like every other table (no protected set):
-            // re-populate it immediately so it stays "always provided with content" rather than only
-            // getting a row again on the next full app restart. The version hasn't actually changed
-            // (Reset wipes data, not the running build), so this is a same-version overwrite in the
-            // common case: harmless, and correct if a Reset ever coincides with a version change.
-            // Non-fatal, matching Program.cs's own startup treatment of this same call: a test's
-            // stubbed IDatabaseInitializer (e.g. NoOpDatabaseInitializer) never actually creates
-            // System_AppVersion, and this must never turn a successful Reset into a failed response.
-            try
-            {
-                await appVersionTracker.RecordCurrentAsync(versionService.Application, versionService.Version);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "[Server] Failed to record the current app version after Reset; non-fatal, the reset itself still succeeded.");
-            }
+            // #472: what follows a successful Reset is held once, shared with the notification action and the
+            // degraded page's repair control, so the routes cannot drift apart again.
+            await resetCompletion.CompleteAsync();
 
             // #348: once, at the end of the request rather than inside ResetAsync. A Reset takes a backup
             // and rebuilds every table, this endpoint writes its own notification afterwards, and the

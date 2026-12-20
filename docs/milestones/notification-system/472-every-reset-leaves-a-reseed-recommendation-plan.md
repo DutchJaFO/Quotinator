@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute: start step 4.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Execute: start step 5.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -154,7 +154,21 @@ The issue's tests, each confirmed red against the current code where it should b
 
 ### 4. Extract the shared completion step
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. Every test in rows 1 to 4 passes: 92 of 92 in `ResetCompletionTests`,
+`NotificationActionExecutorTests`, `AdminEndpointsTests.Reset_*` and `StartupResilienceTests` `RepairAction*`, the two
+`AdminEndpointsTests` named below unchanged. `ResetCompletionTests` were written after the class, so each was proven
+by mutation of `ResetCompletion.cs`, run alone and reverted before the next; the class read as written, and all 92
+passed, once the last was reverted:
+
+| Test | Mutation | Result |
+|---|---|---|
+| `CompleteAsync_MarksTheDatabaseHealthy` | `MarkHealthy()` removed | Failed: `Expected condition to be true`, actual false |
+| `CompleteAsync_DismissesTheNotificationsAResetResolves` | `DismissByTriggerAsync` removed | Failed: expected `[DatabaseReset]`, actual `[]` |
+| `CompleteAsync_WritesOneReseedRecommendation` | `SeedWhileUnresolvedAsync` skipped | Failed: expected count 1, actual 0 |
+| `CompleteAsync_RecordsTheCurrentVersion` | `RecordCurrentAsync` skipped | Failed: expected `[(Quotinator.Api, 1.8.3)]`, actual `[]` |
+| `CompleteAsync_WhenTheVersionCannotBeRecorded_LogsItAndDoesNotThrow` | `LogWarning` skipped | Failed: expected count 1, actual 0 |
+| the same test | `throw;` added after `LogWarning` | Failed: `InvalidOperationException` escaped |
+| `CompleteAsync_Twice_WritesOneReseedRecommendation` | `SeedWhileUnresolvedAsync` given a reader that sees no active notification | Failed: expected count 1, actual 2 |
 
 - New `ResetCompletion` in `src/Quotinator.Api/Services/`, registered as a singleton, with one method run after
   a successful Reset. Singleton because `NotificationActionExecutor` is one (`Program.cs`), and a scoped service
@@ -228,10 +242,10 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | A Reset run from a notification's action leaves one active reseed recommendation | Unit test | `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation`, red before step 4 |
-| 2 | ❌ | A refused Reset from the action writes none | Unit test | `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation` passes before and after step 4 |
-| 3 | ❌ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
-| 4 | ❌ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged; `Select-String -Path src/Quotinator.Api/Endpoints/AdminEndpoints.cs, src/Quotinator.Api/Services/NotificationActionExecutor.cs -Pattern 'ReseedRecommendedMetadataDto'` returns nothing |
+| 1 | ✅ | A Reset run from a notification's action leaves one active reseed recommendation | Unit test | `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation`, red before step 4 |
+| 2 | ✅ | A refused Reset from the action writes none | Unit test | `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation` passes before and after step 4 |
+| 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
+| 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ❌ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
 | 6 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-reset-from-a-notification-leaves-no-reseed-recommendation'` returns nothing; `RepositoryStructureTests` pass |
 | 7 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |

@@ -472,6 +472,8 @@ builder.Services.AddSingleton<Quotinator.Data.Notifications.INotificationConditi
 builder.Services.AddSingleton<Quotinator.Data.Notifications.INotificationConditionCheck, Quotinator.Data.Notifications.BackupMaxExceededCheck>();
 builder.Services.AddSingleton<Quotinator.Data.Notifications.NotificationConditionChecks>();
 builder.Services.AddSingleton<IDatabaseActionResultRecorder, DatabaseActionResultRecorder>();
+// #472: a singleton, since NotificationActionExecutor is one and cannot depend on a shorter-lived service.
+builder.Services.AddSingleton<ResetCompletion>();
 builder.Services.AddSingleton<INotificationActionExecutor, NotificationActionExecutor>();
 builder.Services.AddSingleton<IAppVersionTracker, AppVersionTracker>();
 
