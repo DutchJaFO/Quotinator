@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Execute: start step 5.** Steps 2 to 4 are done: the coordinator and the service tell an unknown batch apart and
-change nothing for it. Only the endpoint's two tests are still red. No question is open. The plan is built against `3595421d` (2026-12-20).
+**Execute: start step 7.** Steps 2 to 6 are done: an unknown batch answers `404` and changes nothing, a malformed
+id answers `422`, and the Knowledgebase entry is gone. Steps 7 and 8 need the Docker lock from the parent
+session. No question is open. The plan is built against `3595421d` (2026-12-20).
 
 ---
 
@@ -254,7 +255,16 @@ before the pending check, outside the success path, makes it fail (row status no
 
 ### 5. The endpoint's answers, and the documentation
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20).
+
+- `/actions/apply` refuses a malformed id with `422` before calling the service, and maps `BatchNotFound` to
+  `404` with the alias's message. `WithDescription` and `docs/api-endpoints.md` line 48 state both.
+- The endpoint declares no `.Produces` responses, so none was added.
+- T2 doc 01's step 8 *On failure* now names a regression of the unknown-batch check.
+- `ImportActionEndpointsTests` and `OpenApiSpecEndpointTests` pass, 85 of 85. The `System_AppVersion` log line
+  from step 3 no longer appears.
+- Row 6's second check used `\|` under `-E`, which matches a literal `|` and found nothing. It is corrected to
+  `404|422`, and passes.
 
 - `ImportEndpoints.cs`, `/actions/apply`: missing `batchId` `422` as now; malformed `422` with
   `localizer.Format(ApiMessages.InvalidEntityFilterId, "batchId")`, before the service is called; `BatchNotFound`
@@ -267,7 +277,9 @@ before the pending check, outside the success path, makes it fail (row status no
 
 ### 6. Delete the Knowledgebase entry
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20): the entry, its README row and its `Quotinator.slnx` line are removed. The T2
+document's link went in step 5. Row 8's check, as first written, also matched this plan, which names the file;
+it now excludes the milestone docs.
 
 `docs/knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md`, its row in
 `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no release
@@ -319,16 +331,16 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | Applying a batch that does not exist answers `404` with the alias's message | Unit test | `ImportActionEndpointsTests.ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage`, red before step 4 |
-| 2 | ❌ | A malformed `batchId` answers `422` naming `batchId`, without calling the service | Unit test | `ImportActionEndpointsTests.ApplyBatch_MalformedBatchId_ReturnsAClearError`, red before step 5 |
+| 1 | ✅ | Applying a batch that does not exist answers `404` with the alias's message | Unit test | `ImportActionEndpointsTests.ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage`, red before step 4 |
+| 2 | ✅ | A malformed `batchId` answers `422` naming `batchId`, without calling the service | Unit test | `ImportActionEndpointsTests.ApplyBatch_MalformedBatchId_ReturnsAClearError`, red before step 5 |
 | 3 | ✅ | An unknown batch changes nothing: no notification is dismissed, no batch row is written | Unit test | `SqliteImportActionServiceTests.ApplyBatchAsync_UnknownBatch_DoesNotDismissReseedRecommendation`, red before step 4 |
 | 4 | ✅ | A batch that exists with no actions left keeps its current behaviour | Unit test | `SqliteImportActionServiceTests.ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour` passes before and after step 4 |
 | 5 | ✅ | The generic coordinator tells an unknown or malformed batch apart from an applied one, and changes nothing for it | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_NoBatchRow_ReturnsBatchNotFoundWithoutInvokingCallback` and `TryApplyBatchAsync_MalformedBatchId_ReturnsBatchNotFound`, red before step 4 |
 | 5a | ✅ | The coordinator marks a batch applied, and only when it applies | Unit test | `ImportActionResolutionCoordinatorTests.TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied` and `TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied`, red before step 4; `TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged` passes before and after, its mutation recorded in step 4 |
 | 5b | ✅ | Marking the batch applied lives in the generic layer only | Live (review) | `git grep -n MarkImportBatchAppliedAsync -- src` returns nothing |
-| 6 | ❌ | The documentation states both answers | Live | `git grep -n -E "actions/apply.*404" -- docs/api-endpoints.md` matches; `git grep -n -E "404\|422" -- src/Quotinator.Api/Endpoints/ImportEndpoints.cs` reports a line inside `ApplyImportActionBatch`'s `WithDescription` naming the `404`, and one naming the `422` for a malformed `batchId` |
+| 6 | ✅ | The documentation states both answers | Live | `git grep -n -E "actions/apply.*404" -- docs/api-endpoints.md` matches; `git grep -n -E "404|422" -- src/Quotinator.Api/Endpoints/ImportEndpoints.cs` reports a line inside `ApplyImportActionBatch`'s `WithDescription` naming the `404`, and one naming the `422` for a malformed `batchId` |
 | 7 | ❌ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
-| 8 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200` returns nothing; `RepositoryStructureTests` pass |
+| 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 10 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
