@@ -11,7 +11,10 @@
 
 **Execute: start step 2.** The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
 question is open.
-The plan is built against `5bd5bb58` (2026-12-19).
+The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
+issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
+step 8's failure checks (*What tells the fallback apart*), and how a document starts and waits for the server
+(step 4, *Readiness*).
 
 ---
 
@@ -128,8 +131,10 @@ served file, every state of item 7 is still told apart: the served file's quote 
 - `ServedPath_UnusableBodySet_AnswersItWith200`
 - `Requests_ReportsEachRequestToTheServedPath`
 - `Requests_ControlEndpointCalls_AreNotCounted`
+- `Mode_ReportsTheCurrentMode`
 
-Each red against an empty server project before step 4.
+Each red against an empty server project before step 4. The sixth is this plan's own, not the issue's: it is
+what a document waits on (step 4, *Readiness*).
 
 ### 4. Build the server
 
@@ -145,7 +150,20 @@ Each red against an empty server project before step 4.
 - **`GET /control/requests`** (item 4): every request to a served path since start, each with its method, path,
   headers and time, in order; control calls are not recorded. Headers are kept so #331 can assert a conditional
   request without changing the record's shape.
+- **`GET /control/mode`**: the current mode, `{"mode":"normal"}` and so on, not recorded as a request.
 - The modes are an enum, and the request record a type, so #329 and #331 add to them rather than reshape them.
+- **State is in memory.** The mode and the request record start empty, at `normal`, on every start, so
+  `docker stop` then `docker start` resets both. A document sets a mode only after the server is ready.
+- **Readiness** (found 2026-12-20, reviewing this plan before execution): `test-env.csx` is the application's
+  recipe (its `Quotinator__*` settings, `/data` and key-ring mounts, and its wait on `/api/v1/health`), so it
+  cannot start the server. A document starts it with a plain `docker run` on its network, publishing its port,
+  with the fixture directory mounted read-only and passed as `--fixtures`, and waits for it, after the first run
+  and after every `docker start`, with
+  `TestProbe wait-field --url http://localhost:<port>/control/mode --field mode --in normal`.
+- **The server's `README.md` documents these concepts for reuse**, under *Using it from a T2 document*: how a
+  document starts it and waits for it, that state resets on restart so a mode is set after the wait, that *down*
+  is the container stopped, and how the request record serves as the positive control for a "nothing was
+  requested" assertion. The same pattern serves any later dependency a T2 document needs to control.
 
 ### 5. Put the application and the server on one network
 
@@ -186,7 +204,8 @@ Used with `Quotinator__IncludeDefaultSources=false`, so no request leaves the pr
 
 `**Deterministic:** yes`, `Traces to` #424 and #462. Preconditions: the server image built
 (`docker build -f tools/Quotinator.Tools.SourceServer/Dockerfile -t quotinator-source-server:local .`), a network,
-the server `qt-source-07` on it publishing its port to the host for the control endpoints, and two application
+the server `qt-source-07` on it, started and waited for as step 4's *Readiness* says, publishing its port to the
+host for the control endpoints, and two application
 containers on it, each on a bind directory holding the fixture manifest and local copy and run with
 `Quotinator__IncludeDefaultSources=false`. Steps, item 7's four states:
 
@@ -197,11 +216,18 @@ containers on it, each on a bind directory holding the fixture manifest and loca
    lists the request; a forced refresh reads `updated`; `GET /api/v1/quotes/{B's id}` answers `200`, which only
    the download can have supplied. This is step 1's positive control: the same request record that read none can
    read one, and the same quote that answered `404` answers `200`.
-3. **Server down** (`docker stop qt-source-07`): a forced refresh reads `failed`; `/health` `200`; quote B still
-   answers `200`.
-4. **Server answering an error status, then an unusable body** (`docker start`, then each mode through
-   `POST /control/mode`): each forced refresh reads `failed`, the server lists the request, and quote B still
-   answers `200`.
+3. **Server down** (`docker stop qt-source-07`): a forced refresh reads `failed` with a `lastRefreshedAtUtc`;
+   `imports/download/remote-quotes.json` still holds quote B's id; `/health` `200`; quote B still answers `200`.
+4. **Server answering an error status, then an unusable body** (`docker start` and the readiness wait, then each
+   mode through `POST /control/mode`): each forced refresh reads `failed` with a `lastRefreshedAtUtc`, the server lists the
+   request, the cached file still holds quote B's id, and quote B still answers `200`.
+
+**What tells the fallback apart in steps 3 and 4** (found 2026-12-20, reviewing this plan before execution): a
+refresh never touches the database (`AdminEndpoints.cs:562`), so quote B answering `200` shows only that the
+application still serves what it loaded, and holds whichever file a failed refresh fell back to. A `failed` result
+carries a `lastRefreshedAtUtc` only when it fell back to a valid cached copy, and none when it fell back to the
+local file (`SourceCacheUpdater.cs:184-186`); that field, with the cached file still holding quote B, is what shows
+the cached copy is kept. Quote B's `200` stays as a check of its own.
 
 Plus the exception check the document makes today, with its malformed-upload control, and a cleanup that removes
 both containers, the server, the network and the directories. Its *Canary*: the commit before #424, on which the
@@ -212,7 +238,8 @@ paragraph in *Determinism* go.
 
 **Status:** ⬜ Not started
 
-`docs/automated-testing/README.md`'s tool table gains the server; the document's index row follows its title.
+`docs/automated-testing/README.md`'s tool table gains the server, linking its README's *Using it from a T2
+document*; the document's index row follows its title.
 `RepositoryStructureTests` hold the index and solution.
 
 ### 10. Run the document
@@ -282,13 +309,13 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | The server serves the fixture normally, an error status when set, and an unusable body with `200` when set | Unit test | `SourceServerTests.ServedPath_Normally_ReturnsTheFixture`, `.ServedPath_ErrorStatusSet_AnswersThatStatus`, `.ServedPath_UnusableBodySet_AnswersItWith200`, each red before step 4 |
+| 1 | ❌ | The server serves the fixture normally, an error status when set, and an unusable body with `200` when set, and reports its current mode | Unit test | `SourceServerTests.ServedPath_Normally_ReturnsTheFixture`, `.ServedPath_ErrorStatusSet_AnswersThatStatus`, `.ServedPath_UnusableBodySet_AnswersItWith200`, `.Mode_ReportsTheCurrentMode`, each red before step 4 |
 | 2 | ❌ | The server reports each request to a served path, and not its control calls | Unit test | `SourceServerTests.Requests_ReportsEachRequestToTheServedPath`, `.Requests_ControlEndpointCalls_AreNotCounted`, each red before step 4 |
 | 3 | ❌ | The server is a `tools/` project, never referenced from `src/`, with its paired test project | Unit test + Live | `RepositoryStructureTests` pass; `Select-String -Path src/*/*.csproj -Pattern 'SourceServer'` returns nothing |
 | 4 | ❌ | `test-env.csx` attaches a container to a named network | Live | Step 10's runs: `docker inspect -f "{{json .NetworkSettings.Networks}}" qt-startup-07` names the document's network |
 | 5 | ❌ | With the setting absent nothing reaches the server and the local copy is loaded | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate`; quote A `200`, quote B `404` |
 | 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, quote B `200` |
-| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, `/health` `200`, quote B `200` after each |
+| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails and keeps the cached copy, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, each with a non-empty `lastRefreshedAtUtc`; `imports/download/remote-quotes.json` holds quote B's id; `/health` `200`, quote B `200` after each |
 | 8 | ❌ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ❌ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
 | 10 | ❌ | The Knowledgebase entry is gone, and nothing links it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer'` returns nothing |
