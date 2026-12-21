@@ -96,7 +96,17 @@ one.
 
 ## Observed effect
 
-Not yet established as a captured record.
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), each
+block run in its own PowerShell call. The calls share no shell state, so each re-declared the `$base`,
+`$fixture` and `$batchId` it used with the literal values the earlier blocks had printed, and step 5's
+`sameTotal` compared against step 3's count of 2 as a literal.
+
+| Stage | Reading |
+|---|---|
+| Preview of the conflict fixture under `skip` | `200`, with a `batchId` |
+| Before applying | `Source Unchanged Applied` and `Quote Modify Decided`: `total=2 notApplied=1` |
+| `POST /import?batchId=` | `200` |
+| After applying | 2 `Applied`: `total=2 sameTotal=True`, `notApplied=0` |
 
 ## Canary
 

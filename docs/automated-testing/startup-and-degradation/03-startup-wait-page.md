@@ -88,16 +88,14 @@ it.
 
 ## Observed effect
 
-**Measured 2026-12-20** against `quotinator:local` built from `aa464c93`, three runs, every command as
-written: every step and its cleanup passed each time. The watcher's record per run:
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), one run,
+every command as written: every step and its cleanup passed. The watcher's record:
 
 | Run | No answer before the first | First status | `503` *starting* | Final status |
 |---|---|---|---|---|
-| 1 | 0 | `503` | 195 | `200` |
-| 2 | 0 | `503` | 150 | `200` |
-| 3 | 0 | `503` | 150 | `200` |
+| 1 | 0 | `503` | 141 | `200` |
 
-The port answered from the watcher's first attempt in every run: by the time `test-env.csx create` returns, the
+The port answered from the watcher's first attempt: by the time `test-env.csx create` returns, the
 application is listening and initialisation has not finished. The `503` count is how long seeding took, at the
 watcher's pace, and is not asserted. Once ready, `/health` read `healthy`, `/version` `status=ready` with a
 `database` block, the page `text/html; charset=utf-8`, and the quote read and the reset `200`.

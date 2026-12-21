@@ -126,7 +126,7 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`).
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`).
 
 | Request | `/quotes` | `/import/actions` | `/admin/audit` |
 |---|---|---|---|

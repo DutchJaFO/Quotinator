@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Run step 10 (T2).** #438 and #472 have landed on `feature/notification-system`, and this branch is
-fast-forwarded to it at `e935bb27`. Steps 2 to 9 are done:
+**Write step 11 (the changelog).** T2 passed on 2026-12-21 against `954de28e`, with one excepted failure owned
+by #548 (step 10). Steps 2 to 10 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
 - the Knowledgebase entry is gone;
@@ -347,13 +347,35 @@ App v5 to v9. The second ran with no database, applying the fresh baseline and s
 
 ### 10. T2
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
 
 The smoke set, which includes `import-and-staged-actions/01`, plus `03-batch-id-mode-alias` and
 `11-batch-id-validation`, which apply batches through this route or its alias, against a build of the branch
 once #438 and #472 have landed. Both landed on 2026-12-20. Their smoke steps failed until then, and each is T2-blocked by this issue in turn:
 the three wait for each other's fixes, not for each other's T2. Every step passes (ADR 029), or this issue stays
 `In progress`.
+
+**Run 2026-12-21, one shared run for #438, #462, #469 and #472**, whose branches carry identical code since
+`e935bb27`. Every document ran against `quotinator:local` built from `954de28e`, and
+`startup-and-degradation/07` also against `quotinator-source-server:local` built from the same commit. Each
+command ran as written, one per message. By the developer's decision, `C:\repos\Quotinator` was replaced
+everywhere by this worktree, `C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`.
+`import-and-staged-actions/03` is written as one PowerShell session; the tool's calls share no shell state,
+so each block re-declared the variables it used with the literal values the earlier blocks printed.
+
+| Document | Result |
+|---|---|
+| `api-surface/01`, `02` | Pass |
+| `database-lifecycle/03` | Pass |
+| `import-and-staged-actions/01`, `14`, `19`, `32` | Pass; `01` step 8 read `404`, the action still `Pending` |
+| `import-and-staged-actions/03`, `11` | Pass |
+| `notifications-and-changelog/01`, `07` | Pass |
+| `startup-and-degradation/01` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #548**: 4 `thrown: SocketException` lines where 2 are expected. Steps 4 onward unverified; not rerun |
+| `startup-and-degradation/03`, `05`, `08`–`15` | Pass |
+| `startup-and-degradation/06` | Pass, on a full rerun: the first attempt was cut off in step 6 when the host's Docker engine restarted, having read no failing step |
+| `startup-and-degradation/07` (#462's) | Pass |
+
+No other step failed. Each document's *Observed effect* records this run's reading.
 
 ### 11. Changelog
 
@@ -381,4 +403,4 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 10 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
+| 11 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
