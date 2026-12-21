@@ -289,6 +289,12 @@ It covers these steps only, each failing as step 7 recorded:
 | `import-and-staged-actions/16` | 3 | no evaluation line | #347 |
 | `import-and-staged-actions/17` | 2 | no evaluation line | #347 |
 | `import-and-staged-actions/31` | 1 | runs no command | #400 |
+| `startup-and-degradation/01` | 3 | `4` `thrown: SocketException` lines where exactly `2` are asserted | #548 |
+
+**Extended 2026-12-21, by the developer's explicit permission, for *Notification system* only:** #548
+(v1.9.0) joins the outside owners. On the .NET 11 build each stop's two `SocketException`s are each logged
+as *thrown* twice; the application's behaviour is unchanged, and the developer ruled it "not related to
+notification and is not blocking the notification system". Every rule below applies to it as to the four.
 
 So that no bug is hidden behind it:
 

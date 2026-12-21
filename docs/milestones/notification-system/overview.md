@@ -217,8 +217,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #534 ─── (none): Waiting for release
 ```
 
-**T2 blockers from outside this milestone:** none. #347, #400, #404 and #468 (v1.9.0) own failing steps in
-this milestone's documents, and are excepted until this milestone's release by #503's decision I.
+**T2 blockers from outside this milestone:** none. #347, #400, #404, #468 and #548 (v1.9.0) own failing
+steps in this milestone's documents, and are excepted until this milestone's release by #503's decision I.
 
 ---
 
