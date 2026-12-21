@@ -375,7 +375,36 @@ The developer starts the application in Visual Studio and confirms it starts wit
 
 ### 14. T2
 
-**Status:** ⬜ Not started
+**Status:** ⛔ Failed 2026-12-21 at `startup-and-degradation/01` step 3; the cause is under investigation in
+the parent session. Next action: rerun the whole scope from the start once that is resolved.
+
+Run on `95c77c52`, both images (`quotinator:local`, `quotinator-source-server:local`) rebuilt from it. Every
+command ran as written, one at a time, with one agreed substitution: `C:\repos\Quotinator` became this
+worktree's path, `C:\repos\Quotinator\.claude\worktrees\issue-462-32395e`.
+
+| Document | Result |
+|---|---|
+| `api-surface/01` | ✅ |
+| `api-surface/02` | ✅ |
+| `import-and-staged-actions/01` | ✅ |
+| `import-and-staged-actions/14` | ✅ |
+| `import-and-staged-actions/19` | ✅ |
+| `import-and-staged-actions/32` | ✅ |
+| `database-lifecycle/03` | ✅ both variants |
+| `startup-and-degradation/03` | ✅ |
+| `startup-and-degradation/01` | ❌ step 3 |
+| the other 12 smoke documents and `startup-and-degradation/07` | not run |
+
+**The failure.** `log --since-mark before-stop.mark --pattern "thrown: SocketException" --exactly 2` read
+`occurrences: 4`. An earlier run the same night, ruled invalid for running commands other than as written,
+read the same, and its log showed each stop logging its two exceptions (one per listening port) twice each
+as *thrown*. The document's last reading, 2026-12-06, was 2. No issue #503's decision I excepts covers it.
+The cleanup ran as written: the read since `degraded.mark` and the browser `--close` each exited `1`,
+because step 3 never wrote that mark and step 4 never opened a session; the container and directories were
+removed.
+
+**Finding, not edited.** `import-and-staged-actions/01`'s *Observed effect* still reads "Apply a batch that
+does not exist | 200"; its step 8 expects `404` and read `404`. That table is #469's subject.
 
 The smoke set plus `startup-and-degradation/07`, against a build of the branch once #438, #469 and #472 have
 landed, whose smoke steps fail until then. Every step passes (ADR 029), or this issue stays
