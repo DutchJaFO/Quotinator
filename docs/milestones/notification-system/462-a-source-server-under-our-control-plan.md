@@ -1,6 +1,6 @@
 # #462: A source server under this project's control, so the source refresh is tested without GitHub
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #462
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #469, #472.
@@ -9,12 +9,17 @@
 
 ## Next action
 
-**Wait for #472, then move to *Waiting for release*.** Every step but the closing one is done: T1 passed on
-2026-12-20, T2 on 2026-12-21 with one failure excepted under #548, and the changelog was written on 2026-12-22.
-Every Verification row is ✅, and `checklist.md` → *Waiting for release* is worked through to its last three
-items (2026-12-22). Those wait for #472, which this issue depends on for the dependency rule: the status stays
-`In progress` until #472 reaches *Waiting for release*. Step 6, the Knowledgebase entry's deletion, is done when
-#462 closes.
+**Wait for the release, then `checklist.md` → *Released*.** Every step but the closing one is done: T1 passed
+on 2026-12-20, T2 on 2026-12-21 with one failure excepted under #548, and the changelog was written on
+2026-12-22. Every Verification row is ✅, and *Waiting for release* is complete (2026-12-22). At the close, step
+6 deletes the Knowledgebase entry.
+
+**Why the dependency check is met.** `checklist.md` → *Waiting for release* asks that every blocking issue in
+the dependency map has reached *Waiting for release*. This issue depends on nothing; #438, #469 and #472 only
+blocked its T2. By the developer's decision of 2026-12-22, a T2 block holds an issue back only until that T2
+has passed, which it did for #462 on 2026-12-21, and for #438 and #469 alike, which move to *Waiting for
+release* together on the same reasoning. #472 has also reached *Waiting for release* itself (`e91ec973`, merged
+in `f48be4ff`).
 The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
