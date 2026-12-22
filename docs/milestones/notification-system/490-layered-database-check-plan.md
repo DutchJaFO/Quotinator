@@ -736,7 +736,9 @@ and E. Register it in DI per database through the keyed connection factories tha
   layer that found too little room for a working copy. `86eb15fd` removed all three, the reason, the constant
   and the entry, when the check began reading a database whose `-wal` holds data in memory and so stopped
   needing a copy (#503 corrected this record). `CheckInconclusive` carries no Knowledgebase link. Storage reuses
-  #326's text and its existing entry.
+  #326's text and its existing entry. The entry was deleted while this issue was still open, and the retention
+  rule deletes it when the issue closes, so `23949979` restored it on 2026-12-22, unlinked (developer decision).
+  Deleting it is a closing step, in `checklist.md`'s *Released* section.
 - **Fixture fix:** `DocumentedFormatFixtures`' root page lookup now opens `immutable`. Read-only alone
   created a `-wal` beside a WAL database it could not remove, which row 13's test found.
 - **The changelog's check was implemented before its tests**, the trap *Red first means signatures first*

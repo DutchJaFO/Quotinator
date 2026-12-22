@@ -3,7 +3,7 @@
 **Status:** In progress (step 16)
 **GitHub issue:** #420
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469, #472, #503. #347's steps are excepted for this milestone by #503's decision I.
+**Depends on:** none. T2 is blocked by #503. #347's steps are excepted for this milestone by #503's decision I.
 
 ---
 
@@ -11,7 +11,8 @@
 
 **Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
 failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) fail today, and `import-and-staged-actions/16` (#347), which it ran; under the stop rule its step 4, which row 17 cites, is never reached.
+T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day, and `import-and-staged-actions/16` (#347), which it ran; under the stop rule its step 4, which row 17 cites, is never reached.
+#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
 The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
 GitHub Definition of done was set back to match the same day.
 
@@ -454,8 +455,12 @@ translated entries in `changelog.nl.json` and `changelog.de.json` in the same co
 
 ### 14. Review the knowledgebase
 
-**Status:** ✅ Done, 2026-10-04 — **deleted**, with its row removed from `docs/knowledgebase/README.md`
-and its entry from `Quotinator.slnx`.
+**Status:** ✅ Done, 2026-10-04: reviewed, and the entry is to be deleted, when this issue closes
+
+**Restored until close, 2026-12-22.** `d0a1e285` deleted the entry, its row in `docs/knowledgebase/README.md`
+and its line in `Quotinator.slnx` while this issue was still open. The retention rule deletes it when the issue
+closes, so `23949979` restored all three (developer decision). Deleting them is a closing step, in
+`checklist.md`'s *Released* section. The review below stands.
 
 `docs/knowledgebase.md`'s retention test is *did this entry ship*, not *is the condition fixed*. It did
 not: its Affected versions read `1.9.0-alpha onwards`, the newest released version is 1.8.3, and its

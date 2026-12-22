@@ -9,11 +9,12 @@
 
 ## Next action
 
-**Wait for every owner, then run step 12, this issue's T2 (decision D).** Steps 1 to 11 are done, and every
+**Run step 12, this issue's T2 (decision D).** Its wait is over: #438, #462, #469 and #472 all reached *Waiting
+for release* on 2026-12-22 and are merged into `feature/notification-system`. Steps 1 to 11 are done, and every
 verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
 reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
-12 waits for #438, #462, #469 and #472, and step 13 follows it; the owners outside this milestone are excepted
-by decision I (2026-12-19). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
+13 follows step 12; the owners outside this milestone are excepted by decision I (2026-12-19, extended
+2026-12-21). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
 2026-12-19, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
 

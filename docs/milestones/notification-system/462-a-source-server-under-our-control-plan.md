@@ -3,7 +3,7 @@
 **Status:** Waiting for release
 **GitHub issue:** #462
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469, #472.
+**Depends on:** none. T2 was blocked by #438, #469, #472, until it passed on 2026-12-21.
 
 ---
 

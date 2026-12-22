@@ -3,7 +3,7 @@
 **Status:** In progress (step 8)
 **GitHub issue:** #423
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469, #472, #503.
+**Depends on:** none. T2 is blocked by #503.
 
 ---
 
@@ -11,7 +11,8 @@
 
 **Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
 failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) fail today.
+T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
+#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
 The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
 GitHub Definition of done was set back to match the same day.
 
@@ -234,10 +235,15 @@ can drop that container once this is fixed. It does.
 
 ### 5. Delete the knowledgebase entry
 
-**Status:** ✅ Done, 2026-10-10. **Deleted**, with its row removed from `docs/knowledgebase/README.md`
-and its entry from `Quotinator.slnx`. Deleted rather than retired by `docs/knowledgebase.md`'s own test,
-*did this entry ship*: its affected-versions column read `1.9.0-alpha onwards` and 1.9.0 is unreleased,
-so no operator outside development ever met the condition and the git history is its record.
+**Status:** ✅ Done, 2026-10-10: the entry is to be deleted, when this issue closes. Deleted rather than
+retired by `docs/knowledgebase.md`'s own test, *did this entry ship*: its affected-versions column reads
+`1.9.0-alpha onwards` and 1.9.0 is unreleased, so no operator outside development ever met the condition and
+the git history is its record.
+
+**Restored until close, 2026-12-22.** `2f9b2d41` deleted the entry, its row in `docs/knowledgebase/README.md`
+and its line in `Quotinator.slnx` while this issue was still open. The retention rule deletes it when the issue
+closes, so `23949979` restored all three (developer decision). Deleting them is a closing step, in
+`checklist.md`'s *Released* section.
 
 `docs/knowledgebase/a-reset-is-undone-by-the-next-restart.md`, and its row in the knowledgebase index.
 Deleted rather than retired, per `docs/knowledgebase.md`'s retention rule and the issue's own statement:
