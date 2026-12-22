@@ -3,11 +3,13 @@ using Microsoft.Data.Sqlite;
 using Quotinator.Data.Connections;
 using Quotinator.Data.Entities;
 using Quotinator.Data.Enums;
+using Quotinator.Data.Helpers;
 using Quotinator.Data.Import;
 using Quotinator.Data.Models;
 using Quotinator.Data.Repositories;
 using Quotinator.Data.Testing.Database;
 using Quotinator.Data.Testing.Diagnostics;
+using Quotinator.Data.Testing.NoOps;
 
 namespace Quotinator.Data.Tests.Import;
 
@@ -24,6 +26,7 @@ public class ImportActionResolutionCoordinatorTests
     private IDbConnectionFactory _factory = null!;
     private ImportActionWriter _writer = null!;
     private ImportActionReader _reader = null!;
+    private SqliteImportBatchRepository _batches = null!;
     private ImportActionResolutionCoordinator _coordinator = null!;
 
     [TestInitialize]
@@ -40,11 +43,42 @@ public class ImportActionResolutionCoordinatorTests
         _factory     = new SqliteConnectionFactory(_dbPath);
         _writer      = new ImportActionWriter(_factory);
         _reader      = new ImportActionReader(_factory);
-        _coordinator = new ImportActionResolutionCoordinator(_reader, _writer, _factory);
+        _batches     = new SqliteImportBatchRepository(_factory, NoOpAuditEntryWriter.Instance, NoOpCallerContext.Instance);
+        _coordinator = new ImportActionResolutionCoordinator(_reader, _writer, _factory, _batches);
     }
 
     [TestCleanup]
     public void TestCleanup() => _tempDir.Dispose();
+
+    /// <summary>
+    /// #469: applying looks the batch up first, so every apply test stages its actions under a real
+    /// <c>Import_Batch</c> row, created <c>Staged</c> as both production producers create it.
+    /// </summary>
+    /// <returns>The new batch's id, as the actions carry it.</returns>
+    private async Task<string> CreateStagedBatchAsync()
+    {
+        ImportBatchEntity batch = new()
+        {
+            Name       = "test",
+            Type       = new SafeValue<ImportBatchType?>(ImportBatchType.Import.ToString(), ImportBatchType.Import),
+            ImportedAt = DateTime.UtcNow.ToString(SafeDateValue.TimestampFormat),
+            ConflictPolicy = new SafeValue<DuplicateResolutionPolicy?>(DuplicateResolutionPolicy.Review.ToString(), DuplicateResolutionPolicy.Review),
+            Status     = new SafeValue<ImportBatchStatus?>(ImportBatchStatus.Staged.ToString(), ImportBatchStatus.Staged),
+        };
+        await _batches.InsertAsync(batch);
+        return batch.Id.ToCanonicalId();
+    }
+
+    /// <summary>Reads a batch's row back, deleted or not, to see what applying did to it.</summary>
+    /// <param name="batchId">The batch.</param>
+    /// <returns>Its status and applied time.</returns>
+    private async Task<(string? Status, string? AppliedAt)> ReadBatchRowAsync(string batchId)
+    {
+        using SqliteConnection conn = new($"Data Source={_dbPath}");
+        conn.Open();
+        return await conn.QuerySingleAsync<(string? Status, string? AppliedAt)>(
+            "SELECT Status, AppliedAt FROM Import_Batch WHERE LOWER(Id) = LOWER(@id)", new { id = batchId });
+    }
 
     private static ImportActionEntity BuildPendingModify(string batchId) => new()
     {
@@ -202,37 +236,129 @@ public class ImportActionResolutionCoordinatorTests
     [TestMethod]
     public async Task TryApplyBatchAsync_SomeActionsStillPending_ReturnsPendingIdsAndNeverInvokesCallback()
     {
-        ImportActionEntity decided = BuildDecidedAdd("BATCH-1");
-        ImportActionEntity pending = BuildPendingModify("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity decided = BuildDecidedAdd(batchId);
+        ImportActionEntity pending = BuildPendingModify(batchId);
         await _writer.WriteAsync(decided);
         await _writer.WriteAsync(pending);
 
         int callbackInvocations = 0;
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("BATCH-1", (_, _, _) =>
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (_, _, _) =>
         {
             callbackInvocations++;
             return Task.CompletedTask;
         }, TestContext.CancellationToken);
 
-        Assert.IsNotNull(result);
-        Assert.AreSequenceEqual([pending.Id], [.. result!]);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.StillPending, result.Outcome);
+        Assert.AreSequenceEqual([pending.Id], [.. result.PendingActionIds]);
         Assert.AreEqual(0, callbackInvocations, "Nothing should be applied while any action in the batch is still pending.");
 
         ImportActionEntity? stillDecided = await _reader.GetByIdAsync(decided.Id);
         Assert.AreEqual(ImportActionStatus.Decided, stillDecided!.Status.Parsed, "The already-decided action must not be applied either — all-or-nothing.");
     }
 
+    /// <summary>
+    /// #469: the control for the marking. A batch still held by pending actions was not applied, so its row must
+    /// stay <c>Staged</c>; a build that marked the batch outside the success path would mark it here too.
+    /// </summary>
+    [TestMethod]
+    public async Task TryApplyBatchAsync_SomeActionsStillPending_LeavesTheBatchStaged()
+    {
+        string batchId = await CreateStagedBatchAsync();
+        await _writer.WriteAsync(BuildPendingModify(batchId));
+
+        await _coordinator.TryApplyBatchAsync(batchId, (_, _, _) => Task.CompletedTask, TestContext.CancellationToken);
+
+        (string? status, string? appliedAt) = await ReadBatchRowAsync(batchId);
+        Assert.AreEqual(nameof(ImportBatchStatus.Staged), status, "Nothing was applied, so the batch must not be marked applied.");
+        Assert.IsNull(appliedAt);
+    }
+
+    /// <summary>
+    /// #469: marking a batch applied belongs to the generic workflow, so the coordinator writes it once the batch
+    /// applies, rather than each consumer remembering to.
+    /// </summary>
+    [TestMethod]
+    public async Task TryApplyBatchAsync_EveryActionDecided_MarksTheBatchApplied()
+    {
+        string batchId = await CreateStagedBatchAsync();
+        await _writer.WriteAsync(BuildDecidedAdd(batchId));
+
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (_, _, _) => Task.CompletedTask, TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
+        (string? status, string? appliedAt) = await ReadBatchRowAsync(batchId);
+        Assert.AreEqual(nameof(ImportBatchStatus.Applied), status);
+        Assert.IsNotNull(appliedAt);
+    }
+
+    /// <summary>
+    /// #469: a batch that exists with nothing left to apply, such as one whose actions were purged, keeps today's
+    /// answer: it reads as applied, and its row says so.
+    /// </summary>
+    [TestMethod]
+    public async Task TryApplyBatchAsync_ExistingBatchWithNoActions_ReturnsAppliedAndMarksTheBatchApplied()
+    {
+        string batchId = await CreateStagedBatchAsync();
+
+        bool callbackInvoked = false;
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (_, _, _) =>
+        {
+            callbackInvoked = true;
+            return Task.CompletedTask;
+        }, TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome);
+        Assert.IsFalse(callbackInvoked);
+        (string? status, string? appliedAt) = await ReadBatchRowAsync(batchId);
+        Assert.AreEqual(nameof(ImportBatchStatus.Applied), status);
+        Assert.IsNotNull(appliedAt);
+    }
+
+    /// <summary>
+    /// #469: a batch with no row is told apart from one that applied, and nothing is written for it. Before, both
+    /// returned <c>null</c>, and every consumer ran its success path for a batch that does not exist.
+    /// </summary>
+    [TestMethod]
+    public async Task TryApplyBatchAsync_NoBatchRow_ReturnsBatchNotFoundWithoutInvokingCallback()
+    {
+        string unknown = Guid.NewGuid().ToCanonicalId();
+
+        bool callbackInvoked = false;
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(unknown, (_, _, _) =>
+        {
+            callbackInvoked = true;
+            return Task.CompletedTask;
+        }, TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.BatchNotFound, result.Outcome);
+        Assert.IsFalse(callbackInvoked);
+        using SqliteConnection conn = new($"Data Source={_dbPath}");
+        conn.Open();
+        Assert.AreEqual(0, await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Import_Batch"), "Nothing may be written for a batch that does not exist.");
+    }
+
+    /// <summary>#469: an id that is not one names no batch either.</summary>
+    [TestMethod]
+    public async Task TryApplyBatchAsync_MalformedBatchId_ReturnsBatchNotFound()
+    {
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync("not-a-guid", (_, _, _) => Task.CompletedTask, TestContext.CancellationToken);
+
+        Assert.AreEqual(ImportActionApplyBatchOutcome.BatchNotFound, result.Outcome);
+    }
+
     [TestMethod]
     public async Task TryApplyBatchAsync_EveryActionDecided_InvokesCallbackOncePerActionAndMarksAllApplied()
     {
-        ImportActionEntity first  = BuildDecidedAdd("BATCH-1");
-        ImportActionEntity second = BuildPendingModify("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity first  = BuildDecidedAdd(batchId);
+        ImportActionEntity second = BuildPendingModify(batchId);
         await _writer.WriteAsync(first);
         await _writer.WriteAsync(second);
         await _coordinator.DecideAsync(second.Id, "\"decision-2\"");
 
         List<Guid> appliedIds = [];
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("BATCH-1", (action, connection, transaction) =>
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (action, connection, transaction) =>
         {
             Assert.IsNotNull(connection);
             Assert.IsNotNull(transaction);
@@ -240,7 +366,7 @@ public class ImportActionResolutionCoordinatorTests
             return Task.CompletedTask;
         }, TestContext.CancellationToken);
 
-        Assert.IsNull(result, "A fully-decided batch must apply successfully (null return).");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome, "A fully-decided batch must apply successfully.");
         Assert.AreSequenceEqual([first.Id, second.Id], appliedIds, Microsoft.VisualStudio.TestTools.UnitTesting.SequenceOrder.InAnyOrder);
 
         ImportActionEntity? firstAfter  = await _reader.GetByIdAsync(first.Id);
@@ -253,33 +379,37 @@ public class ImportActionResolutionCoordinatorTests
     [TestMethod]
     public async Task TryApplyBatchAsync_CallbackThrows_RollsBackAndLeavesActionsDecided()
     {
-        ImportActionEntity entry = BuildDecidedAdd("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity entry = BuildDecidedAdd(batchId);
         await _writer.WriteAsync(entry);
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
-            _coordinator.TryApplyBatchAsync("BATCH-1", (_, _, _) => throw new InvalidOperationException("boom"), TestContext.CancellationToken));
+            _coordinator.TryApplyBatchAsync(batchId, (_, _, _) => throw new InvalidOperationException("boom"), TestContext.CancellationToken));
 
         ImportActionEntity? found = await _reader.GetByIdAsync(entry.Id);
         Assert.AreEqual(ImportActionStatus.Decided, found!.Status.Parsed, "A failed apply must not leave the action marked Applied.");
+        (string? status, _) = await ReadBatchRowAsync(batchId);
+        Assert.AreEqual(nameof(ImportBatchStatus.Staged), status, "A failed apply must not leave the batch marked applied either.");
     }
 
     [TestMethod]
     public async Task TryApplyBatchAsync_BlockedActionInBatch_HoldsEntireBatch()
     {
-        ImportActionEntity decided = BuildDecidedAdd("BATCH-1");
-        ImportActionEntity blocked = BuildBlockedModify("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity decided = BuildDecidedAdd(batchId);
+        ImportActionEntity blocked = BuildBlockedModify(batchId);
         await _writer.WriteAsync(decided);
         await _writer.WriteAsync(blocked);
 
         int callbackInvocations = 0;
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("BATCH-1", (_, _, _) =>
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (_, _, _) =>
         {
             callbackInvocations++;
             return Task.CompletedTask;
         }, TestContext.CancellationToken);
 
-        Assert.IsNotNull(result);
-        Assert.AreSequenceEqual([blocked.Id], [.. result!]);
+        Assert.AreEqual(ImportActionApplyBatchOutcome.StillPending, result.Outcome);
+        Assert.AreSequenceEqual([blocked.Id], [.. result.PendingActionIds]);
         Assert.AreEqual(0, callbackInvocations, "A Blocked action must hold the whole batch, including otherwise-ready actions.");
 
         ImportActionEntity? stillDecided = await _reader.GetByIdAsync(decided.Id);
@@ -289,19 +419,20 @@ public class ImportActionResolutionCoordinatorTests
     [TestMethod]
     public async Task TryApplyBatchAsync_PendingModifyFromSameBatch_DoesNotHoldTheRestOfTheBatch()
     {
-        ImportActionEntity decided = BuildDecidedAdd("BATCH-1");
-        ImportActionEntity sameBatchCollision = BuildPendingModifyFromSameBatch("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity decided = BuildDecidedAdd(batchId);
+        ImportActionEntity sameBatchCollision = BuildPendingModifyFromSameBatch(batchId);
         await _writer.WriteAsync(decided);
         await _writer.WriteAsync(sameBatchCollision);
 
         List<Guid> appliedIds = [];
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("BATCH-1", (action, _, _) =>
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (action, _, _) =>
         {
             appliedIds.Add(action.Id);
             return Task.CompletedTask;
         }, TestContext.CancellationToken);
 
-        Assert.IsNull(result, "A Pending Modify whose existing side is this same batch protects nothing that already exists — it must not hold unrelated actions the way a genuine DB-backed Modify would.");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome, "A Pending Modify whose existing side is this same batch protects nothing that already exists — it must not hold unrelated actions the way a genuine DB-backed Modify would.");
         Assert.AreSequenceEqual([decided.Id], appliedIds);
 
         ImportActionEntity? stillPending = await _reader.GetByIdAsync(sameBatchCollision.Id);
@@ -311,20 +442,21 @@ public class ImportActionResolutionCoordinatorTests
     [TestMethod]
     public async Task TryApplyBatchAsync_BlockedActionResolved_UnrelatedActionsThenApply()
     {
-        ImportActionEntity decided = BuildDecidedAdd("BATCH-1");
-        ImportActionEntity blocked = BuildBlockedModify("BATCH-1");
+        string batchId = await CreateStagedBatchAsync();
+        ImportActionEntity decided = BuildDecidedAdd(batchId);
+        ImportActionEntity blocked = BuildBlockedModify(batchId);
         await _writer.WriteAsync(decided);
         await _writer.WriteAsync(blocked);
         await _coordinator.DecideAsync(blocked.Id, "\"resolved\"");
 
         List<Guid> appliedIds = [];
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("BATCH-1", (action, _, _) =>
+        ImportActionApplyBatchResult result = await _coordinator.TryApplyBatchAsync(batchId, (action, _, _) =>
         {
             appliedIds.Add(action.Id);
             return Task.CompletedTask;
         }, TestContext.CancellationToken);
 
-        Assert.IsNull(result, "Once the Blocked action is decided, the rest of the batch must apply normally.");
+        Assert.AreEqual(ImportActionApplyBatchOutcome.Applied, result.Outcome, "Once the Blocked action is decided, the rest of the batch must apply normally.");
         Assert.AreSequenceEqual([decided.Id, blocked.Id], appliedIds, Microsoft.VisualStudio.TestTools.UnitTesting.SequenceOrder.InAnyOrder);
     }
 
@@ -350,20 +482,6 @@ public class ImportActionResolutionCoordinatorTests
 
         ImportActionEntity? found = await _reader.GetByIdAsync(entry.Id);
         Assert.IsNull(found!.MarkCompletenessAs.Parsed);
-    }
-
-    [TestMethod]
-    public async Task TryApplyBatchAsync_NoActionsForBatch_ReturnsNullWithoutInvokingCallback()
-    {
-        bool callbackInvoked = false;
-        IReadOnlyList<Guid>? result = await _coordinator.TryApplyBatchAsync("NO-SUCH-BATCH", (_, _, _) =>
-        {
-            callbackInvoked = true;
-            return Task.CompletedTask;
-        }, TestContext.CancellationToken);
-
-        Assert.IsNull(result);
-        Assert.IsFalse(callbackInvoked);
     }
 
     // ── DiscardBatchAsync ─────────────────────────────────────────────────────

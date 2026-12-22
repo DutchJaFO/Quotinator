@@ -3,7 +3,7 @@
 **Status:** In progress (step 16)
 **GitHub issue:** #420
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469, #472, #503, #347.
+**Depends on:** none. T2 is blocked by #438, #469, #472, #503. #347's steps are excepted for this milestone by #503's decision I.
 
 ---
 

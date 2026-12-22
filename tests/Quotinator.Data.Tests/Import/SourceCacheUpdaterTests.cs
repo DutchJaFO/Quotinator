@@ -33,11 +33,11 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_AllowNetworkFalse_NoCacheYet_UsesOriginalFile()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(NeverCallNetwork());
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork());
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual("/bundled/a.json", result.EffectiveBatches[0].Files[0].FilePath);
         Assert.AreEqual(SourceRefreshOutcome.UpToDate, result.Results.Single().Outcome);
@@ -46,12 +46,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_AllowNetworkFalse_CacheExists_UsesCachedCopy()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow);
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(NeverCallNetwork());
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow);
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork());
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
         Assert.AreEqual(SourceRefreshOutcome.UpToDate, result.Results.Single().Outcome);
@@ -61,12 +61,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_FreshCache_DoesNotCallNetwork()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow);
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(NeverCallNetwork());
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow);
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork());
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.UpToDate, result.Results.Single().Outcome);
         Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
@@ -77,15 +77,15 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_FreshCache_LastRefreshedAtUtcReflectsActualFileAge()
     {
-        var writeTime = DateTime.UtcNow.AddHours(-2);
+        DateTime writeTime = DateTime.UtcNow.AddHours(-2);
         WriteCachedFile(_internalDir, "a.json", "cached", writeTime);
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(NeverCallNetwork());
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork());
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
-        var lastRefreshedAtUtc = result.Results.Single().LastRefreshedAtUtc;
+        DateTime? lastRefreshedAtUtc = result.Results.Single().LastRefreshedAtUtc;
         Assert.IsNotNull(lastRefreshedAtUtc);
         Assert.IsLessThan(TimeSpan.FromSeconds(1), (lastRefreshedAtUtc.Value - writeTime).Duration());
     }
@@ -93,11 +93,11 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_NoCacheAndNetworkDisallowed_LastRefreshedAtUtcIsNull()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(NeverCallNetwork());
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork());
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.IsNull(result.Results.Single().LastRefreshedAtUtc);
     }
@@ -106,13 +106,13 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_StaleCache_DownloadsAndOverwritesCache()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "old content", DateTime.UtcNow.AddHours(-48));
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdater(RespondWith("new content"), logger);
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "old content", DateTime.UtcNow.AddHours(-48));
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("new content"), logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual("new content", await File.ReadAllTextAsync(cachedPath, TestContext.CancellationToken));
@@ -124,12 +124,12 @@ public class SourceCacheUpdaterTests
     public async Task ResolveAsync_PerEntryRefreshIntervalOverridesGlobalDefault()
     {
         // 2h old — fresh under the 24h global default, but stale under the 1h per-entry override.
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow.AddHours(-2));
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", RefreshIntervalHours: 1);
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(RespondWith("refreshed"), defaultTtlHours: 24);
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow.AddHours(-2));
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", RefreshIntervalHours: 1);
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("refreshed"), defaultTtlHours: 24);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual("refreshed", await File.ReadAllTextAsync(cachedPath, TestContext.CancellationToken));
@@ -139,13 +139,13 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_NetworkFailure_FallsBackToStaleCacheAndLogsWarning()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "stale but usable", DateTime.UtcNow.AddHours(-48));
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdater(ThrowOnRequest(), logger);
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "stale but usable", DateTime.UtcNow.AddHours(-48));
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdater(ThrowOnRequest(), logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
         Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
@@ -157,12 +157,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ForceRefreshTrue_BypassesFreshTtlCheck()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "old", DateTime.UtcNow); // fresh
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdater(RespondWith("forced update"));
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "old", DateTime.UtcNow); // fresh
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("forced update"));
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: true, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: true, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual("forced update", await File.ReadAllTextAsync(cachedPath, TestContext.CancellationToken));
@@ -172,12 +172,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ForceRefreshTrueButAllowNetworkFalse_DoesNotBypassConfigAndLogsDistinctMessage()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdater(NeverCallNetwork(), logger);
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork(), logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: true, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: true, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.UpToDate, result.Results.Single().Outcome);
         Assert.Contains(e =>
@@ -188,13 +188,13 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_UserImportsEntryWithDownloadUrl_DownloadedAndCachedSameAsBundled()
     {
-        var file  = new SeedFile("/imports/b.json", null, "https://example.com/b.json");
-        var batch = Batch(SeedBatchOrigin.UserImports, file);
-        var updater = CreateUpdater(RespondWith("imported content"));
+        SeedFile file  = new("/imports/b.json", null, "https://example.com/b.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.UserImports, file);
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("imported content"));
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
-        var expectedPath = Path.Combine(_externalDir, "b.json");
+        string expectedPath = Path.Combine(_externalDir, "b.json");
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual(expectedPath, result.EffectiveBatches[0].Files[0].FilePath);
         Assert.AreEqual("imported content", await File.ReadAllTextAsync(expectedPath, TestContext.CancellationToken));
@@ -204,13 +204,13 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_NoDownloadTargetOverride_DefaultsByOrigin()
     {
-        var bundledFile = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var importsFile = new SeedFile("/imports/b.json", null, "https://example.com/b.json");
-        var bundledBatch = Batch(SeedBatchOrigin.Bundled, bundledFile);
-        var importsBatch = Batch(SeedBatchOrigin.UserImports, importsFile);
-        var updater = CreateUpdater(RespondWith("x"));
+        SeedFile bundledFile = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedFile importsFile = new("/imports/b.json", null, "https://example.com/b.json");
+        SeedBatch bundledBatch = Batch(SeedBatchOrigin.Bundled, bundledFile);
+        SeedBatch importsBatch = Batch(SeedBatchOrigin.UserImports, importsFile);
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("x"));
 
-        var result = await updater.ResolveAsync([bundledBatch, importsBatch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([bundledBatch, importsBatch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(Path.Combine(_internalDir, "a.json"), result.EffectiveBatches[0].Files[0].FilePath);
         Assert.AreEqual(Path.Combine(_externalDir, "b.json"), result.EffectiveBatches[1].Files[0].FilePath);
@@ -220,11 +220,11 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ExplicitDownloadTargetOverride_RoutesRegardlessOfOrigin()
     {
-        var file  = new SeedFile("/imports/c.json", null, "https://example.com/c.json", DownloadTarget: DownloadTarget.Internal);
-        var batch = Batch(SeedBatchOrigin.UserImports, file);
-        var updater = CreateUpdater(RespondWith("x"));
+        SeedFile file  = new("/imports/c.json", null, "https://example.com/c.json", DownloadTarget: DownloadTarget.Internal);
+        SeedBatch batch = Batch(SeedBatchOrigin.UserImports, file);
+        SourceCacheUpdater updater = CreateUpdater(RespondWith("x"));
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(Path.Combine(_internalDir, "c.json"), result.EffectiveBatches[0].Files[0].FilePath);
     }
@@ -234,15 +234,15 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_CollidingTargetPaths_SkipsBothAndLogsError()
     {
-        var collidingPath = WriteCachedFile(_internalDir, "same.json", "pre-existing", DateTime.UtcNow);
+        string collidingPath = WriteCachedFile(_internalDir, "same.json", "pre-existing", DateTime.UtcNow);
 
-        var fileA = new SeedFile("/bundled/same.json", null, "https://example.com/a.json");
-        var fileB = new SeedFile("/bundled/other/same.json", null, "https://example.com/b.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, fileA, fileB);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdater(NeverCallNetwork(), logger);
+        SeedFile fileA = new("/bundled/same.json", null, "https://example.com/a.json");
+        SeedFile fileB = new("/bundled/other/same.json", null, "https://example.com/b.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, fileA, fileB);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdater(NeverCallNetwork(), logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.IsTrue(result.Results.All(r => r.Outcome == SourceRefreshOutcome.SkippedCollision));
         Assert.AreEqual("/bundled/same.json", result.EffectiveBatches[0].Files[0].FilePath);
@@ -255,15 +255,15 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ConverterRegistered_ConvertsBeforeCaching()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", Converter: "upper");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var converters = new Dictionary<string, IQuoteSourceConverter>(StringComparer.OrdinalIgnoreCase)
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", Converter: "upper");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        Dictionary<string, IQuoteSourceConverter> converters = new(StringComparer.OrdinalIgnoreCase)
         {
             ["upper"] = new FakeConverter("upper", s => s.ToUpperInvariant())
         };
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual("RAW CONTENT", await File.ReadAllTextAsync(Path.Combine(_internalDir, "a.json"), TestContext.CancellationToken));
@@ -273,12 +273,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ConverterWithOptions_PassesOptionsToConvertAsync()
     {
-        var converterOptions = JsonSerializer.Deserialize<JsonElement>("""{"propertyMapping": {"source": "movie"}}""");
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", Converter: "upper", ConverterOptions: converterOptions);
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var fakeConverter = new FakeConverter("upper", s => s.ToUpperInvariant());
-        var converters = new Dictionary<string, IQuoteSourceConverter>(StringComparer.OrdinalIgnoreCase) { ["upper"] = fakeConverter };
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
+        JsonElement converterOptions = JsonSerializer.Deserialize<JsonElement>("""{"propertyMapping": {"source": "movie"}}""");
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", Converter: "upper", ConverterOptions: converterOptions);
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        FakeConverter fakeConverter = new("upper", s => s.ToUpperInvariant());
+        Dictionary<string, IQuoteSourceConverter> converters = new(StringComparer.OrdinalIgnoreCase) { ["upper"] = fakeConverter };
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
 
         await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
@@ -291,16 +291,16 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_InternalOnlyConverterFromUserImportsOrigin_FallsBackLikeUnregistered()
     {
-        var file  = new SeedFile("/imports/a.json", null, "https://example.com/a.json", Converter: "internal");
-        var batch = Batch(SeedBatchOrigin.UserImports, file);
-        var converters = new Dictionary<string, IQuoteSourceConverter>(StringComparer.OrdinalIgnoreCase)
+        SeedFile file  = new("/imports/a.json", null, "https://example.com/a.json", Converter: "internal");
+        SeedBatch batch = Batch(SeedBatchOrigin.UserImports, file);
+        Dictionary<string, IQuoteSourceConverter> converters = new(StringComparer.OrdinalIgnoreCase)
         {
             ["internal"] = new FakeConverter("internal", isInternalOnly: true)
         };
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters, logger: logger);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters, logger: logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
         Assert.Contains(e => e.Level == LogLevel.Warning && e.Message.Contains("internal-only"), logger.Entries);
@@ -310,15 +310,15 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_InternalOnlyConverterFromBundledOrigin_Succeeds()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", Converter: "internal");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var converters = new Dictionary<string, IQuoteSourceConverter>(StringComparer.OrdinalIgnoreCase)
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", Converter: "internal");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        Dictionary<string, IQuoteSourceConverter> converters = new(StringComparer.OrdinalIgnoreCase)
         {
             ["internal"] = new FakeConverter("internal", s => s.ToUpperInvariant(), isInternalOnly: true)
         };
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
     }
@@ -327,12 +327,12 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_UnregisteredConverterName_FailsClosedAndLogsWarning()
     {
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", Converter: "missing");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters: null, logger: logger);
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", Converter: "missing");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters: null, logger: logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
         Assert.AreEqual("/bundled/a.json", result.EffectiveBatches[0].Files[0].FilePath);
@@ -343,17 +343,17 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ConverterThrows_FallsBackLikeNetworkFailure()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "stale but valid", DateTime.UtcNow.AddHours(-48));
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json", Converter: "broken");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var converters = new Dictionary<string, IQuoteSourceConverter>(StringComparer.OrdinalIgnoreCase)
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "stale but valid", DateTime.UtcNow.AddHours(-48));
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json", Converter: "broken");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        Dictionary<string, IQuoteSourceConverter> converters = new(StringComparer.OrdinalIgnoreCase)
         {
             ["broken"] = new FakeConverter("broken", throwException: new SourceConversionException("boom"))
         };
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters, validate: _ => true, logger: logger);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw content"), converters, validate: _ => true, logger: logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
         Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
@@ -366,14 +366,14 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_NoConverterButValidationFails_FallsBackWithoutCorruptingCache()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "working canonical content", DateTime.UtcNow.AddHours(-48));
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var logger  = new RecordingLogger();
-        var updater = CreateUpdaterWithOptions(RespondWith("raw non-canonical content"), converters: null,
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "working canonical content", DateTime.UtcNow.AddHours(-48));
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger  = new();
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("raw non-canonical content"), converters: null,
             validate: json => json == "working canonical content", logger: logger);
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
         Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
@@ -386,13 +386,13 @@ public class SourceCacheUpdaterTests
     [TestMethod]
     public async Task ResolveAsync_ExistingCacheFailsValidation_NetworkAllowed_TriggersFreshDownloadEvenIfFresh()
     {
-        var cachedPath = WriteCachedFile(_internalDir, "a.json", "corrupted", DateTime.UtcNow); // fresh by mtime
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdaterWithOptions(RespondWith("good content"), converters: null,
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "corrupted", DateTime.UtcNow); // fresh by mtime
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(RespondWith("good content"), converters: null,
             validate: json => json == "good content");
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
 
         Assert.AreEqual(SourceRefreshOutcome.Updated, result.Results.Single().Outcome);
         Assert.AreEqual("good content", await File.ReadAllTextAsync(cachedPath, TestContext.CancellationToken));
@@ -402,12 +402,47 @@ public class SourceCacheUpdaterTests
     public async Task ResolveAsync_ExistingCacheFailsValidation_NetworkDisallowed_FallsBackToOriginalFile()
     {
         WriteCachedFile(_internalDir, "a.json", "corrupted", DateTime.UtcNow);
-        var file  = new SeedFile("/bundled/a.json", null, "https://example.com/a.json");
-        var batch = Batch(SeedBatchOrigin.Bundled, file);
-        var updater = CreateUpdaterWithOptions(NeverCallNetwork(), converters: null, validate: json => json == "good content");
+        SeedFile file  = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdaterWithOptions(NeverCallNetwork(), converters: null, validate: json => json == "good content");
 
-        var result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: false, forceRefresh: false, TestContext.CancellationToken);
 
+        Assert.AreEqual("/bundled/a.json", result.EffectiveBatches[0].Files[0].FilePath);
+    }
+
+    // #462: a non-success status is a failure like any other: the cached copy is kept, untouched, and the
+    // status is reported, since nothing else tells an operator why the refresh failed.
+    [TestMethod]
+    public async Task ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning()
+    {
+        string cachedPath = WriteCachedFile(_internalDir, "a.json", "cached", DateTime.UtcNow.AddHours(-48));
+        SeedFile file = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        RecordingLogger logger = new();
+        SourceCacheUpdater updater = CreateUpdater(RespondWithStatus(HttpStatusCode.ServiceUnavailable, "upstream unavailable"), logger);
+
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+
+        Assert.AreEqual(SourceRefreshOutcome.Failed, result.Results.Single().Outcome);
+        Assert.AreEqual(cachedPath, result.EffectiveBatches[0].Files[0].FilePath);
+        Assert.AreEqual("cached", await File.ReadAllTextAsync(cachedPath, TestContext.CancellationToken));
+        Assert.Contains(e => e.Level == LogLevel.Warning && e.Message.Contains("503"), logger.Entries);
+    }
+
+    // #462: with no cached copy to fall back to, a failed download falls back to the entry's own local file.
+    [TestMethod]
+    public async Task ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile()
+    {
+        SeedFile file = new("/bundled/a.json", null, "https://example.com/a.json");
+        SeedBatch batch = Batch(SeedBatchOrigin.Bundled, file);
+        SourceCacheUpdater updater = CreateUpdater(ThrowOnRequest());
+
+        SourceCacheResolution result = await updater.ResolveAsync([batch], allowNetwork: true, forceRefresh: false, TestContext.CancellationToken);
+
+        SourceRefreshResult refresh = result.Results.Single();
+        Assert.AreEqual(SourceRefreshOutcome.Failed, refresh.Outcome);
+        Assert.IsNull(refresh.LastRefreshedAtUtc);
         Assert.AreEqual("/bundled/a.json", result.EffectiveBatches[0].Files[0].FilePath);
     }
 
@@ -437,7 +472,7 @@ public class SourceCacheUpdaterTests
         {
             LastReceivedOptions = options;
             if (throwException is not null) throw throwException;
-            var input = File.ReadAllText(inputPath);
+            string input = File.ReadAllText(inputPath);
             File.WriteAllText(outputPath, transform?.Invoke(input) ?? input);
             return Task.CompletedTask;
         }
@@ -449,7 +484,7 @@ public class SourceCacheUpdaterTests
     private static string WriteCachedFile(string dir, string fileName, string content, DateTime lastWriteTimeUtc)
     {
         Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, fileName);
+        string path = Path.Combine(dir, fileName);
         File.WriteAllText(path, content);
         File.SetLastWriteTimeUtc(path, lastWriteTimeUtc);
         return path;
@@ -460,6 +495,9 @@ public class SourceCacheUpdaterTests
 
     private static FakeHttpClientFactory RespondWith(string body)
         => new(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+
+    private static FakeHttpClientFactory RespondWithStatus(HttpStatusCode status, string body)
+        => new(_ => new HttpResponseMessage(status) { Content = new StringContent(body) });
 
     private static FakeHttpClientFactory ThrowOnRequest()
         => new(_ => throw new HttpRequestException("simulated network failure"));

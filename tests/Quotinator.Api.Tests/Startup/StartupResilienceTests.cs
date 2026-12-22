@@ -857,6 +857,35 @@ public class StartupResilienceTests
     }
 
     /// <summary>
+    /// #472: the degraded page's repair control runs its Reset through the executor, and a completed Reset leaves
+    /// the database with no quotes. The operator is told so by one active reseed recommendation, as
+    /// <c>POST /admin/database/reset</c> leaves; measured during #482's T1, this route left none.
+    /// </summary>
+    [TestMethod]
+    public async Task Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation()
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithCorruptDatabase(AdminKey);
+        using HttpClient client = factory.CreateClient();
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable,
+            (await client.GetAsync(HealthRoute, TestContext.CancellationToken)).StatusCode, "precondition: the application degraded");
+
+        using IServiceScope scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<INotificationActionExecutor>()
+            .ExecuteAsync(NotificationDismissTrigger.DatabaseReset);
+        Assert.AreEqual(HttpStatusCode.OK,
+            (await client.GetAsync(HealthRoute, TestContext.CancellationToken)).StatusCode, "precondition: the repair recovered the application");
+
+        using HttpResponseMessage listing = await client.GetAsync("/api/v1/notifications?pageSize=0", TestContext.CancellationToken);
+        using JsonDocument doc = JsonDocument.Parse(await listing.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        IEnumerable<JsonElement> items = doc.RootElement.TryGetProperty("items", out JsonElement list) ? list.EnumerateArray() : [];
+
+        JsonElement recommendation = Assert.ContainsSingle(
+            items.Where(n => string.Equals(n.GetProperty("metadataKind").GetString(), "ReseedRecommended", StringComparison.OrdinalIgnoreCase)),
+            $"no reseed recommendation was written (GET /api/v1/notifications answered {(int)listing.StatusCode})");
+        Assert.IsFalse(recommendation.GetProperty("isDismissed").GetBoolean(), "the recommendation was written already dismissed");
+    }
+
+    /// <summary>
     /// #482: a file occupying the reserved folder's name means the unreadable file has nowhere to go. The
     /// Reset refuses, names that obstacle rather than a backup one, and leaves the file where it was.
     /// </summary>

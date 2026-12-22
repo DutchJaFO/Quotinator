@@ -1,0 +1,268 @@
+# #472: Every successful Reset leaves a reseed recommendation, whichever route ran it
+
+**Status:** In progress
+**GitHub issue:** #472
+**Tiers required:** T1, T2
+**Depends on:** none. T2 is blocked by #438, #469.
+
+---
+
+## Next action
+
+**Execute: step 8, T1, the developer's own action.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
+(2026-12-19).
+
+---
+
+## What this changes
+
+The issue body covers it. A Reset through `POST /api/v1/admin/database/reset` leaves one active
+`reseedrecommended` notification; the same Reset run from a notification's **Reset the database** action, or
+from the degraded page's, leaves none, so the operator is left with an empty database and nothing saying why.
+
+`notifications-and-changelog/01` step 9, a smoke step, asserts the recommendation after the notification's
+**Confirm** and fails until this lands, so this issue blocks the T2 of every issue `overview.md` lists against
+it.
+
+---
+
+## Cross-check against the authoritative sources
+
+Done 2026-12-19, per `process.md` → Planning, step 3.
+
+### ADRs
+
+- **ADR 027**: a Reset recreates the database, `System_Notification` included, so the recommendation is written
+  after `ResetAsync` returns, never before. The endpoint's own comment says so (`AdminEndpoints.cs`, before the
+  `NotificationSeeding` call).
+- **ADR 026**: the recommendation's title and body are static, *the database holds no quotes*, translated through
+  `NotificationTranslations`. Nothing about its content changes; only which routes write it.
+- **ADR 025**: a backup belongs to the composer. Unaffected: the Reset's backup is taken inside `ResetAsync` on
+  both routes, and the endpoint's `BackupSkipped` audit entry stays the endpoint's, since only it can pass
+  `allowNoBackup`.
+- **`CLAUDE.md` → *Endpoint side-effect policy***: a reseed is recommended, never performed. Unchanged.
+- **`CLAUDE.md` → *Before adding a helper … relocate rather than duplicate***: the two routes hold copies of the
+  same post-Reset steps, and the missing recommendation is those copies having drifted. That is decision A.
+
+### The code, as it stands
+
+Line numbers below are as at `5bd5bb58`.
+
+After a successful Reset, the endpoint (`AdminEndpoints.cs`, `/database/reset`, from line 356) does four things,
+in this order:
+
+1. marks the database healthy (`dbHealth.MarkHealthy()`);
+2. dismisses the `DatabaseReset` notifications (`DismissByTriggerAsync(DatabaseReset, Reset)`);
+3. writes the reseed recommendation (`NotificationSeeding.SeedWhileUnresolvedAsync` at line 375, with a
+   `ReseedRecommendedMetadataDto` (`AfterReset`, `NotApplicable`) and the `ReseedAfterReset` texts);
+4. records the current app version (`appVersionTracker.RecordCurrentAsync`), non-fatally.
+
+Then it runs `conditionChecks.RunReportingFailuresAsync()`.
+
+`NotificationActionExecutor`'s `DatabaseReset` case (`NotificationActionExecutor.cs`, line 160) marks the
+database healthy, dismisses the `DatabaseReset` notifications and records the current app version, but writes no
+reseed recommendation. Its `ExecuteAsync` records the result and runs the condition checks itself, after every
+case.
+
+`DatabaseRepairActions.razor.cs:161`, the degraded page's control, runs its Reset through
+`ActionExecutor.ExecuteAsync(NotificationDismissTrigger.DatabaseReset)`, so it shares the executor's gap and its
+fix.
+
+Refusals already write nothing on the endpoint (`AdminEndpointsTests.Reset_WhenRefused_WritesNoReseedRecommendation`);
+the executor returns before its success steps on a refusal or an intact-schema failure.
+
+### Tests the issue names
+
+`NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_CallsResetAndMarksHealthyAndDismissesMatchingNotifications`
+covers the action without checking for a recommendation, and `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation`
+covers only the endpoint. `StartupResilienceTests` drives the repair control in
+`Startup_DatabaseFileCorrupt_RepairActionRecoversToHealthy` and `…RepairActionNotificationsSayWhichLayerShowedIt`,
+the same way the new test does, but neither checks for a recommendation.
+
+### Knowledgebase
+
+`a-reset-from-a-notification-leaves-no-reseed-recommendation.md` describes this bug, linked from
+`notifications-and-changelog/01` step 9. It was never in a release.
+
+---
+
+## Decisions
+
+### A. Where the recommendation is written
+
+**Answered 2026-12-19: one shared completion step.** What follows a successful Reset is extracted into one
+service in `Quotinator.Api` that both the endpoint and the executor call, so the two routes cannot drift again.
+It runs, in the endpoint's order: mark the database healthy, dismiss the `DatabaseReset` notifications, write
+the reseed recommendation, and record the current app version, non-fatally. The endpoint keeps its response
+mapping, its override audit entry and its condition checks; the executor keeps its result, its result record and
+its condition checks.
+
+Rejected: copying the `NotificationSeeding` call into the executor, which leaves the other three steps duplicated
+and the next one free to drift; and writing the recommendation inside `ResetAsync`, which would put an
+Api-level notification decision into the Core initializer.
+
+---
+
+## Steps
+
+### 1. Confirm decision A
+
+**Status:** ✅ Done: answered on 2026-12-19.
+
+### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
+
+**Status:** ✅ Done 2026-12-20. Every existing file named below was already in both lists; only the two new
+files were added.
+
+`.editorconfig`, both lists, each file not already there: `AdminEndpoints.cs`, `NotificationActionExecutor.cs`,
+`Program.cs`, the new `ResetCompletion.cs` and `ResetCompletionTests.cs`, `NotificationActionExecutorTests.cs`,
+`StartupResilienceTests.cs`, and every test that constructs `NotificationActionExecutor` directly.
+
+### 3. Write the failing tests
+
+**Status:** ✅ Done 2026-12-20. Both red tests confirmed red against `bc9d3ea8`, each on its own claim:
+`ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation` failed *Expected collection to contain exactly one
+element*, actual count 0; `Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation` passed both
+preconditions (`/health` `503` before, `200` after the repair) and failed the same way, the listing having answered
+`200`. The control's mutation proof is below.
+
+The issue's tests, each confirmed red against the current code where it should be:
+
+- `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation`: one active
+  `reseedrecommended` notification after a completed Reset. Red.
+- `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation`: none after a refused
+  Reset. It holds today, since the executor never writes a recommendation, so it is proven by mutation before any
+  code changes: a temporary write of a `ReseedRecommended` notification at the top of the executor's
+  `DatabaseReset` case turns it red, and reverting that write turns it green. Both runs are recorded here. It must
+  stay green after step 4.
+
+  **Proven 2026-12-20** on `bc9d3ea8` plus the new test, `dotnet test tests/Quotinator.Api.Tests --configuration
+  Release --filter "FullyQualifiedName~NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation"`:
+
+  | Run | Executor | Result |
+  |---|---|---|
+  | 1 | As committed | Passed |
+  | 2 | `await notificationWriter.WriteAsync(NotificationType.ActionRequired, "mutation", null, metadataKind: NotificationMetadataKind.ReseedRecommended);` added above `ResetAsync` | Failed: `Expected collection to be empty`, expected count 0, actual count 1 |
+  | 3 | Mutation reverted with `git checkout`, `git diff` on the file empty | Passed |
+- `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`: a host started on
+  a file that is not a database, the degraded page's route taken by resolving `INotificationActionExecutor` from
+  that host and executing `DatabaseReset`; afterwards `/health` reads `200` and `GET /api/v1/notifications`
+  lists one active `reseedrecommended`. Red.
+- `notifications-and-changelog/01` step 9 already asserts the recommendation after **Confirm**, and fails today
+  (#503 step 7).
+
+### 4. Extract the shared completion step
+
+**Status:** ✅ Done 2026-12-20. Every test in rows 1 to 4 passes: 92 of 92 in `ResetCompletionTests`,
+`NotificationActionExecutorTests`, `AdminEndpointsTests.Reset_*` and `StartupResilienceTests` `RepairAction*`, the two
+`AdminEndpointsTests` named below unchanged. `ResetCompletionTests` were written after the class, so each was proven
+by mutation of `ResetCompletion.cs`, run alone and reverted before the next; the class read as written, and all 92
+passed, once the last was reverted:
+
+| Test | Mutation | Result |
+|---|---|---|
+| `CompleteAsync_MarksTheDatabaseHealthy` | `MarkHealthy()` removed | Failed: `Expected condition to be true`, actual false |
+| `CompleteAsync_DismissesTheNotificationsAResetResolves` | `DismissByTriggerAsync` removed | Failed: expected `[DatabaseReset]`, actual `[]` |
+| `CompleteAsync_WritesOneReseedRecommendation` | `SeedWhileUnresolvedAsync` skipped | Failed: expected count 1, actual 0 |
+| `CompleteAsync_RecordsTheCurrentVersion` | `RecordCurrentAsync` skipped | Failed: expected `[(Quotinator.Api, 1.8.3)]`, actual `[]` |
+| `CompleteAsync_WhenTheVersionCannotBeRecorded_LogsItAndDoesNotThrow` | `LogWarning` skipped | Failed: expected count 1, actual 0 |
+| the same test | `throw;` added after `LogWarning` | Failed: `InvalidOperationException` escaped |
+| `CompleteAsync_Twice_WritesOneReseedRecommendation` | `SeedWhileUnresolvedAsync` given a reader that sees no active notification | Failed: expected count 1, actual 2 |
+
+- New `ResetCompletion` in `src/Quotinator.Api/Services/`, registered as a singleton, with one method run after
+  a successful Reset. Singleton because `NotificationActionExecutor` is one (`Program.cs`), and a scoped service
+  captured by it would fail scope validation in Development and live silently as long as the application in
+  Production, where that validation is off by default; every dependency it takes is already a singleton. The
+  method runs the four steps of decision A, in that order. Its own tests, `ResetCompletionTests`: the
+  database marked healthy, the `DatabaseReset` notifications dismissed, one recommendation written, the version
+  recorded; a version-recording failure logged and not thrown, as both routes do today; and a second call
+  writing no second recommendation, which `SeedWhileUnresolvedAsync`'s dedupe provides.
+- `AdminEndpoints.cs` `/database/reset` calls it in place of its four steps; the comments explaining each step
+  move with it.
+- `NotificationActionExecutor`'s `DatabaseReset` case calls it in place of its three; the executor takes
+  `ResetCompletion` in place of the dependencies only those steps used.
+- `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `Reset_WhenRefused_WritesNoReseedRecommendation`
+  pass unchanged, which shows the endpoint's behaviour did not move.
+
+### 5. The document and the Knowledgebase entry
+
+**Status:** ✅ Done 2026-12-20. Row 6's `git grep` printed nothing and exited `1`; `RepositoryStructureTests`
+passed, 70 of 70. Deleted in the fix's own branch, while #472 stays open, as #419, #420, #422, #423 and #490 did
+with theirs.
+
+- `notifications-and-changelog/01` step 9's *On failure* stops naming #472 and the entry, and says what a missing
+  recommendation would mean: a regression in what a Reset from a notification leaves.
+- Delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`, its row in
+  `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no release
+  carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #423 did with theirs.
+
+### 6. Run `notifications-and-changelog/01`
+
+**Status:** ✅ Done 2026-12-20, against `quotinator:local` built from `3b331673` (image config `f73275b27ce6`), with
+the substitution below. Steps 1 to 10 and the cleanup passed, each command run alone. Step 9 found both the
+Reset's result record and the reseed recommendation, which the 2026-12-13 run did not, and step 10 read no
+exception since the restart and one `JsonReaderException` from its control. The document's `Observed effect`
+now holds this run's reading.
+
+Against `quotinator:local` built from this branch, each command as written but for one substitution (developer
+decision, 2026-12-20): every `C:\repos\Quotinator`, the main checkout, is replaced by this worktree,
+`C:\repos\Quotinator\.claude\worktrees\issue-472-47e9b2`, so fixtures, data and output are this branch's. The
+run record says the substitution was made. Every step and the cleanup pass,
+step 9 finding both the Reset's result record and the recommendation. Its reading replaces the document's
+`Observed effect`, measured against this branch's commit: steps 1 to 10 and the cleanup, step 9 listing the
+recommendation, and step 10's reading, which the 2026-12-13 run never reached.
+
+### 7. Full build and test run
+
+**Status:** ✅ Done 2026-12-20, on `3b331673`. Windows: the build and the test run each 0 warnings, 0 errors,
+5,368 of 5,368 tests passing across 12 projects. Linux, `quotinator:tests` built from the same commit: 5,368 of
+5,368, 0 warnings, 0 errors. Boyscout: every touched C# file is already in both scoped lists, and the build is
+clean. Step 6's document edits came after; `RepositoryStructureTests` pass on them, 70 of 70.
+
+`dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
+warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
+`docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+### 8. T1
+
+**Status:** ⬜ Not started
+
+The developer starts the application in Visual Studio and confirms it starts without error. The change touches
+the degraded page's repair path, so the developer is asked for one named extra test: start on a file that is not
+a database, click **Reset the database** and **Confirm**, and see the reseed offered on `/notifications`, the
+reproduction the issue records from #482's T1.
+
+### 9. T2
+
+**Status:** ⬜ Not started
+
+The smoke set, which includes `notifications-and-changelog/01`, `database-lifecycle/03` (the endpoint's
+recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of the branch once #438 and #469 have landed. Their smoke steps fail until then, and
+each is T2-blocked by this issue in turn: the three wait for each other's fixes, not for each other's T2. Every
+step passes (ADR 029), or this issue stays `In progress`. Each command is run with step 6's substitution, and
+the run record says so.
+
+### 10. Changelog
+
+**Status:** ⬜ Not started
+
+`unreleased.fixed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #472 in `unreleased.issues`.
+An operator sees the change, so whether it also earns a `highlights` entry is decided when it is written, per
+`CLAUDE.md`'s changelog rules. Written at *Waiting for release*, after step 9.
+
+---
+
+## Verification
+
+| # | Status | Requirement | Method | Verification |
+|---|--------|-------------|--------|--------------|
+| 1 | ✅ | A Reset run from a notification's action leaves one active reseed recommendation | Unit test | `NotificationActionExecutorTests.ExecuteAsync_DatabaseReset_Success_WritesReseedRecommendation`, red before step 4 |
+| 2 | ✅ | A refused Reset from the action writes none | Unit test | `NotificationActionExecutorTests.DatabaseReset_WhenRefused_WritesNoReseedRecommendation` passes before and after step 4 |
+| 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
+| 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
+| 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
+| 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
+| 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
+| 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |

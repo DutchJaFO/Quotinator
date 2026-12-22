@@ -143,9 +143,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 designed. Applying a batch that does not exist answers `404`, as its alias does, and touches nothing: this batch's
 action is still `Pending`.
 
-**On failure:** a `200` from the batch that does not exist is the bug
-[#469](https://github.com/DutchJaFO/Quotinator/issues/469) owns and the
-[Knowledgebase](../../knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md) describes. Stop: do not run
+**On failure:** a `200` from the batch that does not exist is a regression of the unknown-batch check: the apply
+route is reporting as applied a batch it never found, and running that batch's success path. Stop: do not run
 step 9.
 
 ### 9. Decide it again

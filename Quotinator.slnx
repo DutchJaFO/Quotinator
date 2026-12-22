@@ -362,6 +362,10 @@
     <File Path="docs/milestones/notification-system/490-layered-database-check-plan.md" />
     <File Path="docs/milestones/notification-system/503-a-failing-t2-step-blocks-the-issue-plan.md" />
     <File Path="docs/milestones/notification-system/534-move-to-dotnet-11-plan.md" />
+    <File Path="docs/milestones/notification-system/438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md" />
+    <File Path="docs/milestones/notification-system/462-a-source-server-under-our-control-plan.md" />
+    <File Path="docs/milestones/notification-system/469-applying-an-unknown-batch-answers-404-plan.md" />
+    <File Path="docs/milestones/notification-system/472-every-reset-leaves-a-reseed-recommendation-plan.md" />
     <File Path="docs/milestones/notification-system/371-database-and-migration-notifications-plan.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/">
@@ -376,14 +380,13 @@
     <File Path="docs/knowledgebase/notifications-written-together-list-out-of-order.md" />
     <File Path="docs/knowledgebase/audit-export-dates-are-the-export-moment.md" />
     <File Path="docs/knowledgebase/a-test-environment-reports-removal-that-did-not-happen.md" />
-    <File Path="docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md" />
     <File Path="docs/knowledgebase/version-counts-are-stale-after-an-import.md" />
     <File Path="docs/knowledgebase/a-reseed-does-not-see-files-added-after-startup.md" />
-    <File Path="docs/knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md" />
     <File Path="docs/knowledgebase/a-quote-date-is-lost-when-its-source-is-declared-without-one.md" />
-    <File Path="docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md" />
     <File Path="docs/knowledgebase/an-unknown-status-on-import-actions-answers-200.md" />
     <File Path="docs/knowledgebase/one-exception-is-logged-as-thrown-several-times.md" />
+    <File Path="docs/knowledgebase/a-source-named-only-by-its-download-url-is-never-loaded.md" />
+    <File Path="docs/knowledgebase/a-malformed-id-answers-404.md" />
     <File Path="docs/knowledgebase/notification-metadata-field-names-differ-by-kind.md" />
     <File Path="docs/knowledgebase/a-reset-notification-names-no-app-version.md" />
     <File Path="docs/knowledgebase/a-reseed-recommendation-does-not-say-what-it-would-load.md" />
@@ -468,6 +471,13 @@
   <Folder Name="/docs/automated-testing/startup-and-degradation/fixtures/">
     <File Path="docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json" />
     <File Path="docs/automated-testing/startup-and-degradation/fixtures/sentinel-quote.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-local-quotes.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-manifest.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-mode-status-503.json" />
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server-mode-unusable.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/startup-and-degradation/fixtures/source-server/">
+    <File Path="docs/automated-testing/startup-and-degradation/fixtures/source-server/remote-quotes.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/">
     <File Path="docs/automated-testing/notifications-and-changelog/01-notification-system.md" />
@@ -568,7 +578,7 @@
     <File Path="scripts/testing/execute-sql.csx" />
     <File Path="scripts/testing/fill-volume.csx" />
     <File Path="scripts/testing/http.csx" />
-    <File Path="scripts/testing/startup-window.csx" />
+    <File Path="scripts/testing/startup-health-watch.csx" />
     <File Path="scripts/testing/sqlite-storage-probe.csx" />
     <File Path="scripts/testing/stage-import-conflict.csx" />
     <File Path="scripts/testing/test-env.csx" />
@@ -627,6 +637,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Quotinator.Tools.DbInspector/Quotinator.Tools.DbInspector.csproj" />
+    <Project Path="tools/Quotinator.Tools.SourceServer/Quotinator.Tools.SourceServer.csproj" />
     <Project Path="tools/Quotinator.Tools.TestProbe/Quotinator.Tools.TestProbe.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -642,6 +653,7 @@
     <Project Path="tests/Quotinator.Data.Testing.Tests/Quotinator.Data.Testing.Tests.csproj" />
     <Project Path="tests/Quotinator.Logging.Tests/Quotinator.Logging.Tests.csproj" />
     <Project Path="tests/Quotinator.Tools.DbInspector.Tests/Quotinator.Tools.DbInspector.Tests.csproj" />
+    <Project Path="tests/Quotinator.Tools.SourceServer.Tests/Quotinator.Tools.SourceServer.Tests.csproj" />
     <Project Path="tests/Quotinator.Tools.TestProbe.Tests/Quotinator.Tools.TestProbe.Tests.csproj" />
   </Folder>
   <Folder Name="/CVE/" />
@@ -747,6 +759,12 @@
   </Folder>
   <Folder Name="/CVE/Quotinator.Tools.DbInspector.Tests/archived/">
     <File Path="tests/Quotinator.Tools.DbInspector.Tests/CVE/archived/CVE-2025-6965.md" />
+  </Folder>
+  <Folder Name="/CVE/Quotinator.Tools.SourceServer/">
+    <File Path="tools/Quotinator.Tools.SourceServer/CVE/.gitkeep" />
+  </Folder>
+  <Folder Name="/CVE/Quotinator.Tools.SourceServer.Tests/">
+    <File Path="tests/Quotinator.Tools.SourceServer.Tests/CVE/.gitkeep" />
   </Folder>
   <Folder Name="/CVE/Quotinator.Tools.TestProbe/">
     <File Path="tools/Quotinator.Tools.TestProbe/CVE/.gitkeep" />

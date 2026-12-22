@@ -1,23 +1,20 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 7)
+**Status:** In progress (step 12)
 **GitHub issue:** #503
 **Tiers required:** T2
-**Depends on:** #347, #400, #404, #438, #445, #462, #468, #469, #472. Blocks #457, #490.
+**Depends on:** #438, #462, #469, #472. Blocks #457, #490.
 
 ---
 
 ## Next action
 
-**Run step 7 once #534's move to .NET 11 is merged into this branch.** Step 6 is done: its verification rows
-1, 2, 11 and 15 pass, and row 16's unit-test half passes (2026-12-13); row 16's run half is step 7's.
-Step 7 runs the six documents decision H changed or added, and `06` three times. It waits for #534 because a
-run on the .NET 10 image would have to be repeated on the .NET 11 one. Steps 1 to 5 are done. Steps 8, 9 and 10 are not started: they should not have been begun while
-steps 6 and 7 were open, but changes were made under them on 2026-11-21 and 2026-11-22, and those stay in
-place. Each step, when it starts, reviews them against its requirement and finishes them; step 10 then goes
-to the developer's review. Then step 11, the full build and test run. Step 12, this issue's
-T2, waits for every owner (decision D), and step 13 follows it. Decisions A to G were all answered on
-2026-11-21, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
+**Wait for every owner, then run step 12, this issue's T2 (decision D).** Steps 1 to 11 are done, and every
+verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
+reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
+12 waits for #438, #462, #469 and #472, and step 13 follows it; the owners outside this milestone are excepted
+by decision I (2026-12-19). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
+2026-12-19, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
 `5bfb43f6` (2026-11-21).
 
 ---
@@ -145,6 +142,9 @@ land in theirs.
 changes, and those stay red until their owners land. #503 therefore depends on all eight owners, and through
 it so do #457 and #490, which depend on the same owners already.
 
+**Narrowed 2026-12-19 by decision I:** the four owners outside this milestone no longer block, so #503 depends
+on #438, #462, #469 and #472. Every changed document is still in scope.
+
 ### E. An intermittent step
 
 **Answered 2026-11-21:** *when there are intermittent results then those tests are not trustworthy and
@@ -269,7 +269,40 @@ dependency of this issue.
 
 **What it does not change:** a full run, at the close of a milestone and at release, runs every document, so
 the two new documents still hold this milestone's release until #400 and #468 land. They stop blocking each
-issue's own T2.
+issue's own T2. **Superseded 2026-12-19 by decision I:** for this milestone, their owned steps no longer hold
+its release either.
+
+### I. Known failures owned outside this milestone
+
+**Answered 2026-12-19, by the developer's explicit permission, for *Notification system* only.** The four
+owners outside this milestone, #347, #400, #404 and #468, block no issue of it, nor its close or its
+release. Each is a known bug with its own open issue, none affects notifications (decision C), and none is
+big enough to move into this milestone now. Without this exception the milestone depends on work unrelated
+to it and cannot finish.
+
+It covers these steps only, each failing as step 7 recorded:
+
+| Document | Step | Known failure | Owner |
+|---|---|---|---|
+| `database-lifecycle/02` | 7 | `2` exceptions where `0` is asserted | #404 |
+| `database-lifecycle/05` | 5 | every `/version` count `0` after the API import | #468 |
+| `import-and-staged-actions/16` | 3 | no evaluation line | #347 |
+| `import-and-staged-actions/17` | 2 | no evaluation line | #347 |
+| `import-and-staged-actions/31` | 1 | runs no command | #400 |
+
+So that no bug is hidden behind it:
+
+- Every scope that includes one of these documents still runs it as written, and records the result as it
+  read. An excepted step is recorded red, never as passed.
+- A step is excepted only when it fails exactly as the table says. Any other reading at that step, or a
+  failure at any earlier step, blocks as ADR 029 says.
+- The stop rule still holds, so the steps after an excepted step do not run. They stay unverified until the
+  owner lands, and each run's record says so.
+- Nothing is added to the documents themselves: no header, no note. ADR 029 rejects both.
+- An owner that lands before the milestone closes takes its steps out of the table.
+- The exception ends when this milestone is released, and carries to no other milestone.
+
+ADR 029 does not allow this yet. Whether it should, and how without hiding bugs, is #539 (v1.9.0).
 
 ---
 
@@ -544,6 +577,9 @@ so `06` no longer waits for #505:
   without `--session` still starts and closes its own browser. `06` opens the session in step 1, gives it to all
   ten captures, and closes it in the cleanup after the last count. Every `Solution` test passes (140). #503 no
   longer depends on #505; #445 stays until step 7's three runs show its errors no longer reach the count.
+- **#445 removed as a dependency, 2026-12-18.** Step 7's three runs of `06` each counted `0` exceptions since
+  Cancel, so #445's errors no longer reach step 6's count and `06` is marked deterministic (`f7953c15`). #445
+  stays open in *Startup and degraded experience*: page reloads still log its errors.
 
 **A capture without a screenshot, done 2026-11-22** (developer: *we fix that tool now; do verify that the
 tests that use the tool keep working*). Decision F removes `06`'s screenshots, since its page scripts assert
@@ -707,8 +743,9 @@ what the pages show, but `capture-page.csx` always writes one:
 
 ### 7. Confirm the changed documents read red where they should
 
-**Status:** 🔄 In progress, and waiting for #534's move to .NET 11 to be merged into this branch. Then the six
-documents decision H changed or added are run, and `startup-and-degradation/06` three times.
+**Status:** ✅ Done 2026-12-18: verification rows 6 and 16 pass on the run recorded below, against the .NET 11
+build. The six documents decision H changed or added read as expected, and `startup-and-degradation/06` passed
+three times with the same reading.
 
 The red-first run of this issue's change (`process.md` → Implementation, step 1): each document from step 6
 against a build of this branch, under `test-env.csx`. Recorded per document: the step it fails at, and that
@@ -717,10 +754,35 @@ show its reading no longer varies.
 
 This is not this issue's T2. That is step 12, and it cannot pass before the owners land (decision D).
 
-**Still to run, for decision H's move:** `import-and-staged-actions/14`, `19` and `32`, and `database-lifecycle/03` after the
-move, expected to pass every step; `import-and-staged-actions/31`, expected to fail at its only step, which
-runs no command (#400); and `database-lifecycle/05`, expected to fail at the imported container's `/version`
-read (#468) and nowhere before it.
+**Run 2026-12-13 to 2026-12-18, for decision H's move,** against `quotinator:local` built from `7bb787f0` on
+.NET 11 (`sdk:11.0`/`aspnet:11.0`), after #534 was merged into this branch. Every command was run as written,
+one at a time, stopping at the first failing step:
+
+| Document | Expected | Reading | Owner |
+|---|---|---|---|
+| `import-and-staged-actions/14` | every step passes | every step passes: 5 seed batches applied, `importreviewpending` `0`, Pending `0` with `status` in either case; `seed-sources` 473 sources, 6 titles on more than one row, none flagged; `seed-noops` 25 (24 Quote, 1 Source); `0` exceptions in both containers, and the malformed upload answers `422` and logs one `JsonReaderException` | none |
+| `import-and-staged-actions/19` | every step passes | steps 1 to 8 pass: the preview reports `reset-content.json` with all ten entity types; the reseed, the Reset (every count `0`, no reports) and the import (`summary.imported=4`, `Quote.new=4`) read the fixture's counts; the import preview reads `preview=true`; removed fields are absent; `0` exceptions, then the control's one | none |
+| `import-and-staged-actions/32` | every step passes | both steps pass: one `reseedfileapplied` notification, counts Character 3, Conversation 2, Person 2, Quote 4, Season 2, Series 2, SoundCue 2, Source 3, StageDirection 2, Universe 2 | none |
+| `database-lifecycle/03` | every step passes | every step of both variants passes: after the Reset every count is `0`, the audit holds the Reset alone, import actions `0`, `random` reads `NoResults`, one `reseedrecommended` notification, `/health` `200`; the preserve-schema-version Reset leaves quotes and conversations at `0`; `0` exceptions in each variant, then the control's one | none |
+| `import-and-staged-actions/31` | fails at its only step | fails at step 1, which runs no command | #400 |
+| `database-lifecycle/05` | fails at the imported container's `/version` read | steps 1 to 4 pass; step 5 fails, every one of the ten `/version` counts `0` after the API import | #468 |
+| `startup-and-degradation/06`, run 1 (2026-12-13) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+| `startup-and-degradation/06`, run 2 (2026-12-18) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+| `startup-and-degradation/06`, run 3 (2026-12-18) | every step passes | every step passes; `0` exceptions since Cancel, `0` since the control | none |
+
+In every run of `06`, `/health` read `unhealthy` with the overshoot reason (`data v30, app v10`), the seven
+database reads answered `503`, the integrity endpoint `200` with the main database's Schema layer `passed`, the
+six pages, the spec and the backups listing `200`, the modal named the overshoot and both remedies with `0`
+notification rows, and the Reset control showed on `/rest-api`, `/notifications`, `/import-review` and `/stats`
+and not on `/about`. Cancel read `Reset the database, Continue` / `Confirm, Cancel, Continue` / `Reset the
+database, Continue` with `/health` still `503`; Confirm cleared the reason, `/health` and the six reads answered
+`200`, and one `success` result recorded the Reset as `Completed` with a backup taken first. The malformed upload
+answered `422` and logged one `JsonReaderException` each time. No document failed anywhere but its owned step.
+
+**Run 2 was restarted once.** Its first attempt reached step 3 on 2026-12-13, then the container stopped at
+06:03 on 2026-12-14 with exit code `255` and no shutdown line in its log: Docker itself went away under it, not
+the application. That is a break in the run rather than a reading, so it was cleaned up (the first cleanup
+`log` count was skipped, having no mark to count from) and run 2 was rerun from step 1 on 2026-12-18.
 
 **Run 2026-11-21** against `quotinator:local` built from `4e051906`, every document as written, stopping at its
 first failing step:
@@ -756,10 +818,11 @@ is expected to exit `1`, so it was rerun with that exit accepted.
 
 ### 8. Audit the issues at *Waiting for release*
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). The audit
-was carried out before then, on 2026-11-21, and its changes stay in place: the 40 plan docs, `overview.md` and
-33 GitHub Definitions of done, recorded below. This step starts by reviewing them against the documents as
-they read once step 6 is finished, which can change which are red, and corrects what no longer holds.
+**Status:** ✅ Done 2026-12-19: verification row 7 passes on the review recorded at the end of this step. It
+could not start before steps 6 and 7 were done (developer, 2026-11-22). The audit was carried out before
+then, on 2026-11-21, and its changes stay in place: the 40 plan docs, `overview.md` and 33 GitHub Definitions
+of done, recorded below. This step reviewed them against the documents as they read once step 7 was done,
+which can change which are red, and found nothing that no longer holds.
 
 For every issue `overview.md` lists at *Waiting for release* with a T2 tier: read its plan's T2 step and
 Verification row, and list the documents in its scope (the smoke set, plus its own). Under decision B, every
@@ -819,11 +882,30 @@ What each set-back changed:
 so it blocks nothing. `startup-and-degradation/03` stays failing until #438 rewrites it, and #438 is an owner of
 every issue above. #423's row 20 is that same allowance, covered by the same owner.
 
+**Review, 2026-12-19, against the documents as step 7 left them.**
+
+- **Every one of the 41 stays set back.** Three smoke documents still fail: `import-and-staged-actions/01`
+  step 8 (#469), `notifications-and-changelog/01` step 9 (#472) and `startup-and-degradation/03` (#438). All
+  three owners are at *Planning*. The owners beyond the smoke set, #347, #404, #462, #501 and #502, are all
+  open (`gh issue list --state closed` lists none of them, nor #400 or #468).
+- **What step 7 changed.** `database-lifecycle/03`, `import-and-staged-actions/14` and
+  `startup-and-degradation/06` now pass. The steps decision H moved out, `database-lifecycle/05` (#468) and
+  `import-and-staged-actions/31` (#400), are not in the smoke set, and the 2026-11-22 sync had already
+  taken #400 and #468 out of the 42 plans' T2 blockers.
+- **#503 stays a T2 blocker of the 42 plans** (developer, 2026-12-19), although the step it was named for,
+  `06` step 6, now passes. Each plan verifies, when it resumes, whether the issues it lists are solved
+  (developer, the same day), so a listed issue that no longer blocks costs a check, not a wait.
+- **GitHub Definitions of done**, read with `gh issue list --milestone "Notification system" --state all
+  --json number,state,body`: all 41 are open; none has *No regression in related tests* ticked, and #304's
+  *All expected tests pass* is unticked. #81 has no *No regression* box, as recorded above.
+- **Plans and `overview.md`.** All 41 plan headers read `In progress`; `overview.md` lists only #313, #83,
+  #383 and #534 at *Waiting for release*, and no row of the 41 reads `T2 ✅`.
+
 ### 9. Correct #490's step 8
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). #490's plan
-was corrected before then, on 2026-11-21, and the correction stays in place, recorded below; this step
-starts by reviewing it.
+**Status:** ✅ Done 2026-12-19: verification row 8 passes on the review below. It could not start before steps
+6 and 7 were done (developer, 2026-11-22). #490's plan was corrected before then, on 2026-11-21, and the
+correction stays in place, recorded below; this step reviewed it and found nothing to change.
 
 Its *Knowledgebase* bullet records adding `the-database-could-not-be-checked.md` and
 `KnowledgebaseLinks.TheDatabaseCouldNotBeChecked`. Both were removed in `86eb15fd`; the bullet says so, and
@@ -835,12 +917,24 @@ linked from `CheckInconclusive`, which `86eb15fd`'s parent shows carried no link
 that `86eb15fd` removed all three when the check stopped needing a working copy, and that `CheckInconclusive`
 carries no link.
 
+**Review, 2026-12-19.** The bullet sits in #490's step 8 (*Run the check at startup*) and names `86eb15fd`.
+Each claim it makes was read from git:
+
+- `git grep` at `86eb15fd^` finds `KnowledgebaseLinks.TheDatabaseCouldNotBeChecked` declared in
+  `KnowledgebaseLinks.cs` and used once, at the end of `StartupDegradationReasons.NotEnoughSpace`, the reason
+  for a Storage layer that found too little room for a working copy. `CheckInconclusive` in the same file
+  carries no link.
+- `git grep` at `86eb15fd` finds neither the constant nor `the-database-could-not-be-checked`, in `src` or
+  `docs/knowledgebase`, and `git show --stat 86eb15fd` lists the entry's file as deleted.
+
 ### 10. Update the dependency map
 
-**Status:** ⬜ Not started. It cannot start before steps 6 and 7 are done (developer, 2026-11-22). Changes were
-made to `overview.md` before then, and they stay in place, listed below; this step starts by reviewing them
-against the requirement, finishes them, and runs verification row 14. It is done only when that row passes
-and the developer has reviewed it. Those early changes were marked done three times without being complete:
+**Status:** ✅ Done 2026-12-19: verification row 14 passes on the review recorded at the end of this step, after
+one row was moved. It could not start before steps 6 and 7 were done (developer, 2026-11-22). Changes were
+made to `overview.md` before then, and they stay in place, listed below; this step reviewed them against the
+requirement, finished them, and ran verification row 14. This step was to wait for the developer's review as
+well; a step is done when its verification rows pass, never on a review gate (developer), so it is done on
+row 14. Those early changes were marked done three times without being complete:
 in `1ad395cd`, when only the blocked issues' lines named their owners; in `959070dd`, with #457's and #503's
 order-of-operations rows naming no blockers; and in `ab29679b`, with no verification row and this design
 still describing five outside owners where seven are listed.
@@ -882,19 +976,56 @@ that owner on its map line or in its order row, and no owner a line or row names
 (c): the order runs against a dependency only at #503 (ahead of #438, #462, #469 and #472) and at #372 (ahead
 of #373), and both rows say why. It is not this step's verification: row 14 is run when the step does.
 
+**What changed since the requirement above was written.** The order rows carry status only since the
+2026-11-22 sync, so an owner is named on the blocked issue's map line, not in its order row, and the reasons
+for the two exceptions are recorded here. The outside owners are four, #347, #400, #404 and #468: #503 waits
+for neither #505 nor #506 since 2026-11-22 (*One browser for the whole document*, and the amendment to
+decision F), and #445 stopped blocking on 2026-12-18 (step 7). Row 14 is worded to match.
+
+**Review, 2026-12-19, reading `overview.md` at `29e85aec`.** 14 owners were checked: in this milestone #438,
+#469, #472, #503, #501, #502 and #462, and outside it #347, #400, #404 and #468.
+
+- **(a) and (b) pass.** #438, #469 and #472 list the same 43 issues and #503 the same less itself; #501 lists
+  #304, #305, #411, #490 and #457; #502 lists #348, #411, #482, #490 and #457; #462 lists #424 and #503; the
+  outside table lists #339, #348, #411, #420 and #503 for #347, #305, #411 and #503 for #404, and #503 alone for
+  #400 and #468. Each of those 43 issues' map lines names exactly the owners that list it, and no line names
+  an owner that does not.
+- **(c) failed at one row, and the row was moved.** #373's map line and plan say it blocks #372's step 6,
+  and #302 behind it, but its row came seventh after #302's. The 2026-11-22 check missed it. #373 needs #372
+  and #374, and #374 needs #375, so #375, #374 and #373 now follow #372 and come before #302; nothing else in
+  the order moved. #302's own map line does not list #373, since it depends on #373 only through #372.
+- **The two exceptions, and why.** #503 comes first although #438, #462, #469 and #472 block its T2: the rule
+  has to be in place before anything else is judged, and it closes after them. #372 comes before #373
+  although its step 6 waits for #373: #373's reproduction needs #372's change.
+- Every other row comes after each issue its map line depends on or is T2-blocked by, and before each issue
+  it blocks.
+
 ### 11. Full build and test run
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-19: verification row 9 passes on the run below.
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0
 warnings, 0 errors. Boyscout pass on the touched C# files only.
+
+**Run 2026-12-19, on `7692392d` (.NET 11).**
+
+- `dotnet build --configuration Release`: 0 warnings, 0 errors. Every project was up to date, so it compiled
+  nothing; `--no-incremental` was run as well, so the count covers a full compile: 0 warnings, 0 errors.
+- `dotnet test --configuration Release --verbosity normal -m:1`: 12 test projects, every run successful,
+  5,359 passed, none failed or skipped; 0 warnings, 0 errors.
+- **Boyscout:** #503's commits touched 15 C# files (TestProbe, its tests, and the `Solution` tests). Every one
+  is in `.editorconfig`'s IDE0008 and IDE0090 scoped lists, so the 0-warnings build is the check. The four
+  `.csx` scripts it touched are not compiled by the build.
+- Verification row 10 was read on the same day: `gh issue view 469` and `472` print `Notification system`,
+  and the table under `overview.md`'s map names #347, #400, #404 and #468.
 
 ### 12. T2
 
 **Status:** ⬜ Not started
 
-The smoke set plus every document step 6 changed, against a build of the branch once every owner has
-landed. Every step passes, or this issue stays `In progress` (decision D, ADR 029).
+The smoke set plus every document step 6 changed, against a build of the branch once #438, #462, #469 and
+#472 have landed. Every step passes or is excepted by decision I, or this issue stays `In progress`
+(decision D, ADR 029).
 
 ### 13. Changelog
 
@@ -914,14 +1045,14 @@ Written at *Waiting for release*, after step 12.
 | 3 | ✅ | ADR 029 records the rule, and is indexed | Unit test + Live | `RepositoryStructureTests.EveryAdrIsIndexed` passes; `Select-String -Path docs/architecture-decisions/029-*.md -Pattern 'blocks every issue'` returns a match |
 | 4 | ✅ | The README drops the exception and points to ADR 029 | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'more than one issue before it can be fully green'` returns nothing; `-Pattern '029-a-failing-t2-step-blocks-the-issue'` returns a match |
 | 5 | ✅ | The README names every failing-step shape: no command, unasserted, intermittent | Live | `Select-String -Path docs/automated-testing/README.md -Pattern 'runs no command','without asserting','intermittent'` returns all three |
-| 6 | ❌ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
-| 7 | ❌ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
-| 8 | ❌ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
-| 9 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
-| 10 | ❌ | #469 and #472 are in *Notification system*; the other five owners are named as blockers | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md`'s dependency map names #347, #400, #404, #445, #468 |
+| 6 | ✅ | Each changed document fails at its owned step and nowhere else, and `06` step 6 reads the same on three runs | Live | Step 7's record, one line per document |
+| 7 | ✅ | Every issue at *Waiting for release* is audited, and each set back carries the change in its plan, `overview.md` and its GitHub Definition of done | Live | Step 8's table; for each issue set back, `gh issue view <N> --json body -q .body` shows the unticked boxes, and its plan header and overview row agree |
+| 8 | ✅ | #490's step 8 records the removal in `86eb15fd` | Live | `Select-String -Path docs/milestones/notification-system/490-layered-database-check-plan.md -Pattern '86eb15fd'` matches inside step 8 |
+| 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
+| 10 | ✅ | #469 and #472 are in *Notification system*; the four owners outside it are excepted by decision I (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md` names #347, #400, #404, #468 as excepted by decision I, and no map line lists them as a T2 blocker |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
-| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green | Live | Step 12's record |
+| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
-| 14 | ❌ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or says why | Live | Reading `overview.md`: (a) for each owner's map line and each row of the outside-owner table, every issue listed names that owner on its map line and in its order row (#505 and #506 block the others through #503, which those rows name); (b) every owner a map line or order row names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why |
+| 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
-| 16 | ❌ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |
+| 16 | ✅ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |

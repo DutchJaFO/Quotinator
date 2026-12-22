@@ -118,8 +118,8 @@ public sealed class SqliteQuoteImportService(
 
         if (!preview)
         {
-            ImportActionBatchStatusResponse? applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Import, purgeOnSuccess, cancellationToken: cancellationToken);
-            if (applyResult is null)
+            ImportActionApplyBatchResult applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Import, purgeOnSuccess, cancellationToken: cancellationToken);
+            if (applyResult.Outcome is ImportActionApplyBatchOutcome.Applied)
             {
                 // #177: Status/AppliedAt are now set by ApplyBatchAsync itself, the shared choke point
                 // every caller goes through — this call site only owns its own Quote-specific RecordCount.
@@ -177,9 +177,9 @@ public sealed class SqliteQuoteImportService(
                                                  && a.ActionType.Parsed == ImportActionKind.ResolvedToExisting);
         int totalQuotes = actions.Count(a => a.EntityType == ImportActionEntityTypes.Quote);
 
-        ImportActionBatchStatusResponse? applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Import, purgeOnSuccess, cancellationToken: cancellationToken);
+        ImportActionApplyBatchResult applyResult = await _actionService.ApplyBatchAsync(batchIdStr, InitiatorType.Import, purgeOnSuccess, cancellationToken: cancellationToken);
         IReadOnlyList<Guid> pendingActionIds = [];
-        if (applyResult is null)
+        if (applyResult.Outcome is ImportActionApplyBatchOutcome.Applied)
         {
             // #177: Status/AppliedAt are now set by ApplyBatchAsync itself, the shared choke point
             // every caller goes through — this call site only owns its own Quote-specific RecordCount.

@@ -3,7 +3,7 @@
 **Status:** In progress (step 15)
 **GitHub issue:** #457
 **Tiers required:** T1, T2
-**Depends on:** #482, #490, #501, #502, #503, #469, #472, #445, #438
+**Depends on:** #482, #490, #501, #502, #503, #469, #472, #438
 
 ---
 

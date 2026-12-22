@@ -730,18 +730,62 @@ public class ImportActionEndpointsTests
         Assert.DoesNotContain("Numeric parameters", body, "must not fall through to the generic BadHttpRequestException safety-net message — batchId is not numeric");
     }
 
+    /// <summary>
+    /// A well-formed batch id for the apply tests: since #469 a malformed one is refused with <c>422</c> before the
+    /// service is called, so a placeholder such as <c>BATCH-1</c> would no longer reach it.
+    /// </summary>
+    private const string ApplyBatchId = "3f2b6c1e-8d4a-4f7b-9c2e-1a5d6e7f8a9b";
+
     [TestMethod]
     public async Task ApplyBatch_EveryActionDecided_Returns200()
     {
-        FakeImportActionService fake = new() { ReturnApplyResult = null };
+        FakeImportActionService fake = new() { ApplyResult = ImportActionApplyBatchResult.Applied };
         using WebApplicationFactory<Program> factory = CreateFactory(fake);
         using HttpClient client  = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
 
-        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=BATCH-1", null, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}", null, TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-        Assert.AreEqual("BATCH-1", fake.LastAppliedBatchId);
+        Assert.AreEqual(ApplyBatchId, fake.LastAppliedBatchId);
+    }
+
+    /// <summary>
+    /// #469: a batch that does not exist is refused as its alias refuses it, rather than being reported as applied.
+    /// </summary>
+    [TestMethod]
+    public async Task ApplyBatch_UnknownBatch_Returns404WithTheAliasMessage()
+    {
+        FakeImportActionService fake = new() { ApplyResult = ImportActionApplyBatchResult.BatchNotFound };
+        using WebApplicationFactory<Program> factory = CreateFactory(fake);
+        using HttpClient client  = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
+
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}", null, TestContext.CancellationToken);
+        string body     = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("No import batch exists with that id.", body);
+    }
+
+    /// <summary>
+    /// #469: an id that is not one is invalid input, answered as every other invalid input parameter is, and
+    /// never reaches the service.
+    /// </summary>
+    [TestMethod]
+    public async Task ApplyBatch_MalformedBatchId_ReturnsAClearError()
+    {
+        FakeImportActionService fake = new();
+        using WebApplicationFactory<Program> factory = CreateFactory(fake);
+        using HttpClient client  = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
+
+        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=not-a-guid", null, TestContext.CancellationToken);
+        string body     = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("batchId must be a valid identifier.", body);
+        Assert.IsNull(fake.LastAppliedBatchId, "A malformed id must be refused before the service is called.");
     }
 
     // ── POST /actions/apply — purgeOnSuccess (#249) ──────────────────────────
@@ -749,12 +793,12 @@ public class ImportActionEndpointsTests
     [TestMethod]
     public async Task ApplyBatch_PurgeOnSuccessTrue_ForwardsTrueToService()
     {
-        FakeImportActionService fake = new() { ReturnApplyResult = null };
+        FakeImportActionService fake = new() { ApplyResult = ImportActionApplyBatchResult.Applied };
         using WebApplicationFactory<Program> factory = CreateFactory(fake);
         using HttpClient client  = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
 
-        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=BATCH-1&purgeOnSuccess=true", null, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}&purgeOnSuccess=true", null, TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.IsTrue(fake.LastApplyPurgeOnSuccess);
@@ -763,12 +807,12 @@ public class ImportActionEndpointsTests
     [TestMethod]
     public async Task ApplyBatch_PurgeOnSuccessOmitted_ForwardsFalseToService()
     {
-        FakeImportActionService fake = new() { ReturnApplyResult = null };
+        FakeImportActionService fake = new() { ApplyResult = ImportActionApplyBatchResult.Applied };
         using WebApplicationFactory<Program> factory = CreateFactory(fake);
         using HttpClient client  = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
 
-        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=BATCH-1", null, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}", null, TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.IsFalse(fake.LastApplyPurgeOnSuccess, "must default to false, not purge unless the caller explicitly opts in");
@@ -780,13 +824,13 @@ public class ImportActionEndpointsTests
         Guid pendingId = Guid.NewGuid();
         FakeImportActionService fake = new()
         {
-            ReturnApplyResult = new ImportActionBatchStatusResponse { BatchId = "BATCH-1", PendingActionIds = [pendingId] }
+            ApplyResult = batchId => ImportActionApplyBatchResult.StillPending(batchId, [pendingId])
         };
         using WebApplicationFactory<Program> factory = CreateFactory(fake);
         using HttpClient client  = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
 
-        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=BATCH-1&purgeOnSuccess=true", null, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}&purgeOnSuccess=true", null, TestContext.CancellationToken);
         string body     = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
@@ -799,13 +843,13 @@ public class ImportActionEndpointsTests
         Guid pendingId = Guid.NewGuid();
         FakeImportActionService fake = new()
         {
-            ReturnApplyResult = new ImportActionBatchStatusResponse { BatchId = "BATCH-1", PendingActionIds = [pendingId] }
+            ApplyResult = batchId => ImportActionApplyBatchResult.StillPending(batchId, [pendingId])
         };
         using WebApplicationFactory<Program> factory = CreateFactory(fake);
         using HttpClient client  = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", TestKey);
 
-        HttpResponseMessage response = await client.PostAsync("/api/v1/import/actions/apply?batchId=BATCH-1", null, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.PostAsync($"/api/v1/import/actions/apply?batchId={ApplyBatchId}", null, TestContext.CancellationToken);
         string body     = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);

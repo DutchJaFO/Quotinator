@@ -63,21 +63,38 @@ public interface IImportActionCoordinator
     Task UndoDecisionAsync(Guid actionId, IDbConnection? connection = null, IDbTransaction? transaction = null);
 
     /// <summary>
-    /// Attempts to apply every action sharing <paramref name="batchId"/>. If any are still
+    /// Attempts to apply every action sharing <paramref name="batchId"/>. If no <see cref="ImportBatchEntity"/>
+    /// exists with that id (#469), or the id is not one, returns <see cref="ImportActionApplyBatchOutcome.BatchNotFound"/>
+    /// and changes nothing. If any are still
     /// <see cref="ImportActionStatus.Pending"/>, <see cref="ImportActionStatus.Blocked"/> (#165 —
     /// no decision recorded, or held for completeness review), or <see cref="ImportActionStatus.Stale"/>
     /// (#153 — held because a matching rule's recorded snapshot no longer matches reality), returns
     /// their ids and applies nothing — a <c>Blocked</c> or <c>Stale</c> action holds the entire batch,
     /// not just itself. Otherwise, in one transaction: for every <see cref="ImportActionStatus.Decided"/>
     /// action, invokes <paramref name="applyResolvedAction"/> (the caller-supplied domain-specific step), then marks
-    /// the action <see cref="ImportActionStatus.Applied"/>. Commits once, for the whole batch, only
-    /// after every action's callback has completed without throwing.
+    /// the action <see cref="ImportActionStatus.Applied"/>, then marks the batch itself
+    /// <see cref="ImportBatchStatus.Applied"/>. Commits once, for the whole batch, only after every action's
+    /// callback has completed without throwing. A batch with nothing left to apply is still marked applied.
     /// </summary>
-    /// <returns><c>null</c> if the whole batch was applied; otherwise the ids still <see cref="ImportActionStatus.Pending"/>, <see cref="ImportActionStatus.Blocked"/>, or <see cref="ImportActionStatus.Stale"/>.</returns>
-    Task<IReadOnlyList<Guid>?> TryApplyBatchAsync(
+    /// <returns>
+    /// <see cref="ImportActionApplyBatchOutcome.Applied"/> if the batch was applied;
+    /// <see cref="ImportActionApplyBatchOutcome.StillPending"/> with the ids still <see cref="ImportActionStatus.Pending"/>,
+    /// <see cref="ImportActionStatus.Blocked"/>, or <see cref="ImportActionStatus.Stale"/>; or
+    /// <see cref="ImportActionApplyBatchOutcome.BatchNotFound"/>.
+    /// </returns>
+    Task<ImportActionApplyBatchResult> TryApplyBatchAsync(
         string batchId,
         Func<ImportActionEntity, IDbConnection, IDbTransaction, Task> applyResolvedAction,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether an <see cref="ImportBatchEntity"/> exists with <paramref name="batchId"/>, by the same lookup
+    /// <see cref="TryApplyBatchAsync"/> makes (#469). For a consumer with work of its own to do before applying,
+    /// so that it can leave an unknown batch untouched rather than write for it first.
+    /// </summary>
+    /// <param name="batchId">The batch's id, as its actions carry it.</param>
+    /// <returns><see langword="false"/> when no batch has that id, or the id is not one.</returns>
+    Task<bool> BatchExistsAsync(string batchId);
 
     /// <summary>
     /// Marks every action sharing <paramref name="batchId"/> that still awaits a decision as
