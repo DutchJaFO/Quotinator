@@ -1,6 +1,6 @@
 # #472: Every successful Reset leaves a reseed recommendation, whichever route ran it
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #472
 **Tiers required:** T1, T2
 **Depends on:** none. T2 was blocked by #438 and #469, whose fixes this branch now carries.
@@ -9,12 +9,13 @@
 
 ## Next action
 
-**Work through `checklist.md` → *Before closing an issue* → *Waiting for release*.** Every step is done but
-step 5, a closing step run when #472 closes: T2
+**Waiting for release; nothing to do until #472 ships in a tagged release.** Then `checklist.md` → *Before
+closing an issue* → *Released*, which includes step 5, deleting the Knowledgebase entry. Every other step is done: T2
 passed on 2026-12-22, with one excepted failure owned by #548 in the shared smoke-set run (step 9), and the
 changelog entry is written (step 10). The issue's Definition of done has its four boxes ticked (2026-12-22), the
-closing-comment box left for *Released*. What remains of that checklist is the status, moved here and in
-`overview.md`. The one decision below was answered on 2026-12-19, the plan was reviewed against the
+closing-comment box left for *Released*. The *Waiting for release* checklist is complete (2026-12-22): no
+dependency, the scope unchanged, the boyscout pass done in step 7, and the one process gap found (Knowledgebase
+entries deleted before their issue closed) resolved by restoring this issue's entry and reporting the others. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
