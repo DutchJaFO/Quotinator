@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Write step 11 (the changelog).** T2 passed on 2026-12-21 against `954de28e`, with one excepted failure owned
-by #548 (step 10). Steps 2 to 10 are done:
+**Write step 11 (the changelog).** T2 passed on 2026-12-21, with one excepted failure owned by #548 (step 10).
+Steps 2 to 10 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
 - the Knowledgebase entry is gone;
@@ -349,8 +349,8 @@ App v5 to v9. The second ran with no database, applying the fresh baseline and s
 
 **Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
 
-The smoke set, which includes `import-and-staged-actions/01`, plus `03-batch-id-mode-alias` and
-`11-batch-id-validation`, which apply batches through this route or its alias, against a build of the branch
+The smoke set, which includes `import-and-staged-actions/01`, plus `11-batch-id-validation`, which applies a
+batch through this route, against a build of the branch
 once #438 and #472 have landed. Both landed on 2026-12-20. Their smoke steps failed until then, and each is T2-blocked by this issue in turn:
 the three wait for each other's fixes, not for each other's T2. Every step passes (ADR 029), or this issue stays
 `In progress`.
@@ -358,24 +358,29 @@ the three wait for each other's fixes, not for each other's T2. Every step passe
 **Run 2026-12-21, one shared run for #438, #462, #469 and #472**, whose branches carry identical code since
 `e935bb27`. Every document ran against `quotinator:local` built from `954de28e`, and
 `startup-and-degradation/07` also against `quotinator-source-server:local` built from the same commit. Each
-command ran as written, one per message. By the developer's decision, `C:\repos\Quotinator` was replaced
+command ran as written, one per message, except in 07 (below). By the developer's decision, `C:\repos\Quotinator` was replaced
 everywhere by this worktree, `C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`.
-`import-and-staged-actions/03` is written as one PowerShell session; the tool's calls share no shell state,
-so each block re-declared the variables it used with the literal values the earlier blocks printed.
+
+**`import-and-staged-actions/03` is not part of this T2.** It is written as one PowerShell session and cannot
+run as written, one command per message; it is on #473's list, which converts and runs it (developer decision,
+2026-12-21). A run that re-declared its variables in each call was made that day; it is not a run as written.
+The fix itself is proven by `import-and-staged-actions/01` step 8.
 
 | Document | Result |
 |---|---|
 | `api-surface/01`, `02` | Pass |
 | `database-lifecycle/03` | Pass |
 | `import-and-staged-actions/01`, `14`, `19`, `32` | Pass; `01` step 8 read `404`, the action still `Pending` |
-| `import-and-staged-actions/03`, `11` | Pass |
+| `import-and-staged-actions/11` | Pass |
+| `import-and-staged-actions/03` | Not run: cannot run as written; #473 converts and runs it |
 | `notifications-and-changelog/01`, `07` | Pass |
 | `startup-and-degradation/01` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #548**: 4 `thrown: SocketException` lines where 2 are expected. Steps 4 onward unverified; not rerun |
 | `startup-and-degradation/03`, `05`, `08`–`15` | Pass |
 | `startup-and-degradation/06` | Pass, on a full rerun: the first attempt was cut off in step 6 when the host's Docker engine restarted, having read no failing step |
-| `startup-and-degradation/07` (#462's) | Pass |
+| `startup-and-degradation/07` (#462's) | Pass, on a rerun from step 1 against images rebuilt from `17ea02ef` (only docs changed since `954de28e`). The first run read no failing step but sent several commands in one message, so it did not count |
 
-No other step failed. Each document's *Observed effect* records this run's reading.
+No other step failed. Each document passed here records this run's reading in its *Observed effect*; 03's
+records the adapted run as an observation, not a pass.
 
 ### 11. Changelog
 
@@ -403,4 +408,4 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 10 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 11 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 11 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's |

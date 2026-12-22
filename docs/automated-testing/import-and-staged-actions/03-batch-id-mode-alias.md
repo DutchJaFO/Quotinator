@@ -96,8 +96,13 @@ one.
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), each
-block run in its own PowerShell call. The calls share no shell state, so each re-declared the `$base`,
+**Not a run as written, and not a pass.** This document is written as one PowerShell session, and a run that
+sends one command per message cannot carry its variables from block to block. It is on #473's list, which
+converts it and runs it; that run will be its first record as written. The reading below is kept as an
+observation only.
+
+**Observed 2026-12-21, adapted,** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
+each block run in its own PowerShell call. The calls share no shell state, so each re-declared the `$base`,
 `$fixture` and `$batchId` it used with the literal values the earlier blocks had printed, and step 5's
 `sameTotal` compared against step 3's count of 2 as a literal.
 
