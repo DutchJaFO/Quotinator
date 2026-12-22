@@ -9,9 +9,12 @@
 
 ## Next action
 
-**Execute: `checklist.md` → *Waiting for release*.** Every step is done: T1 passed on 2026-12-20, T2 on
-2026-12-21 with one failure excepted under #548, and the changelog was written on 2026-12-22. The status stays
-`In progress` until #472, which this issue depends on for the dependency rule, reaches *Waiting for release*.
+**Wait for #472, then move to *Waiting for release*.** Every step but the closing one is done: T1 passed on
+2026-12-20, T2 on 2026-12-21 with one failure excepted under #548, and the changelog was written on 2026-12-22.
+Every Verification row is ✅, and `checklist.md` → *Waiting for release* is worked through to its last three
+items (2026-12-22). Those wait for #472, which this issue depends on for the dependency rule: the status stays
+`In progress` until #472 reaches *Waiting for release*. Step 6, the Knowledgebase entry's deletion, is done when
+#462 closes.
 The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
@@ -106,6 +109,39 @@ served file, every state of item 7 is still told apart: the served file's quote 
 
 ---
 
+## Scope changes
+
+Against the issue as filed, each recorded on the issue in a comment:
+
+- **Item 6's second confirmation did not hold.** A manifest entry cannot name a file that exists only as a
+  download. Reported as the issue asks, and filed as #543 (decision A). The fixture carries a local copy instead,
+  which this project's tests always do, so this issue does not depend on #543.
+- **A sixth server test, `Mode_ReportsTheCurrentMode`.** A document waits on `GET /control/mode` before setting a
+  mode (step 4, *Readiness*), so the endpoint has its own test, red first with the issue's five.
+- **Two `SourceCacheUpdaterTests` beyond the issue's list** (step 11): a download answered with an error status,
+  and a failed download with no cached copy. Each covers behaviour that held before this issue, so each is proven
+  by mutation rather than red first.
+- **The Knowledgebase entry** this issue's condition had is deleted when the issue closes (step 6), not at the
+  fix.
+- **Out of scope, filed:** the application's image runs as root, #545 (step 2).
+
+## Process gap check
+
+Done 2026-12-22, at *Waiting for release*:
+
+- **The Knowledgebase entry was deleted at the fix (step 6), while the issue is open.** `docs/knowledgebase.md`
+  → *Retention* deletes an entry only when its issue closes. By the developer's decision, the entry, its README
+  row and its `Quotinator.slnx` line were restored on `feature/notification-system` in `23949979`, and
+  `checklist.md` → *Released* now carries the deletion as a close-time step (`e310e1c5`).
+- **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
+  replaced them with this worktree's path, by the developer's decision. `docs/automated-testing/README.md` does
+  not say a run may do this; #469 raised it with the developer, so it is not raised again here.
+- **A T2 run that broke the run rule.** This branch's first run sent several commands in one message, added to
+  a command, and ran diagnostics the document does not; the developer ruled it invalid, and it was rerun as
+  written (step 14). The rule is documented, so no document changes.
+
+---
+
 ## Steps
 
 ### 1. Confirm decision A
@@ -192,15 +228,20 @@ application reaches the server by container name. Creating and removing the netw
 through `docker network create` and `docker network rm`, as a bind directory is the document's today. The usage
 comment documents it.
 
-### 6. Delete the Knowledgebase entry
+### 6. Delete the Knowledgebase entry, as a closing step
 
-**Status:** ✅ Done 2026-12-20: the entry, its README row and its `Quotinator.slnx` line removed; row 10 passes.
-Row 10's command as first written also matched this plan, which has to name the file to record its deletion, so
-it could never return nothing; it now leaves out `docs/milestones/` (found 2026-12-20, answered by the developer).
+**Status:** ⏸ A closing step, done when #462 closes. By the developer's decision of 2026-12-22, deleting an
+issue's Knowledgebase entry is a close-time step in `checklist.md` → *Released*, not a Verification row. The
+entry, its README row and its `Quotinator.slnx` line were removed on 2026-12-20 (`1e2e3219`), while the issue was
+open, which `docs/knowledgebase.md` → *Retention* does not allow; by the developer's decision they were restored
+on `feature/notification-system` in `23949979`. The T2 document's Knowledgebase link went in step 8 and stays
+gone.
 
-`docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md`, its row in
-`docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: it describes the
-test suite, and no release carried it (`docs/knowledgebase.md` → *Retention*).
+At the close: delete `docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md`, its row in
+`docs/knowledgebase/README.md` and its line in `Quotinator.slnx`, then confirm that
+`git grep -n a-source-refresh-test-fails-when-github-does-not-answer -- . ":!docs/milestones"` returns nothing
+(the milestone docs name the file, so they are excluded) and that `RepositoryStructureTests` pass. Deleted rather
+than retired: it describes the test suite, and no release carried it (`docs/knowledgebase.md` → *Retention*).
 
 ### 7. The fixture
 
@@ -444,17 +485,16 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | The server serves the fixture normally, an error status when set, and an unusable body with `200` when set, and reports its current mode | Unit test | `SourceServerTests.ServedPath_Normally_ReturnsTheFixture`, `.ServedPath_ErrorStatusSet_AnswersThatStatus`, `.ServedPath_UnusableBodySet_AnswersItWith200`, `.Mode_ReportsTheCurrentMode`, each red before step 4 |
-| 2 | ❌ | The server reports each request to a served path, and not its control calls | Unit test | `SourceServerTests.Requests_ReportsEachRequestToTheServedPath`, `.Requests_ControlEndpointCalls_AreNotCounted`, each red before step 4 |
-| 3 | ❌ | The server is a `tools/` project, never referenced from `src/`, with its paired test project | Unit test + Live | `RepositoryStructureTests` pass; `Select-String -Path src/*/*.csproj -Pattern 'SourceServer'` returns nothing |
-| 4 | ❌ | `test-env.csx` attaches a container to a named network | Live | Step 10's runs: `docker inspect -f "{{json .NetworkSettings.Networks}}" qt-startup-07` names the document's network |
-| 5 | ❌ | With the setting absent nothing reaches the server and the local copy is loaded | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate`; quote A `200`, quote B `404` |
-| 6 | ❌ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, quote B `200` |
-| 7 | ❌ | With the server down, an error status or an unusable body, the refresh fails and keeps the cached copy, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, each with a non-empty `lastRefreshedAtUtc`; `imports/download/remote-quotes.json` holds quote B's id; `/health` `200`, quote B `200` after each |
+| 1 | ✅ | The server serves the fixture normally, an error status when set, and an unusable body with `200` when set, and reports its current mode | Unit test | `SourceServerTests.ServedPath_Normally_ReturnsTheFixture`, `.ServedPath_ErrorStatusSet_AnswersThatStatus`, `.ServedPath_UnusableBodySet_AnswersItWith200`, `.Mode_ReportsTheCurrentMode`, each red before step 4 |
+| 2 | ✅ | The server reports each request to a served path, and not its control calls | Unit test | `SourceServerTests.Requests_ReportsEachRequestToTheServedPath`, `.Requests_ControlEndpointCalls_AreNotCounted`, each red before step 4 |
+| 3 | ✅ | The server is a `tools/` project, never referenced from `src/`, with its paired test project | Unit test + Live | `RepositoryStructureTests` pass; `Select-String -Path src/*/*.csproj -Pattern 'SourceServer'` returns nothing |
+| 4 | ✅ | `test-env.csx` attaches a container to a named network | Live | Step 5's check: `docker inspect` on a container `test-env.csx` created with `--network qt-net-check` names that network; step 10's runs: the application on `qt-net-07` reaches `qt-source-07` by container name, one request recorded at the server |
+| 5 | ✅ | With the setting absent nothing reaches the server and the local copy is loaded | Live | Step 10's record: `GET /control/requests` empty after startup and after a forced refresh reading `uptodate`; quote A `200`, quote B `404` |
+| 6 | ✅ | With the setting on and the server up, the file is downloaded and its quote served | Live | Step 10's record: one request at the server, `updated`, quote B `200` |
+| 7 | ✅ | With the server down, an error status or an unusable body, the refresh fails and keeps the cached copy, the application stays healthy and the downloaded quote is still served | Live | Step 10's record: three `failed` refreshes, each with a non-empty `lastRefreshedAtUtc`; `imports/download/remote-quotes.json` holds quote B's id; `/health` `200`, quote B `200` after each |
 | 8 | ✅ | The document is deterministic: no request leaves the project, and three runs read the same | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/07-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches and `-Pattern 'githubusercontent'` returns nothing; step 10's three runs agree |
 | 9 | ✅ | The document can fail: on the build before #424 step 1 finds a request at the server | Live | Step 10's canary record |
-| 10 | ✅ | The Knowledgebase entry is gone, and nothing but this plan names it | Live | `Select-String -Path docs/*.md, docs/*/*.md, docs/*/*/*.md, Quotinator.slnx -Pattern 'a-source-refresh-test-fails-when-github-does-not-answer' \| Where-Object { $_.Path -notlike '*\docs\milestones\*' }` returns nothing |
-| 11 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
-| 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 13 | ✅ | T1: the application starts | Live | Step 13, the developer's confirmation |
-| 14 | ✅ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 10 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
+| 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 12 | ✅ | T1: the application starts | Live | Step 13, the developer's confirmation |
+| 13 | ✅ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
