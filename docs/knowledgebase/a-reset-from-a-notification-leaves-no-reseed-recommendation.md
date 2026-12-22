@@ -30,4 +30,4 @@ Reseed or import content as you would have from the recommendation: `POST /api/v
 
 Measured 2026-11-01 for a notification's action. Measured 2026-11-09 for the degraded page's button, during #482's check in Visual
 Studio: the Reset of an unreadable database file recovered the application, and no reseed was offered.
-`notifications-and-changelog/01` step 9 asserts the recommendation and fails until #472 is fixed, and this entry goes then.
+`notifications-and-changelog/01` step 9 asserts the recommendation; it passes since #472's fix (`f4d0e6a2`). This entry is deleted when #472 closes.
