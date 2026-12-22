@@ -1,6 +1,6 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #469
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
@@ -9,9 +9,10 @@
 
 ## Next action
 
-**Wait for #472 to reach *Waiting for release*, then move this plan there.** `checklist.md` → *Waiting for
-release* holds an issue back while a dependency is still *In progress*, and #472 is. Every step of this plan is
-done. T2 passed on 2026-12-21, with one excepted failure owned by #548 (step 10), and the changelog entry is
+**Waiting for release.** The dependency gate (`checklist.md` → *Waiting for release*) is met: #472 reached
+*Waiting for release* in `e91ec973`. #438 and #469 move there together, by the developer's decision of
+2026-12-22: their only hold on each other was T2, which has passed for both, so neither holds the other back.
+Every step of this plan is done; step 6, deleting the Knowledgebase entry, is a closing step. T2 passed on 2026-12-21, with one excepted failure owned by #548 (step 10), and the changelog entry is
 written (step 11). Steps 2 to 11 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
