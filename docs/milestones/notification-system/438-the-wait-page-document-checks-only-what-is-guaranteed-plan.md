@@ -1,6 +1,6 @@
 # #438: The wait-page document checks only what is guaranteed, and an in-process test proves the server answers before initialisation finishes
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #438
 **Tiers required:** T1, T2
 **Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20.
@@ -9,9 +9,11 @@
 
 ## Next action
 
-**Waiting for release; nothing left to do in this plan.** Every step is done: T2 passed on 2026-12-21 against
-`954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is written (step 11). The
-issue closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
+**Wait for #472 to reach *Waiting for release*, then mark this issue so.** Every step is done: T2 passed on
+2026-12-21 against `954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is
+written (step 11). The *Waiting for release* checklist is worked through, but its dependency rule holds this issue
+back: #469 has reached *Waiting for release* (`1bf72529`), and #472 is still *In progress* (`0742a4a4`). The issue
+closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -113,6 +115,38 @@ reopen the route that sealing the class closed, and nothing would notice.
 A refused connection is allowed only until its first answer. After that every answer is `503` with
 `{"status":"starting"}` or `200` with `healthy`, never a refusal and never another status, and never a `503`
 after a `200`. It must reach `200` within a limit. The script replaces `startup-window.csx`.
+
+---
+
+## Scope changes
+
+Against the issue as filed:
+
+- **The two original defects were fixed before this issue's work**, by #327 (`033382cb`, `1e25c03b`, `8af8eb9c`),
+  and by #503's rewrite of doc 19. This issue re-verified them (decision A, rows 1 and 2) rather than fixing them.
+- **Doc 03 no longer reads the startup window**, by the comment of 2026-11-21 (#503's added scope), which is on the
+  issue. The issue's expected behaviour, step 1 expecting `503` from `/version` and sending a browser `Accept`, is
+  proven in-process by `StartupWaitMiddlewareTests` instead.
+- **Beyond that comment:** a new in-process test, `StartupWindowTests`, keeps #280 proven (decision B), and
+  `startup-health-watch.csx` replaces `startup-window.csx` (decision C). The comment names only
+  `StartupWaitMiddlewareTests`.
+- **Doc 19's observed sample is not refreshed:** after #503's rewrite the document reads no log, so there is no
+  sample left to refresh. It asserts `Season`/`seasons` on its preview, reseed and Reset reads instead.
+- **Doc 19 was never red.** The issue's own table marks it ⚠️, passing against a stale list.
+
+## Process gap check
+
+Done 2026-12-22, at *Waiting for release*:
+
+- **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
+  replaced them with the worktree's path, by the developer's decision. `docs/automated-testing/README.md` does not
+  say a run may do this. Raised with the developer by #469, not changed here.
+- **T2 recorded from another issue's run.** Step 10 cites #469's run of identical code, by the developer's
+  decision. No process document says one issue's T2 may rest on another's run. Raised with the developer, not
+  changed here.
+- **Not a gap: a later run replaced doc 03's three-run record.** `17ea02ef` rewrote doc 03's *Observed effect*
+  to one run, as `docs/automated-testing/README.md` requires ("replaced by this run's reading rather than added
+  to"). The three runs that show the step repeats stay in step 7 of this plan.
 
 ---
 
