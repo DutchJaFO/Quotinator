@@ -1,4 +1,4 @@
-##### *GENERATED FILE [2026-12-22 12:54 UTC]: do not edit by hand.*
+##### *GENERATED FILE [2026-12-22 13:08 UTC]: do not edit by hand.*
 
 # Changelog
 
@@ -102,6 +102,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - `Microsoft.CodeAnalysis.CSharp` updated from 5.9.0 to 5.12.0, the compiler the .NET 11 SDK uses (test only) (issue #534)
 - CI now builds and tests a push to any branch, not only `main`; pull requests into `main` are checked as before (issue #534)
 - The test suite also runs on Linux as a non-root user (`docker/Dockerfile.tests`), as CI and every deployment run it, and eight tests that held only on Windows now assert each platform's own outcome: test maintenance with no effect on the application (issue #534)
+- The automated test of the source refresh now downloads from a small source server of this project's own, run in its own container, instead of from GitHub, so its result no longer depends on whether GitHub answers: test maintenance with no effect on the application (issue #462)
 
 ### Fixed
 - A database whose recorded schema version is ahead of this build now leaves the application degraded instead of serving from it. The state was previously read as a complete schema behind a stale counter, which this build has no way to establish: the migrations it never saw may have added, altered or removed anything (issue #350)
