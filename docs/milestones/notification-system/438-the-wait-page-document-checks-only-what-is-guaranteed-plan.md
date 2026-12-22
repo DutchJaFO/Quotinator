@@ -1,6 +1,6 @@
 # #438: The wait-page document checks only what is guaranteed, and an in-process test proves the server answers before initialisation finishes
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #438
 **Tiers required:** T1, T2
 **Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20.
@@ -9,19 +9,20 @@
 
 ## Next action
 
-**Wait: the developer is ruling on the issue's Definition of done, boxes 1 to 4.** Every step is done: T2 passed
-on 2026-12-21 against `954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is
-written (step 11). The *Waiting for release* checklist is worked through, and its dependency rule is met: #469
-(`1bf72529`) and #472 (`e91ec973`) have both reached *Waiting for release*. Nothing is ticked yet:
-- **Boxes 1 to 3** describe defects #327 fixed before this issue's work. This issue re-verified them, and no ruling
-  says whether boxes can be ticked on another issue's work.
-- **Box 4, no regression:** the full Windows and Linux runs (step 8) were at `aa464c93`, before
-  `feature/notification-system` was merged in. Whether one shared run on the merged code serves this issue, as
-  the T2 run did, is with the developer.
+**Wait for the release.** Every step is done: T2 ran on 2026-12-21 against `954de28e`, with one excepted failure
+owned by #548 (step 10), and the changelog entry is written (step 11). The *Waiting for release* checklist is
+worked through, and its dependency rule is met: #469 (`1bf72529`) and #472 (`e91ec973`) have both reached
+*Waiting for release*. The developer decided on 2026-12-22 that #438 and #469 move there together, since T2 was
+their only hold on each other.
 
-The issue closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
-revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
-(2026-12-19).
+The issue's Definition of done is ticked except its closing comment:
+- **Boxes 1 to 3** describe defects #327 fixed before this issue's work, which this issue re-verified. The
+  developer ruled on 2026-12-22 that they may be ticked on that basis, and each says so on the issue.
+- **Box 4, no regression,** rests on the shared full run on the merged code (step 8).
+
+The issue closes after the release ships, with the verification table as its closing comment. Every decision
+below was answered on 2026-12-19, decision B revised on 2026-12-20 after review, and no question is open. The
+plan is built against `5bd5bb58` (2026-12-19).
 
 ---
 
@@ -331,6 +332,12 @@ pass has nothing to change.
 the worktree's), then `docker run --rm quotinator:tests`: the same 5,362 tests pass in the same 12 projects,
 none failed, 0 warnings, 0 errors.
 
+**Shared run on the merged code, reported 2026-12-22:** run by the session coordinating #503, on
+`feature/notification-system` at `b82d62e2`, which contains this branch up to `307a9e56` (merged in `a92bfd58`).
+Windows: the build reports 0 warnings, 0 errors, and all 5,387 tests pass in 13 projects. Linux, as a non-root
+user: the same 5,387 tests pass. Both 0 warnings, 0 errors. By the developer's decision, this one run serves
+every issue merged there.
+
 ### 9. T1
 
 **Status:** ✅ Done
@@ -398,6 +405,6 @@ changelogs are left for the release. `dotnet test --configuration Release --filt
 | 8 | ✅ | The watcher fails when nothing answers | Live | `dotnet script scripts/testing/startup-health-watch.csx -- --port 18499 --out C:\repos\Quotinator\.claude\temp\qt-startup-03-nolistener.json --limit 5`, with nothing on that port, exits `1` naming the limit |
 | 9 | ✅ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
 | 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
-| 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors: step 8's record, last at `b82d62e2` |
 | 12 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
 | 13 | ✅ | T2 passes: the smoke set, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
