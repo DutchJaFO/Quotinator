@@ -1,4 +1,4 @@
-##### *GENERATED FILE [2026-12-13 17:03 UTC]: do not edit by hand.*
+##### *GENERATED FILE [2026-12-21 23:32 UTC]: do not edit by hand.*
 
 # Changelog
 
@@ -153,6 +153,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Free disk space was measured on the container's root file system rather than on the volume holding the data directory, so a full volume mounted at `/data` read as having about a terabyte free, and no backup was refused for want of room before the copy itself failed. It is now measured on the file system that holds the path (issue #490)
 - A Reset or migration confirmed to run without a backup was still refused when the volume had some room, but less than the backup needed: the pre-flight check weighed the free space against zero, the backup against the database's size. Both now weigh it against the database's size (issue #490)
 - A database file the startup check found not to be a sound copy (not a database, a damaged write-ahead file, damaged or missing pages, or an index that disagrees with its table) degraded the application with the generic reason, which claimed a schema-version mismatch. Each now has its own reason, naming the fault, with the Reset, a backup and deleting the file as remedies in that order, and a link to the Knowledgebase. A file that exists but cannot be opened leads with restoring access instead, and offers the Reset last. When the reserved `unreadable` folder cannot be used, the reason leaves the Reset out and names what stops it, at startup and when `GET /api/v1/admin/database/integrity` finds the fault later. The generic reason now says only that the cause is not recognised, and points to the log (issue #457)
+- `POST /api/v1/import/actions/apply` answered `200` for a `batchId` that named no batch, and ran its success path, which dismissed a reseed recommendation that was still true. It now answers `404`, as its alias `POST /api/v1/import?batchId=` already did, and changes nothing; a malformed `batchId` answers `422`. A batch is now marked applied inside the same transaction as its actions (issue #469)
 
 ### Removed
 - The `Quotinator__NotificationDefaultExpiryHours` setting has been removed. It set how long a notification stayed visible before expiring, which no longer applies now that notifications only expire when the one that created it says so: the setting had nothing left to control (issue #312)

@@ -1,6 +1,6 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #469
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Write step 11 (the changelog).** T2 passed on 2026-12-21, with one excepted failure owned by #548 (step 10).
-Steps 2 to 10 are done:
+**Waiting for release.** Every step is done. T2 passed on 2026-12-21, with one excepted failure owned by #548
+(step 10), and the changelog entry is written (step 11). Steps 2 to 11 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
 - the Knowledgebase entry is gone;
@@ -384,7 +384,9 @@ records the adapted run as an observation, not a pass.
 
 ### 11. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-21): one `unreleased.fixed` entry in each language, and #469 in `unreleased.issues`.
+No `highlights` entry: the change is to what an API caller gets for a batch that does not exist, which the
+highlights' plain user-facing English has no need to name.
 
 `unreleased.fixed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #469 in
 `unreleased.issues`. An API caller sees the change, so whether it also earns a `highlights` entry is decided
