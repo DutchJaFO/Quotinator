@@ -4,7 +4,7 @@
 ![CodeQL](https://github.com/DutchJaFO/Quotinator/actions/workflows/codeql.yml/badge.svg)
 ![License](https://img.shields.io/github/license/DutchJaFO/Quotinator)
 ![Release](https://img.shields.io/github/v/release/DutchJaFO/Quotinator)
-![.NET](https://img.shields.io/badge/dotnet-10-512BD4)
+![.NET](https://img.shields.io/badge/dotnet-11-512BD4)
 ![Supports amd64 Architecture](https://img.shields.io/badge/amd64-yes-green.svg)
 ![Supports aarch64 Architecture](https://img.shields.io/badge/aarch64-yes-green.svg)
 
