@@ -9,10 +9,12 @@
 
 ## Next action
 
-**Work through `checklist.md` → *Before closing an issue* → *Waiting for release*.** Every step is done: T2
+**Work through `checklist.md` → *Before closing an issue* → *Waiting for release*.** Every step is done but
+step 5, a closing step run when #472 closes: T2
 passed on 2026-12-22, with one excepted failure owned by #548 in the shared smoke-set run (step 9), and the
-changelog entry is written (step 10). What remains is that checklist: the issue's own Definition of done, ticked
-by a `gh issue edit` drafted for the developer's approval, and the status moved here and in `overview.md`. The one decision below was answered on 2026-12-19, the plan was reviewed against the
+changelog entry is written (step 10). The issue's Definition of done has its four boxes ticked (2026-12-22), the
+closing-comment box left for *Released*. What remains of that checklist is the status, moved here and in
+`overview.md`. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -188,19 +190,22 @@ passed, once the last was reverted:
 - `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `Reset_WhenRefused_WritesNoReseedRecommendation`
   pass unchanged, which shows the endpoint's behaviour did not move.
 
-### 5. The document and the Knowledgebase entry
+### 5. At closing: delete the Knowledgebase entry
 
-**Status:** ✅ The document's part done 2026-12-20. The entry's deletion waits for #472 to close.
+**Status:** ⬜ A closing step, run when #472 closes (`checklist.md` → *Before closing an issue* → *Released*),
+not before. It carries no Verification row: the deletion is a close-time step, not a requirement verified now
+(developer decision, 2026-12-22). Row 6 checks what holds now, that no test document links the entry.
 
 **The entry was deleted too early, and is restored (developer decision, 2026-12-22).** `3b331673` deleted it in
 this branch while #472 was open, as #419, #420, #422, #423 and #490 had done with theirs, but
 `docs/knowledgebase.md` → *Retention* deletes an entry for a condition that never reached a release when its
 issue closes, not when its fix lands. The file, its README row and its `Quotinator.slnx` line are restored as they
-were before `3b331673`. The document's change stands: with the fix in, a failure at step 9 is a regression, not
-the condition the entry describes.
+were before `3b331673`.
 
-- `notifications-and-changelog/01` step 9's *On failure* stops naming #472 and the entry, and says what a missing
-  recommendation would mean: a regression in what a Reset from a notification leaves.
+**Done 2026-12-20, and standing:** `notifications-and-changelog/01` step 9's *On failure* no longer names #472 or
+the entry, and says what a missing recommendation would mean: a regression in what a Reset from a notification
+leaves. With the fix in, a failure there is not the condition the entry describes.
+
 - When #472 closes, delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`,
   its row in `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no
   release carried the condition (`docs/knowledgebase.md` → *Retention*).
@@ -304,7 +309,7 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
-| 6 | ✅ | No test document links the Knowledgebase entry; the entry itself stays until #472 closes | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- docs/automated-testing` prints nothing and exits `1`; `RepositoryStructureTests` pass |
+| 6 | ✅ | No test document links the Knowledgebase entry | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- docs/automated-testing` prints nothing and exits `1`; `RepositoryStructureTests` pass |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
 | 9 | ✅ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
