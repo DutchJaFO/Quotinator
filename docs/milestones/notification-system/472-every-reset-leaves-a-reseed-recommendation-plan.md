@@ -1,15 +1,21 @@
 # #472: Every successful Reset leaves a reseed recommendation, whichever route ran it
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #472
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #438, #469.
+**Depends on:** none. T2 was blocked by #438 and #469, whose fixes this branch now carries.
 
 ---
 
 ## Next action
 
-**Execute: step 8, T1, the developer's own action.** The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Waiting for release; nothing to do until #472 ships in a tagged release.** Then `checklist.md` → *Before
+closing an issue* → *Released*, which includes step 5, deleting the Knowledgebase entry. Every other step is done: T2
+passed on 2026-12-22, with one excepted failure owned by #548 in the shared smoke-set run (step 9), and the
+changelog entry is written (step 10). The issue's Definition of done has its four boxes ticked (2026-12-22), the
+closing-comment box left for *Released*. The *Waiting for release* checklist is complete (2026-12-22): no
+dependency, the scope unchanged, the boyscout pass done in step 7, and the one process gap found (Knowledgebase
+entries deleted before their issue closed) resolved by restoring this issue's entry and reporting the others. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -185,17 +191,25 @@ passed, once the last was reverted:
 - `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `Reset_WhenRefused_WritesNoReseedRecommendation`
   pass unchanged, which shows the endpoint's behaviour did not move.
 
-### 5. The document and the Knowledgebase entry
+### 5. At closing: delete the Knowledgebase entry
 
-**Status:** ✅ Done 2026-12-20. Row 6's `git grep` printed nothing and exited `1`; `RepositoryStructureTests`
-passed, 70 of 70. Deleted in the fix's own branch, while #472 stays open, as #419, #420, #422, #423 and #490 did
-with theirs.
+**Status:** ⬜ A closing step, run when #472 closes (`checklist.md` → *Before closing an issue* → *Released*),
+not before. It carries no Verification row: the deletion is a close-time step, not a requirement verified now
+(developer decision, 2026-12-22). Row 6 checks what holds now, that no test document links the entry.
 
-- `notifications-and-changelog/01` step 9's *On failure* stops naming #472 and the entry, and says what a missing
-  recommendation would mean: a regression in what a Reset from a notification leaves.
-- Delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`, its row in
-  `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no release
-  carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #423 did with theirs.
+**The entry was deleted too early, and is restored (developer decision, 2026-12-22).** `3b331673` deleted it in
+this branch while #472 was open, as #419, #420, #422, #423 and #490 had done with theirs, but
+`docs/knowledgebase.md` → *Retention* deletes an entry for a condition that never reached a release when its
+issue closes, not when its fix lands. The file, its README row and its `Quotinator.slnx` line are restored as they
+were before `3b331673`.
+
+**Done 2026-12-20, and standing:** `notifications-and-changelog/01` step 9's *On failure* no longer names #472 or
+the entry, and says what a missing recommendation would mean: a regression in what a Reset from a notification
+leaves. With the fix in, a failure there is not the condition the entry describes.
+
+- When #472 closes, delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`,
+  its row in `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no
+  release carried the condition (`docs/knowledgebase.md` → *Retention*).
 
 ### 6. Run `notifications-and-changelog/01`
 
@@ -226,26 +240,60 @@ warnings, 0 errors; then the Linux run, `docker build -f docker/Dockerfile.tests
 
 ### 8. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-20. The developer started the application in Visual Studio on
+`feature/notification-system` at `e935bb27`, which carries this branch, on .NET 11. It started twice and reached
+*Quotinator ready* both times: once on an existing database, migrated from Data v3 to v30 and App v5 to v9, and
+once with none, which created the baseline and seeded 795 quotes.
 
-The developer starts the application in Visual Studio and confirms it starts without error. The change touches
-the degraded page's repair path, so the developer is asked for one named extra test: start on a file that is not
-a database, click **Reset the database** and **Confirm**, and see the reseed offered on `/notifications`, the
-reproduction the issue records from #482's T1.
+The developer starts the application in Visual Studio and confirms it starts without error. T1 is only about
+the application starting (developer rule, 2026-12-20). The extra test this step used to ask for, a degraded
+page's Reset leaving the reseed offered, belongs to automated testing: it is held at unit tier by
+`StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`.
 
 ### 9. T2
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-22), with one excepted failure owned by #548
+
+**The smoke set ran once, shared by #438, #462, #469 and #472 (developer decision, 2026-12-21)**, whose
+branches carry identical code since `e935bb27`; this branch differs only in this plan and
+`startup-and-degradation/06`. Its record is #469's, committed in `17ea02ef` on `claude/issue-469-409f9d`
+(that plan's step 10 and row 11): every document against `quotinator:local` built from `954de28e`, on
+2026-12-21, with `C:\repos\Quotinator` replaced by #469's worktree. Every smoke document passed except
+`startup-and-degradation/01`, whose step 3 failed, reading 4 `thrown: SocketException` lines where 2 are
+expected: an excepted failure under #503's decision I, owned by #548 for this milestone (developer decision,
+2026-12-21). Its steps 4 onward are unverified on that build.
+
+**This branch ran only what is its own, on 2026-12-22**, with step 6's substitution:
+
+| Run | Build | Result |
+|---|---|---|
+| *#472's canary*, steps 1 to 6 of this branch's `startup-and-degradation/06` | `quotinator:canary-472`, from `5844d6c4` | Red where it must be: every command passed until the reseed check, which failed. After **Confirm** the notifications held only the Reset's result record, `totalCount=1`. Container, folders, image and worktree removed |
+| `startup-and-degradation/06`, every step and the cleanup | `quotinator:local`, from `a4861ad7` (image `4968f5ce2403`) | Pass. After **Confirm**, `reseedrecommended`, *The database holds no quotes*, active, offering `backupthenreseed`, beside the result record, `totalCount=2`. `0` exceptions since Cancel; the control answered `422` and logged one `JsonReaderException`; `0` since the control |
+
+The document's `Observed effect` holds this branch's reading. #469's record also rewrote it, for the run of the
+document before the reseed check; where the two meet, this branch's reading is the one for the document as it
+now stands.
 
 The smoke set, which includes `notifications-and-changelog/01`, `database-lifecycle/03` (the endpoint's
-recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of the branch once #438 and #469 have landed. Their smoke steps fail until then, and
-each is T2-blocked by this issue in turn: the three wait for each other's fixes, not for each other's T2. Every
-step passes (ADR 029), or this issue stays `In progress`. Each command is run with step 6's substitution, and
-the run record says so.
+recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of this
+branch, which carries #438's and #469's fixes since `e935bb27`. Every step passes (ADR 029), or this issue stays
+`In progress`. Each command is run with step 6's substitution, and the run record says so.
+
+**A degraded page's Reset is read at T2 too (developer decision, 2026-12-21).** No T2 document read it:
+`startup-and-degradation/06` is the only one that drives that Reset, and step 6 checked only its result record.
+Step 6 now also reads `/api/v1/notifications` after **Confirm** and requires `reseedrecommended` among them, the
+same check `notifications-and-changelog/01` step 9 makes. Red first: the document's *#472's canary*, run before
+the smoke set against `5844d6c4` (the commit before step 4's fix) as `quotinator:canary-472`, must fail on that
+check. The run record gives the canary's reading.
 
 ### 10. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-22. One `unreleased.fixed` entry in `en`, `nl` and `de`, saying released versions were
+never affected, since the recommendation (#304), the notification's Reset (#348) and the degraded page's repair
+control (#350) are all unreleased. #472 is in each file's `unreleased.issues`. No `highlights` entry: the
+existing highlight on the reload recommendation already promises it after a reset, and this fix makes that true
+for every route. `CHANGELOG.md` regenerated, and nothing else. `Quotinator.Changelog.Tests` (42 of 42) and the
+Api project's changelog tests (28 of 28) pass.
 
 `unreleased.fixed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #472 in `unreleased.issues`.
 An operator sees the change, so whether it also earns a `highlights` entry is decided when it is written, per
@@ -262,7 +310,8 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
-| 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
+| 6 | ✅ | No test document links the Knowledgebase entry | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- docs/automated-testing` prints nothing and exits `1`; `RepositoryStructureTests` pass |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 8 | ❌ | T1: the application starts, and the degraded page's Reset offers the reseed | Live | Step 8, the developer's confirmation |
-| 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
+| 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
+| 9 | ✅ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 10 | ✅ | A degraded page's Reset leaves the recommendation, read live | Live | `startup-and-degradation/06` step 6's `notifications-after-confirm.json` check fails against `quotinator:canary-472` and passes against this branch; step 9's record |
