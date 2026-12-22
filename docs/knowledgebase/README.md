@@ -40,3 +40,10 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [A source added to the imports manifest by its download URL alone is never loaded](a-source-named-only-by-its-download-url-is-never-loaded.md) | No | 1.9.0-alpha, the only version measured |
 | [A request with an id that is not a valid id answers 404, as if the record did not exist](a-malformed-id-answers-404.md) | No | 1.9.0-alpha, the only version measured |
 | [Files named quotinatordata.db-wal and quotinatordata.db-shm appear beside the database](database-wal-and-shm-files-beside-the-database.md) | No | all |
+| [The what's-new notification could not be seeded, after a reset](whats-new-notification-fails-to-seed-after-a-reset.md) | No | 1.9.0-alpha onwards |
+| [Generating conflict rules answers 500 for a source](generating-conflict-rules-answers-500.md) | Yes, for that endpoint | 1.9.0-alpha onwards |
+| [A dialog fills almost the whole window on a tall screen](a-dialog-fills-almost-the-whole-window.md) | No | 1.9.0-alpha onwards |
+| [Quotes come back after a restart, although the database was reset](a-reset-is-undone-by-the-next-restart.md) | No | 1.9.0-alpha onwards |
+| [Startup reports that there is not enough free space to check the database](the-database-could-not-be-checked.md) | Yes | 1.9.0-alpha onwards |
+| [A source refresh test fails when GitHub does not answer](a-source-refresh-test-fails-when-github-does-not-answer.md) | No | test suite, not the application |
+| [Applying an import batch answers 200, but nothing was imported](applying-a-batch-that-does-not-exist-answers-200.md) | No | 1.9.0-alpha, the only version measured |

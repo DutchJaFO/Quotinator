@@ -404,6 +404,13 @@
     <File Path="docs/knowledgebase/a-page-capture-stops-producing-frames.md" />
     <File Path="docs/knowledgebase/an-expanded-popup-row-is-cut-off-on-the-right.md" />
     <File Path="docs/knowledgebase/two-task-cancelled-exceptions-three-minutes-after-a-page-closes.md" />
+    <File Path="docs/knowledgebase/whats-new-notification-fails-to-seed-after-a-reset.md" />
+    <File Path="docs/knowledgebase/generating-conflict-rules-answers-500.md" />
+    <File Path="docs/knowledgebase/a-dialog-fills-almost-the-whole-window.md" />
+    <File Path="docs/knowledgebase/a-reset-is-undone-by-the-next-restart.md" />
+    <File Path="docs/knowledgebase/the-database-could-not-be-checked.md" />
+    <File Path="docs/knowledgebase/a-source-refresh-test-fails-when-github-does-not-answer.md" />
+    <File Path="docs/knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/api-surface/">
     <File Path="docs/automated-testing/api-surface/01-baseline.md" />

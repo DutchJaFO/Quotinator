@@ -233,7 +233,7 @@ remedy does not work. A missing sentinel means the remedy cost the operator thei
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
 upgrading a `1.8.2` volume holding the sentinel quote, every command run as written, the pages read
 through one browser session opened in step 5 and closed at the start of step 6.
 

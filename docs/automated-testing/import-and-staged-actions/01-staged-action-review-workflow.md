@@ -201,8 +201,7 @@ line that names it.
 
 ## Observed effect
 
-
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`.
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`).
 
 | Stage | Answer | This batch's actions |
 |---|---|---|
@@ -219,7 +218,7 @@ line that names it.
 | Undo, id upper-cased | `204` | 1 `Pending` |
 | Apply, `batchId` upper-cased, one still pending | `422`, one `pendingActionIds` entry | |
 | Apply, `batchId` lower-cased, one still pending | `422`, one `pendingActionIds` entry | |
-| Apply a batch that does not exist | `200` | 1 `Pending`, untouched |
+| Apply a batch that does not exist | `404` | 1 `Pending`, untouched |
 | Decide, id upper-cased | `204` | 0 `Pending` |
 | Apply, `batchId` upper-cased | `200` | 2, both `Applied` |
 

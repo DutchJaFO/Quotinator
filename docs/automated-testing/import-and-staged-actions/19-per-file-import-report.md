@@ -133,7 +133,7 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), in this form,
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), in this form,
 every command as written: every step passed, with the readings below.
 
 | Surface | Answer | What it reported |

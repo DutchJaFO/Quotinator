@@ -200,6 +200,12 @@ Once the tag is pushed and the fix is confirmed in the release artefact:
 - [ ] Confirm this issue's `unreleased` changelog entry (added back at `Waiting for release`) was actually promoted into the tagged release's entry, see `CLAUDE.md`'s Pre-Push Checklist "When tagging a release" step
 - [ ] **Release issue-list**: every release entry whose work traces back to this issue must carry the issue number in its `issues[]` array, including hotfix releases. If a release is already tagged, add the number to the matching entry in `changelog.en.json` (+ `nl.json`, `de.json` lockstep) and regenerate.
 - [ ] **User confirms closure**: show the user the closing comment and verification table and wait for explicit approval before running `gh issue close`
+- [ ] **The issue's Knowledgebase entry is handled by `docs/knowledgebase.md`'s retention rule**: deleted
+      if no release ever carried its condition, retired if one did, rewritten if a released version
+      still does what it describes. This is a close-time step, never a row of the plan's Verification
+      table: a row that can only pass at close would hold the issue at `In progress`, since `Waiting for
+      release` asks for every row ✅. The plan names it under its closing steps instead (developer
+      decision, 2026-12-22, after #469 and #472 found the two rules conflicting)
 - [ ] Close: `gh issue close <N> --comment "<verification table>"`
 - [ ] Update the plan doc status to `Released` and update the status column in `overview.md` to match
 

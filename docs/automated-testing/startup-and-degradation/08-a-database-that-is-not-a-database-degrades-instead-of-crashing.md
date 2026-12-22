@@ -159,7 +159,7 @@ passing case this document would stay green against a build that degraded on eve
 assertion above worthless.
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), the
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), the
 database replaced with 34 bytes of text, every command run as written, one at a time.
 
 The process stays up and `/health` settles at `503 unhealthy` with the reason #457 introduced, naming the
@@ -171,7 +171,7 @@ database reads answer `503`.
 
 **Recovery route.** `POST /api/v1/admin/database/reset` reaches its handler rather than being gated away by
 the `503`: it answered `200`, `/health` returned to `200`, and the 34-byte file was in `backups/unreadable/`
-as `quotinatordata_unreadable_20261213T155305642Z.db`. Deleting the file and restarting also returned the
+as `quotinatordata_unreadable_20261221T143906148Z.db`. Deleting the file and restarting also returned the
 container to `200` on `/health` and all seven reads, which is step 6's positive control.
 
 **Before #457** (measured 2026-11-17 against `2fd67742`) the same fault gave the generic reason

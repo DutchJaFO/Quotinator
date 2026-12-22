@@ -83,8 +83,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#424](https://github.com/DutchJaFO/Quotinator/issues/424) | Bundled sources are not auto-downloaded by default, and are refreshed by hand instead | In progress | T1 ✅ T2 ⬜ | [424-sources-not-auto-downloaded-by-default-plan.md](424-sources-not-auto-downloaded-by-default-plan.md) |
 | [#430](https://github.com/DutchJaFO/Quotinator/issues/430) | A backup's filename version is inconsistent across call sites and cannot identify the schema state it came from | Planning | T1 ⬜ T2 ⬜ | none |
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
-| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | In progress | T1 ⬜ T2 ⬜ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
-| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | In progress | T1 ⬜ T2 ⬜ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
+| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | In progress | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
+| [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | In progress | T1 ✅ T2 ✅ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
 | [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Convert the remaining 60 T2 documents to single commands and run them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#475](https://github.com/DutchJaFO/Quotinator/issues/475) | One exception is logged as thrown once per awaited frame it crosses | Planning | T1 ⬜ T2 ⬜ | none |
 | [#476](https://github.com/DutchJaFO/Quotinator/issues/476) | Four notification payloads store their own fields without declared JSON names, and one stores an enum as a number | Planning | T1 ⬜ T2 ⬜ | none |
@@ -118,8 +118,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#454](https://github.com/DutchJaFO/Quotinator/issues/454) | The pages answer a bare 500 when the key ring cannot be used, though /health reports the fault | Planning | T1 ⬜ T2 ⬜ | none |
 | [#455](https://github.com/DutchJaFO/Quotinator/issues/455) | An unusable keys directory is reported as an unwritable data directory, and a Reset clears it from /health while it remains | Planning | T1 ⬜ T2 ⬜ | none |
 | [#456](https://github.com/DutchJaFO/Quotinator/issues/456) | A degraded start on an unwritable data directory offers remedies that cannot fix it | Planning | T1 ⬜ T2 ⬜ | none |
-| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | In progress | T1 ⬜ T2 ⬜ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
-| [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | In progress | T1 ⬜ T2 ⬜ | [472-every-reset-leaves-a-reseed-recommendation-plan.md](472-every-reset-leaves-a-reseed-recommendation-plan.md) |
+| [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | In progress | T1 ✅ T2 ✅ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
+| [#472](https://github.com/DutchJaFO/Quotinator/issues/472) | A Reset run from a notification's action leaves no reseed recommendation | In progress | T1 ✅ T2 ✅ | [472-every-reset-leaves-a-reseed-recommendation-plan.md](472-every-reset-leaves-a-reseed-recommendation-plan.md) |
 | [#453](https://github.com/DutchJaFO/Quotinator/issues/453) | Six admin endpoints return an unhandled 500 while the database is degraded | Planning | T1 ⬜ T2 ⬜ | none |
 | [#428](https://github.com/DutchJaFO/Quotinator/issues/428) | Degraded startup shows database counts as 0 instead of withholding them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#534](https://github.com/DutchJaFO/Quotinator/issues/534) | Move every project and build to .NET 11 | Waiting for release | T1 ✅ T2 ✅ | [534-move-to-dotnet-11-plan.md](534-move-to-dotnet-11-plan.md) |
@@ -129,51 +129,51 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 ## Dependency map
 
 ```
-#312 ─── depends on #278; blocks #81, #302, #303, #304, #308; T2 blocked by #438, #469, #472, #503: In progress
+#312 ─── depends on #278; blocks #81, #302, #303, #304, #308; T2 blocked by #503: In progress
 #83  ─── (none): Waiting for release
-#81  ─── depends on #278, #80, #309, #307, #312; soft-depends on #308; T2 blocked by #438, #469, #472, #503: In progress
-#304 ─── depends on #278, #312, #319; T2 blocked by #438, #469, #472, #503, #501: In progress
-#302 ─── depends on #278, #304, #312, #319, #372; T2 blocked by #438, #469, #472, #503: In progress
-#303 ─── depends on #278, #302, #304, #312, #319; T2 blocked by #438, #469, #472, #503: In progress
-#307 ─── depends on #80; soft-depends on #309; T2 blocked by #438, #469, #472, #503: In progress
-#308 ─── depends on #302, #303, #304, #312, #367; T2 blocked by #438, #469, #472, #503: In progress
-#309 ─── depends on #80; T2 blocked by #438, #469, #472, #503: In progress
-#305 ─── (none); blocks #327; T2 blocked by #438, #469, #472, #503, #501: In progress
+#81  ─── depends on #278, #80, #309, #307, #312; soft-depends on #308; T2 blocked by #503: In progress
+#304 ─── depends on #278, #312, #319; T2 blocked by #503, #501: In progress
+#302 ─── depends on #278, #304, #312, #319, #372; T2 blocked by #503: In progress
+#303 ─── depends on #278, #302, #304, #312, #319; T2 blocked by #503: In progress
+#307 ─── depends on #80; soft-depends on #309; T2 blocked by #503: In progress
+#308 ─── depends on #302, #303, #304, #312, #367; T2 blocked by #503: In progress
+#309 ─── depends on #80; T2 blocked by #503: In progress
+#305 ─── (none); blocks #327; T2 blocked by #503, #501: In progress
 #306 ─── (none): Planning
-#319 ─── depends on #278, #312; blocks #304, #302, #303, #308; T2 blocked by #438, #469, #472, #503: In progress
-#323 ─── (none); blocks #325, #329; T2 blocked by #438, #469, #472, #503: In progress
+#319 ─── depends on #278, #312; blocks #304, #302, #303, #308; T2 blocked by #503: In progress
+#323 ─── (none); blocks #325, #329; T2 blocked by #503: In progress
 #324 ─── depends on #278, #312, #319; soft-consumes #329: Planning
 #325 ─── depends on #323: Closed as not planned
-#326 ─── (none); blocks #327; T2 blocked by #438, #469, #472, #503: In progress
+#326 ─── (none); blocks #327; T2 blocked by #503: In progress
 #327 ─── depends on #326, #339, #350, #305, #482, #457, #454, #455, #456, #453, #428: In progress
 #328 ─── depends on #339: Planning
 #329 ─── depends on #323, #325; blocks #324: Planning
 #330 ─── (none); blocks #331: Planning
 #331 ─── depends on #330: Planning
-#339 ─── (none); blocks #327, #328; T2 blocked by #438, #469, #472, #503: In progress
-#348 ─── depends on #349, #482; blocks #327; T2 blocked by #438, #469, #472, #503, #502: In progress
-#349 ─── (none); soft-relates to #348; T2 blocked by #438, #469, #472, #503: In progress
-#350 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
+#339 ─── (none); blocks #327, #328; T2 blocked by #503: In progress
+#348 ─── depends on #349, #482; blocks #327; T2 blocked by #503, #502: In progress
+#349 ─── (none); soft-relates to #348; T2 blocked by #503: In progress
+#350 ─── (none); T2 blocked by #503: In progress
 #352 ─── (none): Planning
 #360 ─── (none): Planning
 #353 ─── (none): Planning
 #351 ─── (none): Planning
 #313 ─── depends on #280: Waiting for release
-#370 ─── depends on #397; blocks #409, #410; T2 blocked by #438, #469, #472, #503: In progress
-#409 ─── depends on #370; T2 blocked by #438, #469, #472, #503: In progress
-#410 ─── depends on #370; T2 blocked by #438, #469, #472, #503: In progress
-#411 ─── (none); T2 blocked by #438, #469, #472, #503, #501, #502: In progress
-#413 ─── depends on #312, #319; T2 blocked by #438, #469, #472, #503: In progress
+#370 ─── depends on #397; blocks #409, #410; T2 blocked by #503: In progress
+#409 ─── depends on #370; T2 blocked by #503: In progress
+#410 ─── depends on #370; T2 blocked by #503: In progress
+#411 ─── (none); T2 blocked by #503, #501, #502: In progress
+#413 ─── depends on #312, #319; T2 blocked by #503: In progress
 #416 ─── (none): Planning
-#419 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#420 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#422 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#423 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#424 ─── (none); T2 blocked by #438, #469, #472, #503, #462: In progress
-#438 ─── (none); T2 blocked by #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #469, #472, #462: In progress
-#469 ─── (none); soft-relates to #544; blocks #547; T2 blocked by #438, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #472, #462: In progress
-#472 ─── (none); T2 blocked by #438, #469; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457, #503, #438, #469, #462: In progress
-#462 ─── soft-relates to #329, #331, #543; T2 blocked by #438, #469, #472; blocks the T2 of #424, #503: In progress
+#419 ─── (none); T2 blocked by #503: In progress
+#420 ─── (none); T2 blocked by #503: In progress
+#422 ─── (none); T2 blocked by #503: In progress
+#423 ─── (none); T2 blocked by #503: In progress
+#424 ─── (none); T2 blocked by #503: In progress
+#438 ─── (none): In progress
+#469 ─── (none); soft-relates to #544; blocks #547: In progress
+#472 ─── (none): In progress
+#462 ─── soft-relates to #329, #331, #543: In progress
 #473 ─── depends on #327: Planning
 #475 ─── (none); soft-relates to #406, #445: Planning
 #476 ─── (none): Planning
@@ -183,24 +183,24 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #480 ─── (none): Planning
 #430 ─── (none): Planning
 #431 ─── (none): Planning
-#397 ─── (none); blocks #370; T2 blocked by #438, #469, #472, #503: In progress
-#369 ─── depends on #303, #372, #389; T2 blocked by #438, #469, #472, #503: In progress
-#389 ─── depends on #373, #376, #377; T2 blocked by #438, #469, #472, #503: In progress
+#397 ─── (none); blocks #370; T2 blocked by #503: In progress
+#369 ─── depends on #303, #372, #389; T2 blocked by #503: In progress
+#389 ─── depends on #373, #376, #377; T2 blocked by #503: In progress
 #390 ─── (none); blocks #368: Planning
-#372 ─── depends on #373; blocks #302, #373; T2 blocked by #438, #469, #472, #503: In progress
-#373 ─── depends on #372, #374; blocks #372, #302; T2 blocked by #438, #469, #472, #503: In progress
-#375 ─── (none); blocks #374; T2 blocked by #438, #469, #472, #503: In progress
-#374 ─── depends on #375; T2 blocked by #438, #469, #472, #503: In progress
-#376 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
-#377 ─── (none); blocks #372; T2 blocked by #438, #469, #472, #503: In progress
-#378 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
+#372 ─── depends on #373; blocks #302, #373; T2 blocked by #503: In progress
+#373 ─── depends on #372, #374; blocks #372, #302; T2 blocked by #503: In progress
+#375 ─── (none); blocks #374; T2 blocked by #503: In progress
+#374 ─── depends on #375; T2 blocked by #503: In progress
+#376 ─── (none); T2 blocked by #503: In progress
+#377 ─── (none); blocks #372; T2 blocked by #503: In progress
+#378 ─── (none); T2 blocked by #503: In progress
 #381 ─── (none): Planning
-#382 ─── depends on #377; T2 blocked by #438, #469, #472, #503: In progress
+#382 ─── depends on #377; T2 blocked by #503: In progress
 #383 ─── depends on #377: Waiting for release
-#367 ─── depends on #278, #304; blocks #308; T2 blocked by #438, #469, #472, #503: In progress
-#371 ─── (none); T2 blocked by #438, #469, #472, #503: In progress
+#367 ─── depends on #278, #304; blocks #308; T2 blocked by #503: In progress
+#371 ─── (none); T2 blocked by #503: In progress
 #368 ─── depends on #303, #304, #390: Planning
-#482 ─── (none); blocks #327, #348, #457; T2 blocked by #438, #469, #472, #503, #502: In progress
+#482 ─── (none); blocks #327, #348, #457; T2 blocked by #503, #502: In progress
 #503 ─── depends on #438, #462, #469, #472; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: In progress
 #501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
@@ -217,8 +217,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #534 ─── (none): Waiting for release
 ```
 
-**T2 blockers from outside this milestone:** none. #347, #400, #404 and #468 (v1.9.0) own failing steps in
-this milestone's documents, and are excepted until this milestone's release by #503's decision I.
+**T2 blockers from outside this milestone:** none. #347, #400, #404, #468 and #548 (v1.9.0) own failing
+steps in this milestone's documents, and are excepted until this milestone's release by #503's decision I.
 
 ---
 

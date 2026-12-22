@@ -77,8 +77,9 @@ dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quot
 
 ## Observed effect
 
-**Measured 2026-12-12** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `b221d98d`, every command run as written: 13 commands in the steps and 2 in the cleanup,
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
+every command run as written, with `C:\repos\Quotinator` replaced by the worktree the build came from,
+`C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`: 13 commands in the steps and 2 in the cleanup,
 all exiting `0`. Each of the three bodyless calls answered `422` with the `detail` *You must provide a
 batchId.* The preview answered `200` with a `batchId`, and applying it answered `200`.
 
