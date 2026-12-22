@@ -129,6 +129,36 @@ in #547 (v1.9.0), which depends on this one. Until then it stays where it is.
 
 ---
 
+## Scope changes
+
+Against the issue as filed, each recorded on the issue in a comment:
+
+- **Where the check lives.** The issue places the fix at the endpoint and the service. By decision C, telling an
+  unknown batch apart and marking a batch applied both move into `Quotinator.Data`'s coordinator, and a batch
+  that applies is now marked `Applied` inside the apply transaction, where it stayed `Staged` before. Five
+  coordinator tests cover this, beyond the four the issue lists.
+- **A malformed `batchId`.** The issue asks for a clear error; by decision A it is `422`, naming `batchId`.
+- **`ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour`** is listed in the issue as red before
+  the fix. It guards behaviour the fix must keep, so it passed before and after (step 3), which is what it is
+  for; it was never meant to be red.
+- **Out of scope, filed:** every other route that answers a malformed id with `404` is #544 (decision B), and
+  moving the purge of an applied batch into the generic layer is #547 (decision C).
+
+## Process gap check
+
+Done 2026-12-22, at *Waiting for release*:
+
+- **The Knowledgebase entry was deleted at the fix (step 6), while the issue is open.** `docs/knowledgebase.md`
+  → Retention deletes an entry only when its issue closes. The developer is deciding this for every issue it
+  affects; until then the entry stays deleted.
+- **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
+  replaced them with this worktree's path, by the developer's decision. `docs/automated-testing/README.md` does
+  not say a run may do this. Raised with the developer, not changed here.
+- **Two runs broke the run rule** (one command per message): 03, which cannot run that way and is #473's, and
+  07's first run, rerun as written. The rule is documented, so neither needs a document change.
+
+---
+
 ## Steps
 
 ### 1. Confirm decisions A, B and C
