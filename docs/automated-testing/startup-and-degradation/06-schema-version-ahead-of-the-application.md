@@ -304,8 +304,9 @@ does: since #472 both run the same completion step, so the two cannot differ unl
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time.
+**Measured 2026-12-22** against `quotinator:local` built from `a4861ad7`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, with `C:\repos\Quotinator` replaced by the worktree the
+build came from (developer decision, 2026-12-20).
 
 The container stays running and `/health` answers `503` with:
 
@@ -327,13 +328,16 @@ no notification row, and the notifications page shows its empty state.
 `/notifications`, `/import-review` and `/stats`, and neither on `/about`. The modal offers
 `Reset the database, Continue`, arming to `Confirm, Cancel, Continue`. Cancel returns to the first and
 leaves `/health` at `503`. Confirm clears the reason in place, `/health` and all seven reads answer `200`,
-`database.quotes` read `0` (a count read #503 has since removed, decision H), and the Notifications page shows one `Reset` result, `Completed`, with a
-backup taken first.
+and the Notifications page shows one `Reset` result, `Completed`, with a backup taken first. Beside it,
+`/api/v1/notifications` lists the reseed recommendation, *The database holds no quotes*, active and offering
+`backupthenreseed`: two notifications in all.
 
-**No exception was logged since the mark taken after Cancel.** This run read `0` there, where earlier runs
-read the `TaskCanceledException` lines of #445; the count depends on when the page's circuit closes, so one
-clean reading does not show #445 resolved. The malformed upload then answered `422` and logged its
-`JsonReaderException`, and nothing was thrown after it.
+**No exception was logged since the mark taken after Cancel.** This run read `0` there. The malformed upload
+then answered `422` and logged one `JsonReaderException`, and nothing was thrown after it.
+
+**#472's canary was run the same day**, as `quotinator:canary-472` built from `5844d6c4`. Every command in
+steps 1 to 6 passed until the reseed check, which failed: after **Confirm** the notifications held only the
+Reset's result record.
 ## Canary
 
 Build the commit before [#350](https://github.com/DutchJaFO/Quotinator/issues/350)'s first code

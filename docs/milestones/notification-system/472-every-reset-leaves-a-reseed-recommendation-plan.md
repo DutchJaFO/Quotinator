@@ -9,10 +9,8 @@
 
 ## Next action
 
-**Execute: step 9, T2, on the developer's go-ahead and the Docker lock.** #438's and #469's fixes have landed:
-this branch carries `feature/notification-system` at `e935bb27`, which merges both. T2 checks that a degraded
-page's Reset leaves the recommendation (developer decision, 2026-12-21): `startup-and-degradation/06` step 6 now
-reads it, and its canary is run first. The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Write step 10, the changelog.** T2 passed on 2026-12-22, with one excepted failure owned by #548 in the shared
+smoke-set run (step 9). The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -241,7 +239,27 @@ page's Reset leaving the reseed offered, belongs to automated testing: it is hel
 
 ### 9. T2
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-22), with one excepted failure owned by #548
+
+**The smoke set ran once, shared by #438, #462, #469 and #472 (developer decision, 2026-12-21)**, whose
+branches carry identical code since `e935bb27`; this branch differs only in this plan and
+`startup-and-degradation/06`. Its record is #469's, committed in `17ea02ef` on `claude/issue-469-409f9d`
+(that plan's step 10 and row 11): every document against `quotinator:local` built from `954de28e`, on
+2026-12-21, with `C:\repos\Quotinator` replaced by #469's worktree. Every smoke document passed except
+`startup-and-degradation/01`, whose step 3 failed, reading 4 `thrown: SocketException` lines where 2 are
+expected: an excepted failure under #503's decision I, owned by #548 for this milestone (developer decision,
+2026-12-21). Its steps 4 onward are unverified on that build.
+
+**This branch ran only what is its own, on 2026-12-22**, with step 6's substitution:
+
+| Run | Build | Result |
+|---|---|---|
+| *#472's canary*, steps 1 to 6 of this branch's `startup-and-degradation/06` | `quotinator:canary-472`, from `5844d6c4` | Red where it must be: every command passed until the reseed check, which failed. After **Confirm** the notifications held only the Reset's result record, `totalCount=1`. Container, folders, image and worktree removed |
+| `startup-and-degradation/06`, every step and the cleanup | `quotinator:local`, from `a4861ad7` (image `4968f5ce2403`) | Pass. After **Confirm**, `reseedrecommended`, *The database holds no quotes*, active, offering `backupthenreseed`, beside the result record, `totalCount=2`. `0` exceptions since Cancel; the control answered `422` and logged one `JsonReaderException`; `0` since the control |
+
+The document's `Observed effect` holds this branch's reading. #469's record also rewrote it, for the run of the
+document before the reseed check; where the two meet, this branch's reading is the one for the document as it
+now stands.
 
 The smoke set, which includes `notifications-and-changelog/01`, `database-lifecycle/03` (the endpoint's
 recommendation) and every `startup-and-degradation/` smoke document that runs a Reset, against a build of this
@@ -277,5 +295,5 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
-| 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record |
-| 10 | ❌ | A degraded page's Reset leaves the recommendation, read live | Live | `startup-and-degradation/06` step 6's `notifications-after-confirm.json` check fails against `quotinator:canary-472` and passes against this branch; step 9's record |
+| 9 | ✅ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 10 | ✅ | A degraded page's Reset leaves the recommendation, read live | Live | `startup-and-degradation/06` step 6's `notifications-after-confirm.json` check fails against `quotinator:canary-472` and passes against this branch; step 9's record |
