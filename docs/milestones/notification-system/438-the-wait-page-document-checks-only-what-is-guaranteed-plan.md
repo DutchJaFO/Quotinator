@@ -3,14 +3,23 @@
 **Status:** In progress
 **GitHub issue:** #438
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #469, #472.
+**Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20.
 
 ---
 
 ## Next action
 
-**Wait: step 9 is the developer's T1, and step 10's T2 is blocked until #469 and #472 land.** Steps 2 and 4 to 8
-are done; step 3 is done but for doc 19's pass, read in step 10. Every decision below was answered on 2026-12-19, decision B
+**Wait: the developer is ruling on the issue's Definition of done, boxes 1 to 4.** Every step is done: T2 passed
+on 2026-12-21 against `954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is
+written (step 11). The *Waiting for release* checklist is worked through, and its dependency rule is met: #469
+(`1bf72529`) and #472 (`e91ec973`) have both reached *Waiting for release*. Nothing is ticked yet:
+- **Boxes 1 to 3** describe defects #327 fixed before this issue's work. This issue re-verified them, and no ruling
+  says whether boxes can be ticked on another issue's work.
+- **Box 4, no regression:** the full Windows and Linux runs (step 8) were at `aa464c93`, before
+  `feature/notification-system` was merged in. Whether one shared run on the merged code serves this issue, as
+  the T2 run did, is with the developer.
+
+The issue closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -115,6 +124,38 @@ after a `200`. It must reach `200` within a limit. The script replaces `startup-
 
 ---
 
+## Scope changes
+
+Against the issue as filed:
+
+- **The two original defects were fixed before this issue's work**, by #327 (`033382cb`, `1e25c03b`, `8af8eb9c`),
+  and by #503's rewrite of doc 19. This issue re-verified them (decision A, rows 1 and 2) rather than fixing them.
+- **Doc 03 no longer reads the startup window**, by the comment of 2026-11-21 (#503's added scope), which is on the
+  issue. The issue's expected behaviour, step 1 expecting `503` from `/version` and sending a browser `Accept`, is
+  proven in-process by `StartupWaitMiddlewareTests` instead.
+- **Beyond that comment:** a new in-process test, `StartupWindowTests`, keeps #280 proven (decision B), and
+  `startup-health-watch.csx` replaces `startup-window.csx` (decision C). The comment names only
+  `StartupWaitMiddlewareTests`.
+- **Doc 19's observed sample is not refreshed:** after #503's rewrite the document reads no log, so there is no
+  sample left to refresh. It asserts `Season`/`seasons` on its preview, reseed and Reset reads instead.
+- **Doc 19 was never red.** The issue's own table marks it ⚠️, passing against a stale list.
+
+## Process gap check
+
+Done 2026-12-22, at *Waiting for release*:
+
+- **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
+  replaced them with the worktree's path, by the developer's decision. `docs/automated-testing/README.md` does not
+  say a run may do this. Raised with the developer by #469, not changed here.
+- **T2 recorded from another issue's run.** Step 10 cites #469's run of identical code, by the developer's
+  decision. No process document says one issue's T2 may rest on another's run. Raised with the developer, not
+  changed here.
+- **Not a gap: a later run replaced doc 03's three-run record.** `17ea02ef` rewrote doc 03's *Observed effect*
+  to one run, as `docs/automated-testing/README.md` requires ("replaced by this run's reading rather than added
+  to"). The three runs that show the step repeats stay in step 7 of this plan.
+
+---
+
 ## Steps
 
 ### 1. Confirm decisions A to C
@@ -130,8 +171,8 @@ is not touched (decision B). The `.csx` script is not compiled by the build.
 
 ### 3. Re-verify the two original defects
 
-**Status:** 🔄 Partly done, 2026-12-20: what can be read now holds, doc 03's half of row 1 included after
-step 6; doc 19's pass waits for step 10.
+**Status:** ✅ Done, 2026-12-22: what could be read held on 2026-12-20, doc 03's half of row 1 included after
+step 6, and doc 19 passed in step 10's run.
 
 Decision A. Read both documents as they stand and run verification rows 1 and 2. Doc 03's half of row 1 is
 read again after step 6, against the rewritten document.
@@ -140,6 +181,9 @@ read again after step 6, against the rewritten document.
 `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass (2/2). In `import-and-staged-actions/19-per-file-import-report.md`,
 `entityTypes.Season` matches (line 57) and `seasons=` matches (lines 67, 77); `expectedInLog` matches nothing.
 The patterns were searched with the Grep tool rather than `Select-String`, the same match over the same file.
+
+**Read 2026-12-22,** after `feature/notification-system` was merged in (`d5ac533f`): the same three patterns
+match the same lines, and `expectedInLog` still matches nothing. Doc 19 passed in step 10's run.
 
 ### 4. Write the in-process test, red first
 
@@ -289,25 +333,54 @@ none failed, 0 warnings, 0 errors.
 
 ### 9. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done
 
 The developer starts the application in Visual Studio and confirms it starts without error.
 
+**2026-12-20:** the developer started the application in Visual Studio on `feature/notification-system` at
+`e935bb27`, which contains this branch up to `d5fca97e` along with #462, #469 and #472, on .NET 11. It ran twice,
+once on an existing database (Data migrated v3 to v30, App v5 to v9) and once with no database (fresh baseline,
+795 quotes seeded). Both runs reached *Quotinator ready*.
+
 ### 10. T2
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
 
 The smoke set, which includes the rewritten document and `import-and-staged-actions/19`, against a build of the
 branch once #469 and #472 have landed. Their smoke steps fail until then, and each of them is T2-blocked by
 this issue in turn: the three wait for each other's fixes to land, not for each other's T2. Every step passes
 (ADR 029), or this issue stays `In progress`.
 
+**Run 2026-12-21, one shared run for #438, #462, #469 and #472**, by the developer's decision. Their branches
+carry identical code since `e935bb27`. This branch, at `d5ac533f`, differs from it only in this plan
+(`git diff --stat e935bb27 HEAD`). #469 ran it, against `quotinator:local` built from `954de28e`, each command
+as written, one per message, with `C:\repos\Quotinator` replaced by #469's worktree. The record is #469's plan,
+step 10, committed as `17ea02ef`. The smoke set's results there:
+
+| Document | Result |
+|---|---|
+| `api-surface/01`, `02` | Pass |
+| `database-lifecycle/03` | Pass |
+| `import-and-staged-actions/01`, `14`, `19`, `32` | Pass |
+| `notifications-and-changelog/01`, `07` | Pass |
+| `startup-and-degradation/01` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #548**: 4 `thrown: SocketException` lines where 2 are expected. Steps 4 onward unverified |
+| `startup-and-degradation/03`, `05`, `06`, `08`–`15` | Pass; `06` on a full rerun, after a Docker engine restart cut off the first attempt with no failing step |
+
+This issue's two documents: `startup-and-degradation/03` passed every step and its cleanup, the watcher reading
+0 / `503` / 141 / `200`. `import-and-staged-actions/19` passed every step. `17ea02ef` also rewrites doc 03's
+*Observed effect* to that one run; the three runs that show the step no longer varies are step 7's record above.
+
 ### 11. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-22
 
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #438 in
 `unreleased.issues`; no highlight. Written at *Waiting for release*, after step 10.
+
+One entry in each file, at the end of `unreleased.changed`, and #438 added to `unreleased.issues` in all three.
+`CHANGELOG.md` regenerated with `scripts/changelog.csx --format keepachangelog --max-releases 3`; the add-on
+changelogs are left for the release. `dotnet test --configuration Release --filter
+"FullyQualifiedName~Changelog" -m:1`: 108 tests pass in 5 projects, none failed.
 
 ---
 
@@ -316,7 +389,7 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
 | 1 | ✅ | Defect 1 stays fixed: no read of the startup window expects `200` from `/version`, and the browser case sends a browser's `Accept` | Unit test + Live | `StartupWaitMiddlewareTests.VersionIsGatedDuringStartup` and `.BodyIsTheWaitPage_WhenHtmlIsAccepted` pass; after step 6, `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern 'api/v1/version'` matches only step 2, which follows the watcher's `200` |
-| 2 | ❌ | Defect 2 stays fixed: `import-and-staged-actions/19` checks `Season` and carries no expected-type list | Live | `Select-String -Path docs/automated-testing/import-and-staged-actions/19-*.md -Pattern 'entityTypes.Season','seasons='` matches both; `-Pattern 'expectedInLog'` returns nothing; the document passes in step 10's smoke run |
+| 2 | ✅ | Defect 2 stays fixed: `import-and-staged-actions/19` checks `Season` and carries no expected-type list | Live | `Select-String -Path docs/automated-testing/import-and-staged-actions/19-*.md -Pattern 'entityTypes.Season','seasons='` matches both; `-Pattern 'expectedInLog'` returns nothing; the document passes in step 10's smoke run |
 | 3 | ✅ | The application answers while initialisation runs: `/health` `starting` and a gated read `503`, both `200` once it completes | Unit test | `StartupWindowTests` (3) pass; the first two red with initialisation moved ahead of `StartAsync` (step 4) |
 | 4 | ✅ | The factory is unchanged and still waits for startup | Unit test + Live | `git diff 5bd5bb58 -- tests/Quotinator.Api.Tests/QuotinatorWebApplicationFactory.cs` is empty; `StartupReadinessTests` and `WebApplicationFactoryUsageGuardTests` pass |
 | 5 | ✅ | Doc 03 declares itself deterministic and names no variable | Live | `Select-String -Path docs/automated-testing/startup-and-degradation/03-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches; `-Pattern 'What varies'` returns nothing |
@@ -326,5 +399,5 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 9 | ✅ | `startup-window.csx` is gone and nothing names it, the solution included | Live | `Select-String -Path docs/automated-testing/*.md, docs/automated-testing/*/*.md, scripts/testing/*.csx, Quotinator.slnx -Pattern 'startup-window'` returns nothing |
 | 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
 | 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 12 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record |
+| 12 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 13 | ✅ | T2 passes: the smoke set, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |

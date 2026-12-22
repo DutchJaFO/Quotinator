@@ -3,7 +3,7 @@
   "sourceLanguage": "en",
   "machineTranslated": false,
   "unreleased": {
-    "issues": [81, 83, 302, 303, 304, 305, 307, 308, 309, 312, 313, 319, 320, 323, 325, 326, 339, 348, 349, 350, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 382, 383, 389, 397, 409, 410, 411, 413, 419, 420, 422, 423, 424, 457, 462, 469, 472, 482, 490, 534],
+    "issues": [81, 83, 302, 303, 304, 305, 307, 308, 309, 312, 313, 319, 320, 323, 325, 326, 339, 348, 349, 350, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 382, 383, 389, 397, 409, 410, 411, 413, 419, 420, 422, 423, 424, 438, 457, 462, 469, 472, 482, 490, 534],
     "highlights": [
       "Quotinator now checks at startup that each database is laid out exactly as its version says it should be. If part of it is missing or has been changed, it starts in a limited state, names what is wrong, and offers to rebuild the database, instead of failing later with an error that hides the cause.",
       "When Quotinator finds a database written by a newer version of itself, it no longer carries on as though nothing were wrong. It cannot know what that newer version changed, so it starts in a limited state, says so plainly, and shows nothing out of that database rather than figures it cannot vouch for. Every page you can still reach offers the way out: rebuild the database at this version's own layout, which discards what it currently holds, or put back a backup taken before it moved ahead.",
@@ -102,7 +102,8 @@
       "`Microsoft.CodeAnalysis.CSharp` updated from 5.9.0 to 5.12.0, the compiler the .NET 11 SDK uses (test only) (issue #534)",
       "CI now builds and tests a push to any branch, not only `main`; pull requests into `main` are checked as before (issue #534)",
       "The test suite also runs on Linux as a non-root user (`docker/Dockerfile.tests`), as CI and every deployment run it, and eight tests that held only on Windows now assert each platform's own outcome: test maintenance with no effect on the application (issue #534)",
-      "The automated test of the source refresh now downloads from a small source server of this project's own, run in its own container, instead of from GitHub, so its result no longer depends on whether GitHub answers: test maintenance with no effect on the application (issue #462)"
+      "The automated test of the source refresh now downloads from a small source server of this project's own, run in its own container, instead of from GitHub, so its result no longer depends on whether GitHub answers: test maintenance with no effect on the application (issue #462)",
+      "The automated test of Quotinator's startup now checks only what every start guarantees, so it gives the same result on every run, and a new automated test proves that the application already answers, with its startup status, while its startup work is still running: test maintenance with no effect on the application (issue #438)"
     ],
     "fixed": [
       "A database whose recorded schema version is ahead of this build now leaves the application degraded instead of serving from it. The state was previously read as a complete schema behind a stale counter, which this build has no way to establish: the migrations it never saw may have added, altered or removed anything (issue #350)",
