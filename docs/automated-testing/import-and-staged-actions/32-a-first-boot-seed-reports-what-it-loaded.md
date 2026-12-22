@@ -55,7 +55,7 @@ fixture's means the seed did not load what the file holds. Stop.
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every command as
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every command as
 written: both steps passed.
 
 | Reading | Value |

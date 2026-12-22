@@ -141,7 +141,7 @@ its backup, the same volume migrates and keeps the sentinel.
 sentinel means the migration cost the operator their data.
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
 upgrading a `1.8.3` volume holding the sentinel quote, every command run as written, one at a time.
 
 The process stays up and `/health` settles at `503 unhealthy`, the reason beginning *"Database migration

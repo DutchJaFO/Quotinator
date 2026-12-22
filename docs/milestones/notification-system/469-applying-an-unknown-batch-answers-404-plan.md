@@ -1,6 +1,6 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #469
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
@@ -9,14 +9,16 @@
 
 ## Next action
 
-**Step 9 (T1) is the developer's; step 10 (T2) is blocked by #438 and #472.** Steps 2 to 8 are done:
+**Waiting for release.** Every step is done. T2 passed on 2026-12-21, with one excepted failure owned by #548
+(step 10), and the changelog entry is written (step 11). Steps 2 to 11 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
 - the Knowledgebase entry is gone;
 - `import-and-staged-actions/01` passes on this branch;
-- the full suite passes on Windows and Linux.
+- the full suite passes on Windows and Linux;
+- T1 passed on 2026-12-20.
 
-T2 runs once #438 and #472 have landed. No question is open. The plan is built against `3595421d` (2026-12-20).
+No question is open. The plan is built against `3595421d` (2026-12-20).
 
 ---
 
@@ -124,6 +126,36 @@ Quotinator's own part of the success path: dismissing notifications.
 The purge of an applied batch is generic for the same reason, and is written twice today, in
 `SqliteImportActionService` (`purgeOnSuccess`) and in the seed. It is not needed to fix this issue, so it moves
 in #547 (v1.9.0), which depends on this one. Until then it stays where it is.
+
+---
+
+## Scope changes
+
+Against the issue as filed, each recorded on the issue in a comment:
+
+- **Where the check lives.** The issue places the fix at the endpoint and the service. By decision C, telling an
+  unknown batch apart and marking a batch applied both move into `Quotinator.Data`'s coordinator, and a batch
+  that applies is now marked `Applied` inside the apply transaction, where it stayed `Staged` before. Five
+  coordinator tests cover this, beyond the four the issue lists.
+- **A malformed `batchId`.** The issue asks for a clear error; by decision A it is `422`, naming `batchId`.
+- **`ApplyBatchAsync_ExistingBatchWithNoActions_KeepsItsCurrentBehaviour`** is listed in the issue as red before
+  the fix. It guards behaviour the fix must keep, so it passed before and after (step 3), which is what it is
+  for; it was never meant to be red.
+- **Out of scope, filed:** every other route that answers a malformed id with `404` is #544 (decision B), and
+  moving the purge of an applied batch into the generic layer is #547 (decision C).
+
+## Process gap check
+
+Done 2026-12-22, at *Waiting for release*:
+
+- **The Knowledgebase entry was deleted at the fix (step 6), while the issue is open.** `docs/knowledgebase.md`
+  → Retention deletes an entry only when its issue closes. The developer is deciding this for every issue it
+  affects; until then the entry stays deleted.
+- **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
+  replaced them with this worktree's path, by the developer's decision. `docs/automated-testing/README.md` does
+  not say a run may do this. Raised with the developer, not changed here.
+- **Two runs broke the run rule** (one command per message): 03, which cannot run that way and is #473's, and
+  07's first run, rerun as written. The rule is documented, so neither needs a document change.
 
 ---
 
@@ -334,23 +366,57 @@ build and tests are unaffected. At the developer's request their cause is being 
 
 ### 9. T1
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-20).
 
 The developer starts the application in Visual Studio and confirms it starts without error.
 
+The developer ran it on `feature/notification-system` at `e935bb27`, which holds this branch merged with #438,
+#462 and #472, on .NET 11. It ran twice. The first run used an existing database, migrating Data v3 to v30 and
+App v5 to v9. The second ran with no database, applying the fresh baseline and seeding 795 quotes. Both reached
+*Quotinator ready*.
+
 ### 10. T2
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
 
-The smoke set, which includes `import-and-staged-actions/01`, plus `03-batch-id-mode-alias` and
-`11-batch-id-validation`, which apply batches through this route or its alias, against a build of the branch
-once #438 and #472 have landed. Their smoke steps fail until then, and each is T2-blocked by this issue in turn:
+The smoke set, which includes `import-and-staged-actions/01`, plus `11-batch-id-validation`, which applies a
+batch through this route, against a build of the branch
+once #438 and #472 have landed. Both landed on 2026-12-20. Their smoke steps failed until then, and each is T2-blocked by this issue in turn:
 the three wait for each other's fixes, not for each other's T2. Every step passes (ADR 029), or this issue stays
 `In progress`.
 
+**Run 2026-12-21, one shared run for #438, #462, #469 and #472**, whose branches carry identical code since
+`e935bb27`. Every document ran against `quotinator:local` built from `954de28e`, and
+`startup-and-degradation/07` also against `quotinator-source-server:local` built from the same commit. Each
+command ran as written, one per message, except in 07 (below). By the developer's decision, `C:\repos\Quotinator` was replaced
+everywhere by this worktree, `C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`.
+
+**`import-and-staged-actions/03` is not part of this T2.** It is written as one PowerShell session and cannot
+run as written, one command per message; it is on #473's list, which converts and runs it (developer decision,
+2026-12-21). A run that re-declared its variables in each call was made that day; it is not a run as written.
+The fix itself is proven by `import-and-staged-actions/01` step 8.
+
+| Document | Result |
+|---|---|
+| `api-surface/01`, `02` | Pass |
+| `database-lifecycle/03` | Pass |
+| `import-and-staged-actions/01`, `14`, `19`, `32` | Pass; `01` step 8 read `404`, the action still `Pending` |
+| `import-and-staged-actions/11` | Pass |
+| `import-and-staged-actions/03` | Not run: cannot run as written; #473 converts and runs it |
+| `notifications-and-changelog/01`, `07` | Pass |
+| `startup-and-degradation/01` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #548**: 4 `thrown: SocketException` lines where 2 are expected. Steps 4 onward unverified; not rerun |
+| `startup-and-degradation/03`, `05`, `08`–`15` | Pass |
+| `startup-and-degradation/06` | Pass, on a full rerun: the first attempt was cut off in step 6 when the host's Docker engine restarted, having read no failing step |
+| `startup-and-degradation/07` (#462's) | Pass, on a rerun from step 1 against images rebuilt from `17ea02ef` (only docs changed since `954de28e`). The first run read no failing step but sent several commands in one message, so it did not count |
+
+No other step failed. Each document passed here records this run's reading in its *Observed effect*; 03's
+records the adapted run as an observation, not a pass.
+
 ### 11. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-21): one `unreleased.fixed` entry in each language, and #469 in `unreleased.issues`.
+No `highlights` entry: the change is to what an API caller gets for a batch that does not exist, which the
+highlights' plain user-facing English has no need to name.
 
 `unreleased.fixed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #469 in
 `unreleased.issues`. An API caller sees the change, so whether it also earns a `highlights` entry is decided
@@ -373,5 +439,5 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 7 | ✅ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
 | 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 10 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 11 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/03` and `11`, every step green | Live | Step 10's record |
+| 10 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 11 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's |

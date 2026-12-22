@@ -116,7 +116,7 @@ a build that degraded on everything. With the path free, the application creates
 makes every assertion above worthless.
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every
 command run as written, one at a time.
 
 With `keys` a file, the process stays up and `/health` settles at `503 unhealthy` with the data-directory

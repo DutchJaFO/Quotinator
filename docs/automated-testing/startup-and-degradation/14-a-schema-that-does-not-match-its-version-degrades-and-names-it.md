@@ -180,7 +180,7 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18414/api/v1/he
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), every
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every
 command run as written, one at a time.
 
 The fresh database was intact, main and changelog, with no difference, every layer of the check passed.

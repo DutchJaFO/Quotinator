@@ -108,7 +108,7 @@ writes its key ring, so the degraded state above is about the read-only mount an
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), each
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), each
 command run from PowerShell as written, one at a time: 26 commands in the steps and 2 in the cleanup, all
 exiting `0`.
 

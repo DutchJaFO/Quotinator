@@ -235,6 +235,14 @@ the database is genuinely empty after a Reset.
 
 ## Observed effect
 
+**Run 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every
+command run as written, with `C:\repos\Quotinator` replaced by that worktree,
+`C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`. **Step 3 failed, an excepted failure owned by
+[#548](https://github.com/DutchJaFO/Quotinator/issues/548):** `/health` read as expected, but the log held 4
+`thrown: SocketException` lines since the mark where 2 are expected, since each is logged twice. The run
+stopped there and its cleanup ran; steps 4 onward are unverified on this build. Steps 1 and 2 passed. The
+reading below is the last complete one.
+
 **Measured 2026-12-06** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
 working tree on `ca7fecf7`, every command run as written: every step and the cleanup passed. The cleanup's
 log read came about three and a half minutes after step 4's capture, past the point where, without a

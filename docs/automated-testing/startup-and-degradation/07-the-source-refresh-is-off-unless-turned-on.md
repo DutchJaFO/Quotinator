@@ -191,7 +191,10 @@ times than once, or something else failed to parse; read the log before going on
 
 ## Observed effect
 
-**Measured 2026-12-20**, three runs against `quotinator:local` at `b738bcdb`, the same readings in each. With
+**Measured 2026-12-21** against `quotinator:local` and `quotinator-source-server:local`, both built from
+`17ea02ef`, every command run as written, one at a time, with `C:\repos\Quotinator` replaced by that worktree,
+`C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`. The readings were those of 2026-12-20, three runs
+against `quotinator:local` at `b738bcdb`, the same readings in each. With
 the setting absent the server's record held 0 requests after startup and after the forced refresh, which read
 `uptodate`, and quote A answered `200`, quote B `404`. Turned on, the record held 1
 `GET /sources/remote-quotes.json` from startup, the forced refresh read `updated` and made it 2, and quote B

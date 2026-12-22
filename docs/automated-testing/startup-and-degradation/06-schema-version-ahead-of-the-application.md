@@ -300,8 +300,10 @@ means the Reset refused for want of a backup, which is a different fault with it
 
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time.
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time. A first attempt that day was cut off in step 6 when the
+host's Docker engine restarted, which stopped the container and the browser session; it had read no
+failing step. Its cleanup ran, and the reading below is the complete rerun from step 1.
 
 The container stays running and `/health` answers `503` with:
 

@@ -160,8 +160,8 @@ that degraded on everything.
 assertion above worthless.
 ## Observed effect
 
-**Measured 2026-12-13** against `quotinator:local` built from `a76f9275`, on .NET 11 (`aspnet:11.0`), the
-database truncated from 4,689,920 to 2,344,960 bytes, every command run as written, one at a time.
+**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), the
+database truncated from 4,718,592 to 2,359,296 bytes, every command run as written, one at a time.
 
 The process stays up and `/health` settles at `503 unhealthy` with the reason #457 introduced, naming the
 Pages layer's fault: *"Parts of the database file are damaged or missing: it was cut short or overwritten,
@@ -177,7 +177,7 @@ rather than one standing in for both: the faults differ at the file format, and 
 the one place the two can be told apart.
 
 **Recovery route.** The Reset answered `200`, `/health` returned to `200`, and the truncated file was in
-`backups/unreadable/` as `quotinatordata_unreadable_20261213T155843029Z.db`. Deleting the file and
+`backups/unreadable/` as `quotinatordata_unreadable_20261221T144350778Z.db`. Deleting the file and
 restarting also returned the container to `200` on `/health` and all seven reads, which is step 6's
 positive control.
 ## Canary
