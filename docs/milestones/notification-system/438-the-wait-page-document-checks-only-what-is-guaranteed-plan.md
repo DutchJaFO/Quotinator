@@ -1,6 +1,6 @@
 # #438: The wait-page document checks only what is guaranteed, and an in-process test proves the server answers before initialisation finishes
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #438
 **Tiers required:** T1, T2
 **Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20.
@@ -9,8 +9,9 @@
 
 ## Next action
 
-**Write step 11 (the changelog).** T2 passed on 2026-12-21 against `954de28e`, with one excepted failure owned
-by #548 (step 10). Steps 2 to 10 are done. Every decision below was answered on 2026-12-19, decision B
+**Waiting for release; nothing left to do in this plan.** Every step is done: T2 passed on 2026-12-21 against
+`954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is written (step 11). The
+issue closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -331,10 +332,15 @@ This issue's two documents: `startup-and-degradation/03` passed every step and i
 
 ### 11. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-22
 
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #438 in
 `unreleased.issues`; no highlight. Written at *Waiting for release*, after step 10.
+
+One entry in each file, at the end of `unreleased.changed`, and #438 added to `unreleased.issues` in all three.
+`CHANGELOG.md` regenerated with `scripts/changelog.csx --format keepachangelog --max-releases 3`; the add-on
+changelogs are left for the release. `dotnet test --configuration Release --filter
+"FullyQualifiedName~Changelog" -m:1`: 108 tests pass in 5 projects, none failed.
 
 ---
 

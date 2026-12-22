@@ -10,7 +10,7 @@
     "removed": "Verwijderd"
   },
   "unreleased": {
-    "issues": [81, 83, 302, 303, 304, 305, 307, 308, 309, 312, 313, 319, 320, 323, 325, 326, 339, 348, 349, 350, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 382, 383, 389, 397, 409, 410, 411, 413, 419, 420, 422, 423, 424, 457, 482, 490, 534],
+    "issues": [81, 83, 302, 303, 304, 305, 307, 308, 309, 312, 313, 319, 320, 323, 325, 326, 339, 348, 349, 350, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 382, 383, 389, 397, 409, 410, 411, 413, 419, 420, 422, 423, 424, 438, 457, 482, 490, 534],
     "highlights": [
       "Quotinator controleert nu bij het opstarten of elke database precies zo is ingedeeld als zijn versie voorschrijft. Ontbreekt er een deel of is er iets aan veranderd, dan start hij beperkt, noemt hij wat er mis is en biedt hij aan de database opnieuw op te bouwen, in plaats van later vast te lopen op een fout die de oorzaak verbergt.",
       "Wanneer Quotinator een database aantreft die door een nieuwere versie van zichzelf is geschreven, gaat hij niet langer verder alsof er niets aan de hand is. Hij kan niet weten wat die nieuwere versie heeft gewijzigd, dus start hij beperkt, zegt dat met zoveel woorden en toont niets uit die database in plaats van cijfers waarvoor hij niet kan instaan. Elke pagina die je nog kunt bereiken biedt de uitweg: bouw de database opnieuw op volgens de indeling van deze versie, waarbij verdwijnt wat erin staat, of zet een back-up terug die is gemaakt voordat de versie vooruitliep.",
@@ -108,7 +108,8 @@
       "De beveiligingspin `Microsoft.Extensions.Validation` verhoogd van 10.0.16 naar 11.0.1: op .NET 11 nog steeds nodig voor CVE-2026-136568 (alleen tests) (issue #534)",
       "`Microsoft.CodeAnalysis.CSharp` bijgewerkt van 5.9.0 naar 5.12.0, de compiler die de .NET 11 SDK gebruikt (alleen tests) (issue #534)",
       "CI bouwt en test nu een push naar elke branch, niet alleen naar `main`; pull requests naar `main` worden gecontroleerd als voorheen (issue #534)",
-      "De testsuite draait nu ook op Linux als gebruiker zonder rootrechten (`docker/Dockerfile.tests`), zoals CI en elke installatie die draaien, en acht tests die alleen op Windows klopten, controleren nu de uitkomst van elk platform: testonderhoud zonder effect op de applicatie (issue #534)"
+      "De testsuite draait nu ook op Linux als gebruiker zonder rootrechten (`docker/Dockerfile.tests`), zoals CI en elke installatie die draaien, en acht tests die alleen op Windows klopten, controleren nu de uitkomst van elk platform: testonderhoud zonder effect op de applicatie (issue #534)",
+      "De geautomatiseerde test van het opstarten van Quotinator controleert nu alleen wat elke start garandeert, zodat hij bij elke uitvoering hetzelfde resultaat geeft, en een nieuwe geautomatiseerde test bewijst dat de applicatie al antwoordt, met haar opstartstatus, terwijl het opstartwerk nog loopt: testonderhoud zonder effect op de applicatie (issue #438)"
     ],
     "fixed": [
       "Een database waarvan de vastgelegde schemaversie voorloopt op deze build laat de applicatie nu beperkt draaien in plaats van eruit te serveren. Die toestand werd eerder gelezen als een volledig schema met een verouderde teller, iets wat deze build onmogelijk kan vaststellen: de migraties die hij nooit heeft gezien kunnen van alles hebben toegevoegd, gewijzigd of verwijderd (issue #350)",
