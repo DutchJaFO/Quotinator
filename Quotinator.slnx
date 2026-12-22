@@ -383,6 +383,7 @@
     <File Path="docs/knowledgebase/version-counts-are-stale-after-an-import.md" />
     <File Path="docs/knowledgebase/a-reseed-does-not-see-files-added-after-startup.md" />
     <File Path="docs/knowledgebase/a-quote-date-is-lost-when-its-source-is-declared-without-one.md" />
+    <File Path="docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md" />
     <File Path="docs/knowledgebase/an-unknown-status-on-import-actions-answers-200.md" />
     <File Path="docs/knowledgebase/one-exception-is-logged-as-thrown-several-times.md" />
     <File Path="docs/knowledgebase/a-source-named-only-by-its-download-url-is-never-loaded.md" />

@@ -190,15 +190,20 @@ passed, once the last was reverted:
 
 ### 5. The document and the Knowledgebase entry
 
-**Status:** ✅ Done 2026-12-20. Row 6's `git grep` printed nothing and exited `1`; `RepositoryStructureTests`
-passed, 70 of 70. Deleted in the fix's own branch, while #472 stays open, as #419, #420, #422, #423 and #490 did
-with theirs.
+**Status:** ✅ The document's part done 2026-12-20. The entry's deletion waits for #472 to close.
+
+**The entry was deleted too early, and is restored (developer decision, 2026-12-22).** `3b331673` deleted it in
+this branch while #472 was open, as #419, #420, #422, #423 and #490 had done with theirs, but
+`docs/knowledgebase.md` → *Retention* deletes an entry for a condition that never reached a release when its
+issue closes, not when its fix lands. The file, its README row and its `Quotinator.slnx` line are restored as they
+were before `3b331673`. The document's change stands: with the fix in, a failure at step 9 is a regression, not
+the condition the entry describes.
 
 - `notifications-and-changelog/01` step 9's *On failure* stops naming #472 and the entry, and says what a missing
   recommendation would mean: a regression in what a Reset from a notification leaves.
-- Delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`, its row in
-  `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no release
-  carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #423 did with theirs.
+- When #472 closes, delete `docs/knowledgebase/a-reset-from-a-notification-leaves-no-reseed-recommendation.md`,
+  its row in `docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no
+  release carried the condition (`docs/knowledgebase.md` → *Retention*).
 
 ### 6. Run `notifications-and-changelog/01`
 
@@ -299,7 +304,7 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 3 | ✅ | The degraded page's repair leaves a recommendation | Unit test | `StartupResilienceTests.Startup_DatabaseFileCorrupt_RepairActionLeavesAReseedRecommendation`, red before step 4 |
 | 4 | ✅ | Both routes run the same completion step, and the endpoint's behaviour is unchanged | Unit test | `ResetCompletionTests` pass; `AdminEndpointsTests.Reset_Success_WritesReseedRecommendation` and `.Reset_WhenRefused_WritesNoReseedRecommendation` pass unchanged |
 | 5 | ✅ | `notifications-and-changelog/01` passes, step 9 finding the recommendation after **Confirm** | Live | Step 6's record |
-| 6 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- . ":(exclude)docs/milestones"` prints nothing and exits `1`, the only check covering the slnx line and the README row; `RepositoryStructureTests` pass, its cross-reference test failing on a link the 01 document still carries |
+| 6 | ✅ | No test document links the Knowledgebase entry; the entry itself stays until #472 closes | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- docs/automated-testing` prints nothing and exits `1`; `RepositoryStructureTests` pass |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
 | 9 | ✅ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
