@@ -1,6 +1,6 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #469
 **Tiers required:** T1, T2
 **Depends on:** none. T2 is blocked by #438, #472. Blocks #547.
@@ -9,11 +9,13 @@
 
 ## Next action
 
-**Waiting for release.** Every step is done. T2 passed on 2026-12-21, with one excepted failure owned by #548
-(step 10), and the changelog entry is written (step 11). Steps 2 to 11 are done:
+**Wait for #472 to reach *Waiting for release*, then move this plan there.** `checklist.md` → *Waiting for
+release* holds an issue back while a dependency is still *In progress*, and #472 is. Every step of this plan is
+done. T2 passed on 2026-12-21, with one excepted failure owned by #548 (step 10), and the changelog entry is
+written (step 11). Steps 2 to 11 are done:
 - an unknown batch answers `404` and changes nothing;
 - a malformed id answers `422`;
-- the Knowledgebase entry is gone;
+- the Knowledgebase entry is restored, to be deleted when #469 closes (step 6);
 - `import-and-staged-actions/01` passes on this branch;
 - the full suite passes on Windows and Linux;
 - T1 passed on 2026-12-20.
@@ -149,8 +151,9 @@ Against the issue as filed, each recorded on the issue in a comment:
 Done 2026-12-22, at *Waiting for release*:
 
 - **The Knowledgebase entry was deleted at the fix (step 6), while the issue is open.** `docs/knowledgebase.md`
-  → Retention deletes an entry only when its issue closes. The developer is deciding this for every issue it
-  affects; until then the entry stays deleted.
+  → Retention deletes an entry only when its issue closes. By the developer's decision, the entry, its README
+  row and its `Quotinator.slnx` line were restored on `feature/notification-system` in `23949979`, to be deleted
+  when #469 closes.
 - **A T2 document run from a worktree.** Every document's paths name the main checkout, and each run here
   replaced them with this worktree's path, by the developer's decision. `docs/automated-testing/README.md` does
   not say a run may do this. Raised with the developer, not changed here.
@@ -312,15 +315,20 @@ before the pending check, outside the success path, makes it fail (row status no
 - `import-and-staged-actions/01` step 8 already asserts `--expect 404`. Its *On failure* stops naming #469 and
   the Knowledgebase entry, and says what a `200` would mean: a regression of the unknown-batch check.
 
-### 6. Delete the Knowledgebase entry
+### 6. Delete the Knowledgebase entry, as a closing step
 
-**Status:** ✅ Done (2026-12-20): the entry, its README row and its `Quotinator.slnx` line are removed. The T2
-document's link went in step 5. Row 8's check, as first written, also matched this plan, which names the file;
-it now excludes the milestone docs.
+**Status:** ⏸ A closing step, done when #469 closes. By the developer's decision of 2026-12-22, deleting an
+issue's Knowledgebase entry is a close-time step in `checklist.md` → *Released*, not a Verification row. The
+entry, its README row and its `Quotinator.slnx` line were removed on 2026-12-20, while the issue was open, which
+`docs/knowledgebase.md` → *Retention* does not allow; by the developer's decision they were restored on
+`feature/notification-system` in `23949979`. The T2 document's link went in step 5 and stays gone.
 
-`docs/knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md`, its row in
-`docs/knowledgebase/README.md` and its line in `Quotinator.slnx`. Deleted rather than retired: no release
-carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #423 did with theirs.
+At the close: delete `docs/knowledgebase/applying-a-batch-that-does-not-exist-answers-200.md`, its row in
+`docs/knowledgebase/README.md` and its line in `Quotinator.slnx`, then confirm that
+`git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing (the
+milestone docs name the file, so they are excluded) and that `RepositoryStructureTests` pass. Deleted rather
+than retired: no release carried the condition (`docs/knowledgebase.md` → *Retention*), as #422 and #423 did
+with theirs.
 
 ### 7. Run `import-and-staged-actions/01`
 
@@ -437,7 +445,6 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 5b | ✅ | Marking the batch applied lives in the generic layer only | Live (review) | `git grep -n MarkImportBatchAppliedAsync -- src` returns nothing |
 | 6 | ✅ | The documentation states both answers | Live | `git grep -n -E "actions/apply.*404" -- docs/api-endpoints.md` matches; `git grep -n -E "404|422" -- src/Quotinator.Api/Endpoints/ImportEndpoints.cs` reports a line inside `ApplyImportActionBatch`'s `WithDescription` naming the `404`, and one naming the `422` for a malformed `batchId` |
 | 7 | ✅ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
-| 8 | ✅ | The Knowledgebase entry is gone, and nothing links it | Live | `git grep -n applying-a-batch-that-does-not-exist-answers-200 -- . ":!docs/milestones"` returns nothing; `RepositoryStructureTests` pass |
-| 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 10 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 11 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's |
+| 8 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 9 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 10 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's |
