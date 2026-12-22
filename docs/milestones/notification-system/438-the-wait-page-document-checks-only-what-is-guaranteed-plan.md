@@ -9,11 +9,17 @@
 
 ## Next action
 
-**Wait for #472 to reach *Waiting for release*, then mark this issue so.** Every step is done: T2 passed on
-2026-12-21 against `954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is
-written (step 11). The *Waiting for release* checklist is worked through, but its dependency rule holds this issue
-back: #469 has reached *Waiting for release* (`1bf72529`), and #472 is still *In progress* (`0742a4a4`). The issue
-closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
+**Wait: the developer is ruling on the issue's Definition of done, boxes 1 to 4.** Every step is done: T2 passed
+on 2026-12-21 against `954de28e`, with one excepted failure owned by #548 (step 10), and the changelog entry is
+written (step 11). The *Waiting for release* checklist is worked through, and its dependency rule is met: #469
+(`1bf72529`) and #472 (`e91ec973`) have both reached *Waiting for release*. Nothing is ticked yet:
+- **Boxes 1 to 3** describe defects #327 fixed before this issue's work. This issue re-verified them, and no ruling
+  says whether boxes can be ticked on another issue's work.
+- **Box 4, no regression:** the full Windows and Linux runs (step 8) were at `aa464c93`, before
+  `feature/notification-system` was merged in. Whether one shared run on the merged code serves this issue, as
+  the T2 run did, is with the developer.
+
+The issue closes after the release ships, with the verification table as its closing comment. Every decision below was answered on 2026-12-19, decision B
 revised on 2026-12-20 after review, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
