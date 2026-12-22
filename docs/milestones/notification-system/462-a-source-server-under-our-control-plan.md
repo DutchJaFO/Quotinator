@@ -9,9 +9,10 @@
 
 ## Next action
 
-**Execute: step 14, T2.** T1 passed on 2026-12-20, and #438, #469 and #472, which T2 waited on, are merged
-into `feature/notification-system` at `e935bb27` with this branch. The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no
-question is open.
+**Execute: `checklist.md` → *Waiting for release*.** Every step is done: T1 passed on 2026-12-20, T2 on
+2026-12-21 with one failure excepted under #548, and the changelog was written on 2026-12-22. The status stays
+`In progress` until #472, which this issue depends on for the dependency rule, reaches *Waiting for release*.
+The one decision below was answered on 2026-12-19, revised on 2026-12-20, and no question is open.
 The plan is built against `5bd5bb58` (2026-12-19). Reviewed again before execution on 2026-12-20, against the
 issue, the code (unchanged since `5bd5bb58`) and the documents it cites; two findings were answered and folded in:
 step 8's failure checks (*What tells the fallback apart*), and how a document starts and waits for the server
@@ -429,7 +430,10 @@ landed, whose smoke steps fail until then. Every step passes (ADR 029), or this 
 
 ### 15. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-22. One `unreleased.changed` entry in `changelog.en.json`, `nl.json` and `de.json`,
+with #462 added to `unreleased.issues`, and no highlight; `CHANGELOG.md` regenerated. Written on top of
+`feature/notification-system` at `6371952e`, merged into this branch first by the developer's decision, so the
+`issues` line #469 had already changed does not conflict.
 
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #462 in
 `unreleased.issues`; no highlight. Written at *Waiting for release*, after step 14.
