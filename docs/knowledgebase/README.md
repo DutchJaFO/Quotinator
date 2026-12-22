@@ -47,3 +47,4 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [Startup reports that there is not enough free space to check the database](the-database-could-not-be-checked.md) | Yes | 1.9.0-alpha onwards |
 | [A source refresh test fails when GitHub does not answer](a-source-refresh-test-fails-when-github-does-not-answer.md) | No | test suite, not the application |
 | [Applying an import batch answers 200, but nothing was imported](applying-a-batch-that-does-not-exist-answers-200.md) | No | 1.9.0-alpha, the only version measured |
+| [A restore or build reports "Failed to load prune package data"](restore-reports-failed-to-load-prune-package-data.md) | No | building with a .NET 11 SDK, not the application |
