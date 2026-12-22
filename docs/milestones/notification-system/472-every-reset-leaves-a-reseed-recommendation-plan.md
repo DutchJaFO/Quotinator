@@ -9,8 +9,10 @@
 
 ## Next action
 
-**Write step 10, the changelog.** T2 passed on 2026-12-22, with one excepted failure owned by #548 in the shared
-smoke-set run (step 9). The one decision below was answered on 2026-12-19, the plan was reviewed against the
+**Work through `checklist.md` → *Before closing an issue* → *Waiting for release*.** Every step is done: T2
+passed on 2026-12-22, with one excepted failure owned by #548 in the shared smoke-set run (step 9), and the
+changelog entry is written (step 10). What remains is that checklist: the issue's own Definition of done, ticked
+by a `gh issue edit` drafted for the developer's approval, and the status moved here and in `overview.md`. The one decision below was answered on 2026-12-19, the plan was reviewed against the
 issue, the code and ADRs 025 to 027 on 2026-12-20, and no question is open. The plan is built against `5bd5bb58`
 (2026-12-19).
 
@@ -275,7 +277,12 @@ check. The run record gives the canary's reading.
 
 ### 10. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-22. One `unreleased.fixed` entry in `en`, `nl` and `de`, saying released versions were
+never affected, since the recommendation (#304), the notification's Reset (#348) and the degraded page's repair
+control (#350) are all unreleased. #472 is in each file's `unreleased.issues`. No `highlights` entry: the
+existing highlight on the reload recommendation already promises it after a reset, and this fix makes that true
+for every route. `CHANGELOG.md` regenerated, and nothing else. `Quotinator.Changelog.Tests` (42 of 42) and the
+Api project's changelog tests (28 of 28) pass.
 
 `unreleased.fixed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep, with #472 in `unreleased.issues`.
 An operator sees the change, so whether it also earns a `highlights` entry is decided when it is written, per
