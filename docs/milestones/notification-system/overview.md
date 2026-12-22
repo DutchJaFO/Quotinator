@@ -83,7 +83,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#424](https://github.com/DutchJaFO/Quotinator/issues/424) | Bundled sources are not auto-downloaded by default, and are refreshed by hand instead | In progress | T1 ✅ T2 ⬜ | [424-sources-not-auto-downloaded-by-default-plan.md](424-sources-not-auto-downloaded-by-default-plan.md) |
 | [#430](https://github.com/DutchJaFO/Quotinator/issues/430) | A backup's filename version is inconsistent across call sites and cannot identify the schema state it came from | Planning | T1 ⬜ T2 ⬜ | none |
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
-| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | In progress | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
+| [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Waiting for release | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
 | [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Waiting for release | T1 ✅ T2 ✅ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
 | [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Convert the remaining 60 T2 documents to single commands and run them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#475](https://github.com/DutchJaFO/Quotinator/issues/475) | One exception is logged as thrown once per awaited frame it crosses | Planning | T1 ⬜ T2 ⬜ | none |
@@ -170,7 +170,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #422 ─── (none); T2 blocked by #503: In progress
 #423 ─── (none); T2 blocked by #503: In progress
 #424 ─── (none); T2 blocked by #503: In progress
-#438 ─── (none): In progress
+#438 ─── (none): Waiting for release
 #469 ─── (none); soft-relates to #544; blocks #547: Waiting for release
 #472 ─── (none): Waiting for release
 #462 ─── soft-relates to #329, #331, #543: Waiting for release
@@ -227,7 +227,7 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | # | Issue | Reason |
 |---|-------|--------|
 | 1 | **#503** 🚧 | In progress |
-| 2 | **#438** 🚧 | In progress |
+| 2 | **#438** ✅ | Waiting for release |
 | 3 | **#469** ✅ | Waiting for release |
 | 4 | **#472** ✅ | Waiting for release |
 | 5 | **#501** | Planning |
