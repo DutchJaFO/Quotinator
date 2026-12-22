@@ -375,10 +375,26 @@ The developer starts the application in Visual Studio and confirms it starts wit
 
 ### 14. T2
 
-**Status:** ⛔ Failed 2026-12-21 at `startup-and-degradation/01` step 3; the cause is under investigation in
-the parent session. Next action: rerun the whole scope from the start once that is resolved.
+**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
 
-Run on `95c77c52`, both images (`quotinator:local`, `quotinator-source-server:local`) rebuilt from it. Every
+Two runs make up this record: this branch's own, below, and the shared run that finished the scope.
+
+**The shared run.** By the developer's decision, one run on `954de28e` covered #438, #462, #469 and #472,
+whose branches carry identical code since `e935bb27`; this branch adds only plan commits. #469 ran it, and its
+plan's step 10 holds the full record (`17ea02ef`). Every smoke document passed except
+`startup-and-degradation/01`, which failed at step 3 with the same reading as below, excepted under #548.
+
+**`startup-and-degradation/07`, this issue's own document,** is cited from #469's rerun, not the shared run, whose
+run of it was not one command per message. The rerun ran exactly as written, one command per message, against
+`quotinator:local` and `quotinator-source-server:local`, both built from `17ea02ef` (only documentation
+changed since `954de28e`). It passed every step and its cleanup; #469 records it in `e4b0075f`.
+
+**The failure, excepted.** `startup-and-degradation/01` step 3 reads 4 `thrown: SocketException` lines where
+2 are expected. By the developer's decision of 2026-12-21, #548, which owns that doubled log line, joins
+#503's decision I for the duration of this milestone. Decision I keeps the stop rule, so the document was not
+rerun, and its steps 4 onward are unverified in both runs.
+
+**This branch's own run**, on `95c77c52`, both images (`quotinator:local`, `quotinator-source-server:local`) rebuilt from it. Every
 command ran as written, one at a time, with one agreed substitution: `C:\repos\Quotinator` became this
 worktree's path, `C:\repos\Quotinator\.claude\worktrees\issue-462-32395e`.
 
@@ -393,18 +409,19 @@ worktree's path, `C:\repos\Quotinator\.claude\worktrees\issue-462-32395e`.
 | `database-lifecycle/03` | ✅ both variants |
 | `startup-and-degradation/03` | ✅ |
 | `startup-and-degradation/01` | ❌ step 3 |
-| the other 12 smoke documents and `startup-and-degradation/07` | not run |
+| the other 12 smoke documents and `startup-and-degradation/07` | not run here; the shared run covered them |
 
-**The failure.** `log --since-mark before-stop.mark --pattern "thrown: SocketException" --exactly 2` read
-`occurrences: 4`. An earlier run the same night, ruled invalid for running commands other than as written,
-read the same, and its log showed each stop logging its two exceptions (one per listening port) twice each
-as *thrown*. The document's last reading, 2026-12-06, was 2. No issue #503's decision I excepts covers it.
-The cleanup ran as written: the read since `degraded.mark` and the browser `--close` each exited `1`,
+**The failure here.** `log --since-mark before-stop.mark --pattern "thrown: SocketException" --exactly 2`
+read `occurrences: 4`. An earlier run the same night, ruled invalid for running commands other than as
+written, read the same, and its log showed each stop logging its two exceptions (one per listening port)
+twice each as *thrown*. The document's last reading, 2026-12-06, was 2. The run stopped there, before #548
+was excepted. The cleanup ran as written: the read since `degraded.mark` and the browser `--close` each exited `1`,
 because step 3 never wrote that mark and step 4 never opened a session; the container and directories were
 removed.
 
 **Finding, not edited.** `import-and-staged-actions/01`'s *Observed effect* still reads "Apply a batch that
-does not exist | 200"; its step 8 expects `404` and read `404`. That table is #469's subject.
+does not exist | 200"; its step 8 expects `404` and read `404`. That table is #469's subject, and the shared
+run updated every document's *Observed effect*.
 
 The smoke set plus `startup-and-degradation/07`, against a build of the branch once #438, #469 and #472 have
 landed, whose smoke steps fail until then. Every step passes (ADR 029), or this issue stays
@@ -436,4 +453,4 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 11 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
 | 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ✅ | T1: the application starts | Live | Step 13, the developer's confirmation |
-| 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record |
+| 14 | ✅ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
