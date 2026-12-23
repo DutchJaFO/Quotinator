@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 13)
+**Status:** In progress
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490.
@@ -9,9 +9,10 @@
 
 ## Next action
 
-**Write step 13, the changelog.** The T2 has run in full and its record is in step 12: every step that ran
+**Finish the *Waiting for release* checks in `checklist.md`:** a comment on the GitHub issue recording decision I's
+exceptions, which its body does not mention, and its Definition of done ticked. Then the status moves. The T2 has run in full and its record is in step 12: every step that ran
 passes or is excepted by decision I, `import-and-staged-actions/20` included, since #454's fix was merged.
-Steps 1 to 12 are done, and every
+Steps 1 to 13 are done, and every
 verification row passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
 reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
 13 follows step 12; the owners outside this milestone are excepted by decision I (2026-12-19, extended
@@ -1103,10 +1104,11 @@ cannot be written, and none of them tests the key ring.
 
 ### 13. Changelog
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done 2026-12-23. One `changed` entry in `changelog.en.json`, `nl.json` and `de.json`, #503 in
+`unreleased.issues`, and `CHANGELOG.md` regenerated.
 
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep; no highlight.
-Written at *Waiting for release*, after step 12.
+Written after step 12.
 
 ---
 
