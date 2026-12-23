@@ -115,7 +115,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#493](https://github.com/DutchJaFO/Quotinator/issues/493) | Make foreign key enforcement explicit on every connection, instead of relying on how the SQLite library was compiled | Planning | T1 ⬜ T2 ⬜ | none |
 | [#491](https://github.com/DutchJaFO/Quotinator/issues/491) | A Maintenance page that runs the database check and shows its report | Planning | T1 ⬜ T2 ⬜ | none |
 | [#492](https://github.com/DutchJaFO/Quotinator/issues/492) | Retry the database startup from a degraded state, without restarting the container | Planning | T1 ⬜ T2 ⬜ | none |
-| [#454](https://github.com/DutchJaFO/Quotinator/issues/454) | The pages answer a bare 500 when the key ring cannot be used, though /health reports the fault | In progress | T1 ⬜ T2 ✅ | [454-pages-render-without-the-configured-key-ring-plan.md](454-pages-render-without-the-configured-key-ring-plan.md) |
+| [#454](https://github.com/DutchJaFO/Quotinator/issues/454) | The pages answer a bare 500 when the key ring cannot be used, though /health reports the fault | Waiting for release | T1 ✅ T2 ✅ | [454-pages-render-without-the-configured-key-ring-plan.md](454-pages-render-without-the-configured-key-ring-plan.md) |
 | [#455](https://github.com/DutchJaFO/Quotinator/issues/455) | An unusable keys directory is reported as an unwritable data directory, and a Reset clears it from /health while it remains | Planning | T1 ⬜ T2 ⬜ | none |
 | [#456](https://github.com/DutchJaFO/Quotinator/issues/456) | A degraded start on an unwritable data directory offers remedies that cannot fix it | Planning | T1 ⬜ T2 ⬜ | none |
 | [#469](https://github.com/DutchJaFO/Quotinator/issues/469) | Applying a batch that does not exist answers 200 and dismisses a live notification | Waiting for release | T1 ✅ T2 ✅ | [469-applying-an-unknown-batch-answers-404-plan.md](469-applying-an-unknown-batch-answers-404-plan.md) |
@@ -209,7 +209,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #493 ─── depends on #490: Planning
 #491 ─── depends on #490; soft-relates to #492: Planning
 #492 ─── depends on #490; soft-relates to #491: Planning
-#454 ─── (none); blocks #503, #327, #455, #456: In progress
+#454 ─── (none); blocks #503, #327, #455, #456: Waiting for release
 #455 ─── depends on #454; blocks #327: Planning
 #456 ─── depends on #454; blocks #327: Planning
 #453 ─── (none); blocks #327: Planning
@@ -233,7 +233,7 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 5 | **#501** | Planning |
 | 6 | **#502** | Planning |
 | 7 | **#462** ✅ | Waiting for release |
-| 8 | **#454** 🚧 | In progress |
+| 8 | **#454** ✅ | Waiting for release |
 | 9 | **#313** ✅ | Waiting for release |
 | 10 | **#323** 🚧 | In progress |
 | 11 | **#325** ⛔ | Closed as not planned |

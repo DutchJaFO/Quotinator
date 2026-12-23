@@ -1,4 +1,4 @@
-##### *GENERATED FILE [2026-12-22 14:21 UTC]: do not edit by hand.*
+##### *GENERATED FILE [2026-12-23 18:58 UTC]: do not edit by hand.*
 
 # Changelog
 
@@ -157,6 +157,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - A database file the startup check found not to be a sound copy (not a database, a damaged write-ahead file, damaged or missing pages, or an index that disagrees with its table) degraded the application with the generic reason, which claimed a schema-version mismatch. Each now has its own reason, naming the fault, with the Reset, a backup and deleting the file as remedies in that order, and a link to the Knowledgebase. A file that exists but cannot be opened leads with restoring access instead, and offers the Reset last. When the reserved `unreadable` folder cannot be used, the reason leaves the Reset out and names what stops it, at startup and when `GET /api/v1/admin/database/integrity` finds the fault later. The generic reason now says only that the cause is not recognised, and points to the log (issue #457)
 - `POST /api/v1/import/actions/apply` answered `200` for a `batchId` that named no batch, and ran its success path, which dismissed a reseed recommendation that was still true. It now answers `404`, as its alias `POST /api/v1/import?batchId=` already did, and changes nothing; a malformed `batchId` answers `422`. A batch is now marked applied inside the same transaction as its actions (issue #469)
 - A reset run from a notification's action, or from the repair control on a degraded page, now leaves the notification recommending that quotes be reloaded, as a reset through the API already did. Before, those two routes left the database empty with nothing to say so; released versions were never affected (issue #472)
+- When the folder holding Quotinator's encryption keys could not be created or written, every page except About answered a bare server error, although `/health` reported the fault. New keys are now kept in memory for that run, beside any the folder still holds, so the pages show what is wrong; `/health` stays `503`. Once a key exists only in memory, every page says it will be lost at the next restart, and the folder is used again after the fault is removed and Quotinator restarted (issue #454)
 
 ### Removed
 - The `Quotinator__NotificationDefaultExpiryHours` setting has been removed. It set how long a notification stayed visible before expiring, which no longer applies now that notifications only expire when the one that created it says so: the setting had nothing left to control (issue #312)

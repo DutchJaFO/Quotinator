@@ -1,6 +1,6 @@
 # #454: The pages render when the configured key ring cannot be used
 
-**Status:** In progress (step 9)
+**Status:** Waiting for release
 **GitHub issue:** #454
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #503, #327, #455 and #456.
@@ -9,8 +9,8 @@
 
 ## Next action
 
-**Step 9, T1, is the developer's**: start the application in Visual Studio and confirm it starts. Steps 1 to 8 and 10
-are done. After T1, step 11 adds the changelog entry. No question is open.
+**Wait for the release, then `checklist.md` → *Released*.** Every step but the closing one, step 12, is done, and
+every Verification row is ✅. T2 passed on 2026-12-23 with one excepted failure, owned by #548 (step 10).
 
 ---
 
@@ -19,6 +19,15 @@ are done. After T1, step 11 adds the changelog entry. No question is open.
 The issue body covers it. When `keys/` cannot be created or written, every page except `/about` answers a bare
 `500`. After this issue those pages render in their degraded form, with the reason, on a key ring kept in memory.
 `/health` stays `503 unhealthy`, and every page says that the keys will not survive a restart.
+
+---
+
+## Scope changes
+
+**`startup-and-degradation/10`, `11` and `13` do not count exceptions in the log**, though the issue's table asked them
+to check that none escapes. Each page's `200` shows that none escaped that request, and
+`Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest` holds the rest. Step 7 gives the reason. The
+issue's table is changed to say the same.
 
 ---
 
@@ -311,7 +320,9 @@ edit, and pass.
 
 ### 9. T1
 
-**Status:** ⬜ The developer starts the application in Visual Studio and confirms it starts without error.
+**Status:** ✅ Done 2026-12-23. The developer started the application in Visual Studio from
+`feature/notification-system` at `d0c560b4`, and its log reached *Quotinator ready* with no error. An earlier start the
+same day, at `87fb78e3`, did not hold the fix and does not count.
 
 ### 10. T2
 
@@ -355,9 +366,9 @@ The script was corrected and the document run again from step 1.
 
 ### 11. Changelog
 
-**Status:** ⬜ At *Waiting for release*: `unreleased` in `changelog.en.json`, `nl.json` and `de.json` in lockstep,
-with #454 in `unreleased.issues`, and `CHANGELOG.md` regenerated. Whether it earns a `highlights` entry is decided
-when it is written.
+**Status:** ✅ Done 2026-12-23. One `fixed` entry in `changelog.en.json`, `nl.json` and `de.json`, #454 in
+`unreleased.issues`, and `CHANGELOG.md` regenerated. No `highlights` entry: #326's already tells the user that
+Quotinator starts without a writable data folder and keeps its pages reachable, which this issue makes true.
 
 ### 12. At closing: the Knowledgebase entry
 
@@ -383,6 +394,6 @@ still describes.
 | 10 | ✅ | The documents that accepted the `500` now require `200` | Live | `notifications-and-changelog/13` step 9 and `import-and-staged-actions/20` step 9 pass; step 10's record |
 | 11 | ✅ | The measurements are recorded for the ADR, and `CLAUDE.md` says what the application does | Live | Read *DataProtection keys* in `CLAUDE.md`: it describes the fallback and links *Measurements* in this plan |
 | 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
-| 13 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 13 | ✅ | T1: the application starts | Live | Step 9, the developer's own start and its log |
 | 14 | ✅ | T2 passes: step 10's whole scope, every step green or excepted by #503's decision I | Live | Step 10's record |
 | 15 | ✅ | `notifications-and-changelog/13` runs as written: single commands, its own data, every check kept | Live | Every step and the cleanup pass; its *Observed effect* is measured and its row is gone from the awaiting-measurement list, which `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` holds |
