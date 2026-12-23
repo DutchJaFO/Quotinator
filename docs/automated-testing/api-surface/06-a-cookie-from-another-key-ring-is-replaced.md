@@ -104,7 +104,7 @@ cookie on every page rather than once. Stop.
 
 ## Observed effect
 
-**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`), every
+**Measured 2026-12-23** against `quotinator:local` built from `121ac942`, on .NET 11 (`aspnet:11.0`), every
 command run as written, one at a time: 17 commands in the steps and 4 in the cleanup, all exiting `0`. Every
 request answered `200`. Step 1's first visit set one cookie, an antiforgery cookie.
 The revisit in step 2, the shared-ring container in step 3 and the revisit in step 5 each set none. The

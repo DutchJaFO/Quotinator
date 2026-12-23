@@ -1,6 +1,6 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress (step 12)
+**Status:** In progress (step 13)
 **GitHub issue:** #503
 **Tiers required:** T2
 **Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490.
@@ -9,11 +9,10 @@
 
 ## Next action
 
-**Wait for #454, then run `import-and-staged-actions/20` again from step 1 and write step 13.** The T2 has run in
-full and its record is in step 12: every step that ran passes or is excepted by decision I, except that
-document's step 9, which fails on #454. #503 waits for it rather than excepting it (developer, 2026-12-23).
-Steps 1 to 11 are done, and every
-verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
+**Write step 13, the changelog.** The T2 has run in full and its record is in step 12: every step that ran
+passes or is excepted by decision I, `import-and-staged-actions/20` included, since #454's fix was merged.
+Steps 1 to 12 are done, and every
+verification row passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
 reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
 13 follows step 12; the owners outside this milestone are excepted by decision I (2026-12-19, extended
 2026-12-21). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
@@ -728,7 +727,7 @@ what the pages show, but `capture-page.csx` always writes one:
     page scripts, `notification-statuses-under-all.js` and `review-take-incoming.js`.
   - **`20` step 9 no longer excuses a failure.** It accepted `500` from `/notifications` and `/import-review` on
     a read-only data directory, as *a known pre-existing defect*, by asserting only that both answered alike.
-    It now asserts `200`, so it is red until #454. The guard did not see it: *known pre-existing defect* is
+    It now asserts `200`, so it was red until #454's fix. The guard did not see it: *known pre-existing defect* is
     none of its phrases.
   - **Tooling, with tests:** TestProbe's `json` gains `--sum-equals` and `--sum-greater-than`, and a `*` path
     segment that reads every element of an array.
@@ -1047,10 +1046,11 @@ warnings, 0 errors. Boyscout pass on the touched C# files only.
 
 ### 12. T2
 
-**Status:** ❌ Run 2026-12-21 to 2026-12-23, every document in scope. `import-and-staged-actions/20` step 9
-fails on #454, which decision I does not except, so row 12 does not pass. **Answered 2026-12-23: #503 waits for
-#454.** `overview.md` records it in both directions, and #454 moves up in the order of operations, beside
-#503's other blockers; #503 still comes first, for the reason step 10 gives.
+**Status:** ✅ Run 2026-12-21 to 2026-12-23, every document in scope: every step that ran passes or is excepted
+by decision I. `import-and-staged-actions/20` step 9 first failed on #454, which decision I does not except.
+**Answered 2026-12-23: #503 waits for #454.** `overview.md` records it in both directions, and #454 moved up in
+the order of operations, beside #503's other blockers; #503 still comes first, for the reason step 10 gives.
+#454's fix was merged the same day, and the document passes on it.
 
 The smoke set plus every document step 6 changed, against a build of the branch once #438, #462, #469, #472
 and #454 have landed. Every step passes or is excepted by decision I, or this issue stays `In progress`
@@ -1079,14 +1079,27 @@ documents only `startup-and-degradation/06` changed its commands, and it passed 
 | `import-and-staged-actions/16` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #347**: every count and the stale list read `0`, and there is no evaluation line |
 | `import-and-staged-actions/17` | Step 1 passes. Step 2 fails, **excepted, owned by #347**: nothing pending or stale, and there is no evaluation line. Step 3 not run |
 | `import-and-staged-actions/33`, `34` | Pass |
-| `import-and-staged-actions/20` | Steps 1 to 8 pass. Step 9 fails, **not excepted, owned by #454**: on a read-only data directory `/notifications` answers `500` where `200` is asserted. The step's later commands not run |
+| `import-and-staged-actions/20` | Steps 1 to 8 pass. Step 9 failed, **owned by #454**: on a read-only data directory `/notifications` answered `500` where `200` is asserted. Run again after #454, below: pass |
 
-**`20` was run three times.** The first two stopped on faults in the document, corrected before the next run
-from step 1: it filtered the batch list on `seed` where files in `imports/` are `userseed`, and its page script
-counted a confirmation naming the same file as a review alert. The table gives the third run.
+**`20` was run three times on `4d2f0471`.** The first two stopped on faults in the document, corrected before
+the next run from step 1: it filtered the batch list on `seed` where files in `imports/` are `userseed`, and its
+page script counted a confirmation naming the same file as a review alert. The table gives the third run.
 
 No other step failed. Each document run on `4d2f0471` that runs a command records its reading in its
-*Observed effect*.
+*Observed effect*, or its later run's.
+
+**After #454: run 2026-12-23** against `quotinator:local` rebuilt from `121ac942`, which holds #454's fix, each
+command as written, one at a time, from step 1:
+
+| Document | Result |
+|---|---|
+| `import-and-staged-actions/20` | Pass, every step. In step 9 `/api/v1/health` answers `503`, and `/notifications`, `/import-review`, `/about` and `/stats` answer `200` |
+| `api-surface/06` | Pass. Run again because it tests the key ring, whose selection at startup #454 changed |
+
+#454's own T2 ran the whole smoke set on its fix the same day ([its plan](454-pages-render-without-the-configured-key-ring-plan.md),
+step 10): every document passed except `startup-and-degradation/01` step 3, as decision I lists it (#548). The
+other documents in the table above were not run again: #454 changes which key ring is used only when `keys/`
+cannot be written, and none of them tests the key ring.
 
 ### 13. Changelog
 
@@ -1112,7 +1125,7 @@ Written at *Waiting for release*, after step 12.
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
 | 10 | ✅ | #469 and #472 are in *Notification system*; the four owners outside it are excepted by decision I (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md` names #347, #400, #404, #468 as excepted by decision I, and no map line lists them as a T2 blocker |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
-| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record |
+| 12 | ✅ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
 | 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |

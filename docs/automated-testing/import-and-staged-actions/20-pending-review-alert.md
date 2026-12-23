@@ -256,21 +256,19 @@ log means the browser held a cookie from a container outside the suite's shared 
 from another key ring is replaced on the first
 page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md). A `200` from the health endpoint
 means nothing was degraded, so the page readings prove nothing. A `500` on `/notifications` or
-`/import-review` while `/about` answers `200` is an interactive page that cannot protect its component state
-without a writable key ring: [#454](https://github.com/DutchJaFO/Quotinator/issues/454), and [the
-Knowledgebase entry](../../knowledgebase/every-page-fails-when-the-keys-directory-cannot-be-created.md).
-Stop.
+`/import-review` while `/about` answers `200` is an interactive page without a key ring it can use: the
+in-memory one that [#454](https://github.com/DutchJaFO/Quotinator/issues/454) added is not in use. Stop.
 
 **The second container's exceptions are not counted.** Its log carries the read-only data directory's own.
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local`, a `4d2f0471` build: `2` pending actions and `2` active
+**Measured 2026-12-23** against `quotinator:local`, a `121ac942` build: `2` pending actions and `2` active
 alerts after the first seed; one alert `resolved` by the discard; after two reseeds `3` alerts, one
 `resolved` and `2` active, and still `2` pending actions; both choices `Applied`, both quotes carrying the
-incoming text, and all `3` alerts `resolved`. The degraded application's `/api/v1/health` answered `503` and
-its `/notifications` `500`, so step 9 failed there: #454. Read afterwards to find the cause, `/import-review`
-answered `500` and `/about` `200`, and the log named the read-only `/data/keys`.
+incoming text, and all `3` alerts `resolved`. The degraded application's `/api/v1/health` answered `503`, and
+its `/notifications`, `/import-review`, `/about` and `/stats` each answered `200`. On a `4d2f0471` build the
+same day, before #454, `/notifications` and `/import-review` answered `500`.
 
 A file left awaiting review raises one alert per file, of type `actionrequired`, naming its batch, the
 file it came from, and how much work is waiting. The operator does not have to go looking: the alert
