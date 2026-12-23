@@ -1,0 +1,314 @@
+# #454: The pages render when the configured key ring cannot be used
+
+**Status:** Planning
+**GitHub issue:** #454
+**Tiers required:** T1, T2
+**Depends on:** none. Blocks #503, #327, #455 and #456.
+
+---
+
+## Next action
+
+**Execute this plan, starting at step 2.** Planning is done and no question is open: the fallback was measured on
+2026-12-23 and works, so it ships and the static page does not (decision A), and the developer answered where the
+notice stands the same day (decision C). The plan is built against `4d2f0471`.
+
+---
+
+## What this changes
+
+The issue body covers it. When `keys/` cannot be created or written, every page except `/about` answers a bare
+`500`. After this issue those pages render in their degraded form, with the reason, on a key ring kept in memory.
+`/health` stays `503 unhealthy`, and every page says that the keys will not survive a restart.
+
+---
+
+## Cross-check against the authoritative sources
+
+Done 2026-12-23, per `process.md` → Planning, step 3.
+
+### Issues
+
+#326, #327, #332, #336, #455, #456 and #503 were read, and all are open.
+
+- **#332 and #336** (milestone v1.9.0): #454 does not wait for either; its own body says so. #332's requirement 10
+  plans a chain for the keys *location*: a configuration option, `{dataDir}/keys`, then a writable fallback
+  location. This issue builds only the last resort, for when no location can be used. The option and the
+  alternative location stay #332's.
+- **#455**: the reason naming `keys/`, and a Reset not clearing the fault. Not touched here: the pages show the
+  data-directory reason `/health` gives today. Decision C keeps this issue's notice independent of that defect.
+- **#456**: what the degraded page offers. Not touched here.
+- **#326** decided that no fallback was introduced there. The comment in `Program.cs` that records it is replaced in step 5.
+
+### ADRs
+
+- **ADR 022**: no exception escapes a request, and a caught exception is logged. Row 3 holds the first; step 4
+  logs any failure to read the existing keys.
+- **ADR 029**: a failing T2 step blocks this issue, and #454 is why `import-and-staged-actions/20` step 9 blocks #503.
+- **ADR 026**: not involved. The notice is composed from state at render time, and no notification is stored.
+- **ADR 010**: every script and measurement is C#.
+
+### `CLAUDE.md`, *DataProtection keys*
+
+The rule says not to revert to `UseEphemeralDataProtectionProvider`, and calls itself an unexamined default. The
+fallback does not use it, for the reason in decision B. The issue requires the rule to say what the application now
+does, and the measurements below to be kept for the ADR that follows #332 and #336.
+
+### ASP.NET Core
+
+- Microsoft's *Key management extensibility* page documents a replaceable key store: `IXmlRepository`, set through
+  `KeyManagementOptions.XmlRepository`. It must be thread-safe and must treat the XML as opaque.
+- *Default settings* says that with keys held only in the process, all of them are lost when it stops. Keys live 90
+  days and are replaced automatically, so a ring that cannot be written fails later even when it can be read now.
+- From the source at `v11.0.1`: `FileSystemXmlRepository.GetAllElements` calls `Directory.Create()` first, so an
+  uncreatable folder fails every read. It also refuses to return a partial set, because an unreadable file may be a
+  revocation. The framework's own `EphemeralXmlRepository` is `internal`.
+
+### The code, as it stands
+
+- `Program.cs:265-286` creates `keysDir`, records `DataDirectoryNotWritableReason` if it cannot be created or
+  written, and calls `PersistKeysToFileSystem(keysDir)` regardless. The write probe is skipped once the data
+  directory has failed, so nothing there answers *can the key ring be used* on its own.
+- `/`, `/stats`, `/notifications`, `/rest-api` and `/import-review` are `InteractiveServer`, and show the reason
+  through `StartupErrorModal` or `DegradedDatabaseBanner`. `/about` is static and shows none.
+- `StartupSummaryLogger` prints `DataProtection: {KeysDir}` whether or not the folder is in use.
+- `StartupResilienceTests` already has a factory for each fault: `FactoryWithKeysDirectoryBlocked`,
+  `FactoryWithDataDirectoryPathOccupiedByAFile` and `FactoryWithKeysDirectoryNotWritable`.
+
+---
+
+## Measurements
+
+Taken 2026-12-23 against `quotinator:local` (`40a9ead95709`, built from `4d2f0471`). The fallback was the same image
+plus a throwaway assembly that replaced `KeyManagementOptions.XmlRepository`; it is not in the repository. Containers
+were started with `docker run`, not `test-env.csx`, because the fallback needed its own image and environment.
+
+### The three faults
+
+| Fault | Today | With an in-memory ring |
+|---|---|---|
+| The data directory cannot be created | `/`, `/stats`, `/notifications`, `/rest-api`, `/import-review`: `500` | all five `200`, with the reason |
+| `keys/` is a file | the same five: `500` | all five `200`, with the reason |
+| `keys/` is empty and mounted read-only | the same five: `500` | all five `200`, with the reason |
+
+`/about` answered `200` and `/health` `503 unhealthy` in all six runs. This completes the issue's table, which had
+not read `/rest-api` and `/import-review` for the second and third fault.
+
+With `keys/` a file and the ring in memory, the startup modal's **Continue** opened `/rest-api` in a browser, so the
+interactive circuit works. With the data directory uncreatable, the six page reads logged no exception.
+
+With the read-only mount removed, the unmodified image started healthy on the same data directory and wrote one key
+file to `keys/`.
+
+### What losing the ring costs
+
+The container with `keys/` as a file was restarted, which discarded its ring:
+
+- Every page answered `200` again, and a browser tab left open across the restart showed the working page.
+- A request with a cookie from before the restart answered `200`. The log carried handled `CryptographicException`
+  and `AntiforgeryValidationException` lines at `Error`, and none at `Critical`.
+
+### A ring that can be read but not written
+
+A data directory holding a valid key file was mounted read-only, and sent a cookie that key had protected:
+
+| Key ring | Pages | The old cookie |
+|---|---|---|
+| Today's, reading `keys/` | `200` | accepted, no exception |
+| In memory, starting empty | `200` | not decrypted: an exception pair logged, a new cookie issued |
+| In memory, starting with the keys in `keys/` | `200` | accepted, no exception |
+
+---
+
+## Decisions
+
+### A. The fallback key ring ships, and the static page does not
+
+**Settled by measurement, under the developer's decision of 2026-11-01**: the fallback is tried first, and the
+static page ships only if it does not succeed. It succeeded for all three faults.
+
+### B. An in-memory `IXmlRepository` that starts with the keys it can read
+
+**Settled by measurement.** When the key folder cannot be created or written, `KeyManagementOptions.XmlRepository`
+becomes a repository that keeps new keys in memory and starts with whatever `keys/` already holds.
+
+Rejected:
+
+- **An empty ring, which is also what `UseEphemeralDataProtectionProvider` gives**: with a readable `keys/` it
+  discards keys that work today, as the last table shows.
+- **A temporary folder**: it needs another writable location, which a read-only root filesystem does not offer, and
+  choosing an alternative location is #332's.
+- **Keeping today's ring whenever `keys/` is readable**: it fails once the current key nears expiry and a new one
+  cannot be stored.
+
+If the existing keys cannot all be read, none are used, since the unreadable file may be a revocation. That is the
+framework's own rule.
+
+### C. The notice stands on every page
+
+**Answered by the developer, 2026-12-23.** One line in the shared layout, so all six pages carry it, `/about`
+included. It does not depend on `DatabaseHealthState`, which a successful Reset clears while the keys are still only
+in memory (#455).
+
+It shows once a key exists only in memory, not merely because the fallback is active. With a readable `keys/` that
+holds a usable key, nothing would be lost at a restart, and the notice would be false. On `/`, the startup modal
+covers it until **Continue**, which leads to a page that shows it.
+
+---
+
+## Steps
+
+### 1. Measure the fallback, and answer decision C
+
+**Status:** ✅ Done 2026-12-23. *Measurements* and *Decisions* hold the result.
+
+### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
+
+**Status:** ⬜
+
+`.editorconfig`, both lists, each file not already there: `Program.cs`, `StartupSummaryLogger.cs`,
+`src/Quotinator.Api/Logging/LogMessages.cs`, the new files of steps 4 and 6, and every test file of step 3.
+
+### 3. Write the failing tests
+
+**Status:** ⬜
+
+In `StartupResilienceTests`, red against the current code. Each page test runs `/`, `/stats`, `/notifications`,
+`/rest-api` and `/import-review` as data rows:
+
+- `Startup_KeysDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`
+- `Startup_DataDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`
+- `Startup_KeysDirectoryNotWritable_BlazorPagesRenderDegradedUiRatherThan500`
+- `Startup_KeysDirectoryCannotBeCreated_PagesShowTheReason`: the page contains the reason `/health` gives.
+- `Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest`: a capturing
+  `ILogger<UnhandledRequestExceptionHandler>`, registered in the test host, receives nothing.
+- `Startup_KeysDirectoryCannotBeCreated_EveryPageSaysTheKeysWillNotSurviveARestart`: also `/about`, compared with
+  the string from `UI.en-GB.json`.
+- `Startup_KeysDirectoryCannotBeCreated_TheNoticeOutlivesTheHealthState`: after `DatabaseHealthState.MarkHealthy()`
+  on the running host, `/about` still carries the notice.
+
+Controls that pass before and after, each proven by a mutation recorded here:
+
+- `Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy`: `503` before and after the pages are read.
+- `Startup_HealthyKeysDirectory_UsesTheConfiguredLocation`: a key file is in `keys/`, and no page carries the notice.
+
+Beside the new repository, `InMemoryKeyRepositoryTests`:
+
+- `GetAllElements_ExistingKeysReadable_ReturnsThem`
+- `GetAllElements_OneExistingKeyUnreadable_ReturnsNone`
+- `GetAllElements_FolderMissing_ReturnsNone`
+- `StoreElement_KeepsTheKeyAndReportsItUnsaved`
+- `HasUnsavedKeys_OnlyExistingKeys_IsFalse`
+
+In `StartupSummaryLoggerTests`, `LogReady_KeysKeptInMemory_BannerSaysSo`, with the existing banner tests as its control.
+
+### 4. The in-memory key repository
+
+**Status:** ⬜
+
+`src/Quotinator.Api/KeyRing/InMemoryKeyRepository.cs`, an `IXmlRepository`:
+
+- It reads the `*.xml` files in the configured folder once, when created. A missing folder gives none. A read failure
+  gives none and is logged with its exception.
+- It returns copies and locks around its list, as the framework's in-memory repository does.
+- `HasUnsavedKeys` is true once `StoreElement` has been called.
+
+### 5. Choose the key ring at startup
+
+**Status:** ⬜
+
+In `Program.cs`:
+
+- One value answers whether `keysDir` can be created and written, whatever happened to the data directory. If it
+  cannot, `dataDirectoryFailure` is recorded as today, so `/health` and its reason do not change.
+- If it can, `PersistKeysToFileSystem(keysDir)` as now. If it cannot, `InMemoryKeyRepository`, registered as a
+  singleton and set through `KeyManagementOptions`.
+- The choice is made once per start, so the configured folder is used again after the fault is removed and the
+  application restarted.
+- A `[DataProtection]` warning says the keys are in memory and will not survive a restart, and the closing banner's
+  `DataProtection:` line says so instead of naming a folder that is not in use.
+- The comment stating that no fallback exists is replaced.
+
+### 6. The notice
+
+**Status:** ⬜
+
+- `Components/Controls/UnsavedKeysNotice.razor` with its code-behind, in `MainLayout` above the page body. It
+  renders nothing unless `HasUnsavedKeys` is true.
+- One key in `UI.en-GB.json`, `UI.nl.json` and `UI.de.json`. English: *"The keys that protect open pages are kept in
+  memory, because their folder cannot be used. They will be lost at the next restart."*
+
+### 7. Update the documents
+
+**Status:** ⬜
+
+- **`startup-and-degradation/10`, `11` and `13`**: a step while degraded that reads the five pages, expects `200`
+  with the reason and the notice, reads `/about` for the notice, and finds no `[Runtime - Exception]` line since a
+  mark set just before. After the restart, `10` and `11` check for a key file in the configured folder, as `13`
+  already does. Their statements that the pages fail, and that #454 owns it, go.
+- **`startup-and-degradation/05`**: its *Determinism* says every page answers `500` without a readable key ring,
+  which stops being true.
+- **`notifications-and-changelog/13`** step 9: `/notifications` is expected to answer `200`, not to keep its `500`.
+- **`import-and-staged-actions/20`** step 9: not edited here. #503 changes it to expect `200`; step 10 runs it.
+- **`CLAUDE.md`**, *DataProtection keys*: what the application does when `keys/` cannot be used, with a link to
+  *Measurements* here. The open question stays open for the ADR after #332 and #336.
+- **`docs/knowledgebase/every-page-fails-when-the-keys-directory-cannot-be-created.md`**: the pages render, the
+  in-memory ring is built in, and what a restart costs is now measured.
+- **`docs/docker.md`**: what happens when the volume cannot be written.
+- **`docs/vocabulary.md`**: *key ring*, if it is not there.
+
+### 8. Full build and test run
+
+**Status:** ⬜
+
+`dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings,
+0 errors. Then Linux: `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
+`docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+### 9. T1
+
+**Status:** ⬜ The developer starts the application in Visual Studio and confirms it starts without error.
+
+### 10. T2
+
+**Status:** ⬜
+
+- **Canary first**: the new page steps of `startup-and-degradation/10`, `11` and `13` against an image built from the
+  commit before step 4, tagged `quotinator:canary-454`. Each must fail, reading `500`.
+- Then, against `quotinator:local` built from this branch: the smoke set, which includes those three, and
+  `startup-and-degradation/05`, `notifications-and-changelog/13` and `import-and-staged-actions/20`. Step 9 of the
+  last must be #503's version, which expects `200`.
+- Every step passes (ADR 029). Each document's *Observed effect* takes this run's reading.
+
+### 11. Changelog
+
+**Status:** ⬜ At *Waiting for release*: `unreleased` in `changelog.en.json`, `nl.json` and `de.json` in lockstep,
+with #454 in `unreleased.issues`, and `CHANGELOG.md` regenerated. Whether it earns a `highlights` entry is decided
+when it is written.
+
+### 12. At closing: the Knowledgebase entry
+
+**Status:** ⬜ A closing step, with no Verification row (developer decision, 2026-12-22). The entry also names #455
+and #332, so when #454 closes it is kept or deleted under `docs/knowledgebase.md` → *Retention* according to what it
+still describes.
+
+---
+
+## Verification
+
+| # | Status | Requirement | Method | Verification |
+|---|--------|-------------|--------|--------------|
+| 1 | ❌ | The five interactive pages render when `keys/` cannot be created, the data directory cannot be created, or `keys/` cannot be written | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_DataDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_KeysDirectoryNotWritable_BlazorPagesRenderDegradedUiRatherThan500`, red before step 4 |
+| 2 | ❌ | Those pages show the reason | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_PagesShowTheReason`, red before step 4 |
+| 3 | ❌ | No exception escapes a page request | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest`, red before step 4 |
+| 4 | ❌ | `/health` stays `503 unhealthy` while the fallback is in use | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy` passes before and after |
+| 5 | ❌ | Every page says the keys will not survive a restart, whatever the health state says | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_EveryPageSaysTheKeysWillNotSurviveARestart` and `.Startup_KeysDirectoryCannotBeCreated_TheNoticeOutlivesTheHealthState`, red before step 6; `TranslationCompletenessTests` pass |
+| 6 | ❌ | A usable `keys/` is still used, with no notice | Unit test | `StartupResilienceTests.Startup_HealthyKeysDirectory_UsesTheConfiguredLocation` passes before and after |
+| 7 | ❌ | Keys that can be read but not written stay in use, and the notice shows only when a key is unsaved | Unit test | `InMemoryKeyRepositoryTests`, all five |
+| 8 | ❌ | The startup log says when the keys are in memory | Unit test | `StartupSummaryLoggerTests.LogReady_KeysKeptInMemory_BannerSaysSo` |
+| 9 | ❌ | Live, for all three faults: the pages read the reason and the notice, no exception is logged, and after the fault is removed and a restart a key file is in the configured folder | Live | `startup-and-degradation/10`, `11` and `13` fail against `quotinator:canary-454` and pass against this branch; step 10's record |
+| 10 | ❌ | The documents that accepted the `500` now require `200` | Live | `notifications-and-changelog/13` step 9 and `import-and-staged-actions/20` step 9 pass; step 10's record |
+| 11 | ❌ | The measurements are recorded for the ADR, and `CLAUDE.md` says what the application does | Live | Read *DataProtection keys* in `CLAUDE.md`: it describes the fallback and links *Measurements* in this plan |
+| 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 13 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
+| 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/05`, every step green | Live | Step 10's record |
