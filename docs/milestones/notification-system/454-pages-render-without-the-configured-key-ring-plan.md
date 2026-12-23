@@ -1,6 +1,6 @@
 # #454: The pages render when the configured key ring cannot be used
 
-**Status:** Planning
+**Status:** In progress (step 9)
 **GitHub issue:** #454
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #503, #327, #455 and #456.
@@ -9,9 +9,8 @@
 
 ## Next action
 
-**Execute this plan, starting at step 2.** Planning is done and no question is open: the fallback was measured on
-2026-12-23 and works, so it ships and the static page does not (decision A), and the developer answered where the
-notice stands the same day (decision C). The plan is built against `4d2f0471`.
+**Step 9, T1, is the developer's**: start the application in Visual Studio and confirm it starts. Steps 1 to 8 and 10
+are done. After T1, step 11 adds the changelog entry. No question is open.
 
 ---
 
@@ -164,14 +163,17 @@ covers it until **Continue**, which leads to a page that shows it.
 
 ### 2. Add the touched C# files to the IDE0008/IDE0090 scoped lists
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23. The five existing files were already in both lists; the three new ones were added.
 
 `.editorconfig`, both lists, each file not already there: `Program.cs`, `StartupSummaryLogger.cs`,
 `src/Quotinator.Api/Logging/LogMessages.cs`, the new files of steps 4 and 6, and every test file of step 3.
 
 ### 3. Write the failing tests
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23. Against stubs that compile and change nothing (an empty repository that is not used, the
+strings of step 6, and a banner parameter that is ignored), 38 cases failed, each on its own assertion. Of the new
+cases, five passed: the two controls named below, both `GetAllElements_FolderMissing_ReturnsNone` rows, and the banner
+row for a folder in use. Their mutations are recorded in step 8.
 
 In `StartupResilienceTests`, red against the current code. Each page test runs `/`, `/stats`, `/notifications`,
 `/rest-api` and `/import-review` as data rows:
@@ -204,7 +206,7 @@ In `StartupSummaryLoggerTests`, `LogReady_KeysKeptInMemory_BannerSaysSo`, with t
 
 ### 4. The in-memory key repository
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23.
 
 `src/Quotinator.Api/KeyRing/InMemoryKeyRepository.cs`, an `IXmlRepository`:
 
@@ -215,7 +217,7 @@ In `StartupSummaryLoggerTests`, `LogReady_KeysKeptInMemory_BannerSaysSo`, with t
 
 ### 5. Choose the key ring at startup
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23.
 
 In `Program.cs`:
 
@@ -231,7 +233,7 @@ In `Program.cs`:
 
 ### 6. The notice
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23.
 
 - `Components/Controls/UnsavedKeysNotice.razor` with its code-behind, in `MainLayout` above the page body. It
   renders nothing unless `HasUnsavedKeys` is true.
@@ -240,15 +242,18 @@ In `Program.cs`:
 
 ### 7. Update the documents
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23; each T2 document's *Observed effect* took step 10's reading, with the exceptions that step names. Also
+edited: `docs/automated-testing/README.md`, whose `--read-only-data` entry said a new volume has no key ring at all.
 
 - **`startup-and-degradation/10`, `11` and `13`**: a step while degraded that reads the five pages, expects `200`
-  with the reason and the notice, reads `/about` for the notice, and finds no `[Runtime - Exception]` line since a
-  mark set just before. After the restart, `10` and `11` check for a key file in the configured folder, as `13`
-  already does. Their statements that the pages fail, and that #454 owns it, go.
+  with the reason and the notice, and reads `/about` for the notice. They do not count exceptions in the log, though
+  the issue asks for it: the suite allows no new log read, and a zero count needs a positive control these runs do not
+  have. A `200` shows that no exception escaped that request, and row 3's unit test holds the rest. After the
+  restart, `10` and `11` check for a key file in the configured folder, as `13` already does. Their statements that the pages fail, and that #454 owns it, go.
 - **`startup-and-degradation/05`**: its *Determinism* says every page answers `500` without a readable key ring,
   which stops being true.
 - **`notifications-and-changelog/13`** step 9: `/notifications` is expected to answer `200`, not to keep its `500`.
+  Step 7a converts the document.
 - **`import-and-staged-actions/20`** step 9: not edited here. #503 changes it to expect `200`; step 10 runs it.
 - **`CLAUDE.md`**, *DataProtection keys*: what the application does when `keys/` cannot be used, with a link to
   *Measurements* here. The open question stays open for the ADR after #332 and #336.
@@ -257,13 +262,52 @@ In `Program.cs`:
 - **`docs/docker.md`**: what happens when the volume cannot be written.
 - **`docs/vocabulary.md`**: *key ring*, if it is not there.
 
+### 7a. Convert `notifications-and-changelog/13` to single commands
+
+**Status:** ✅ Done 2026-12-23, and run as written in step 10. Developer, 2026-12-23: *convert document 13 under
+#454*. #473 is left as it is.
+
+The document was PowerShell and read bundled content, so the suite's rules did not allow it to run. Every step is
+now single commands on this test's own files, and each check it made is kept:
+
+- New: `fixtures/notification-layout/`, and the page scripts `notification-titles-and-bodies.js`,
+  `notification-detail-fit.js` and `notification-decide-choices.js`, all listed in `Quotinator.slnx`.
+- `notification-statuses-under-all.js` also returns each row's resolution line, a field
+  `import-and-staged-actions/20` does not read.
+- The two-line body is written by step 1 instead of read from the changelog. That a producer writes line breaks is
+  `notifications-and-changelog/14`'s step 6.
+- Its zero exception counts gain a positive control, the malformed upload `14` uses.
+- No new TestProbe option was needed.
+
+Its *Observed effect* is now measured, its row is gone from *Observed effects awaiting measurement* in
+`docs/automated-testing/README.md`, and that section's count is 32.
+
 ### 8. Full build and test run
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23.
+
+The cases that passed in step 3 were each proven by a mutation on 2026-12-23, undone afterwards. Eight cases failed
+as intended:
+
+| Mutation | Fails |
+|---|---|
+| The missing-folder check removed | both `GetAllElements_FolderMissing_ReturnsNone` rows |
+| The keys read before a failure are returned | both `GetAllElements_OneExistingKeyUnreadable_ReturnsNone` rows |
+| `HasUnsavedKeys` starts true | `HasUnsavedKeys_OnlyExistingKeys_IsFalse` |
+| The in-memory ring always used, and the failure not recorded | `Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy`, `Startup_HealthyKeysDirectory_UsesTheConfiguredLocation` |
+| The banner always says *in memory* | the banner row for a folder in use |
 
 `dotnet build --configuration Release` and `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings,
 0 errors. Then Linux: `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and
 `docker run --rm quotinator:tests`. Boyscout pass on the touched C# files only.
+
+| Run, 2026-12-23 | Result |
+|---|---|
+| Windows | 5,445 passed, 0 warnings, 0 errors |
+| Linux, non-root (`quotinator:tests`) | 5,445 passed, 0 warnings, 0 errors |
+
+Documents changed during and after these runs. The 152 `Solution` tests, which read them, were run again after the last
+edit, and pass.
 
 ### 9. T1
 
@@ -271,14 +315,43 @@ In `Program.cs`:
 
 ### 10. T2
 
-**Status:** ⬜
+**Status:** ✅ Done 2026-12-23. One step failed, the one excepted below.
 
 - **Canary first**: the new page steps of `startup-and-degradation/10`, `11` and `13` against an image built from the
   commit before step 4, tagged `quotinator:canary-454`. Each must fail, reading `500`.
 - Then, against `quotinator:local` built from this branch: the smoke set, which includes those three, and
   `startup-and-degradation/05`, `notifications-and-changelog/13` and `import-and-staged-actions/20`. Step 9 of the
   last must be #503's version, which expects `200`.
-- Every step passes (ADR 029). Each document's *Observed effect* takes this run's reading.
+- Every step passes (ADR 029), or is excepted by [#503's decision
+  I](503-a-failing-t2-step-blocks-the-issue-plan.md#i-known-failures-owned-outside-this-milestone), which holds for
+  this milestone only. In this scope that is one step: `startup-and-degradation/01` step 3, which fails on #548. It is
+  recorded red, and accepted only if it fails exactly as listed: `4` `thrown: SocketException` lines where exactly `2`
+  are asserted. Any other reading, or an earlier failure, blocks this issue. The document stops there, so its steps 4
+  onward stay unverified, and the record says so.
+- Each document's *Observed effect* takes this run's reading, except `startup-and-degradation/01`, whose run stopped at
+  its excepted step, and `import-and-staged-actions/20`, which #503 owns.
+
+**Canary**, against `quotinator:canary-454`, image `40a9ead95709`, built from `4d2f0471`, whose `src/`, `docker/` and
+`data/` are identical to `37dcee2f`, the commit before step 4. For all three documents, steps 1 and 2 passed and step 3
+failed: the five interactive pages answered `500`, and `/about` answered `200` without the notice. An earlier canary
+the same day left out commands of steps 1 and 3 and is withdrawn.
+
+**This branch**, against `quotinator:local`, image `9c44eab00d51`. Every command was run as written, with
+`C:\repos\Quotinator` replaced by this worktree, and every cleanup was run:
+
+| Documents | Result |
+|---|---|
+| `startup-and-degradation/10`, `11`, `13` | Passed |
+| `startup-and-degradation/03`, `05`, `06`, `08`, `09`, `12`, `14`, `15` | Passed |
+| `startup-and-degradation/01` | Steps 1 and 2 passed. **Step 3 failed** exactly as excepted: `4` `thrown: SocketException` lines where `2` are asserted (#548). The rest of step 3 and steps 4 onward are unverified |
+| `api-surface/01`, `02` | Passed |
+| `database-lifecycle/03` | Passed |
+| `import-and-staged-actions/01`, `14`, `19`, `20`, `32` | Passed; `20` step 9 read `200` |
+| `notifications-and-changelog/01`, `07`, `13` | Passed; `13` step 9 read `200` |
+
+`notifications-and-changelog/13` was run twice. Its first run failed at step 8, where the new
+`notification-detail-fit.js` also counted the breakdown's heading and total rows in the startup modal, `12` for `10`.
+The script was corrected and the document run again from step 1.
 
 ### 11. Changelog
 
@@ -298,17 +371,18 @@ still describes.
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | The five interactive pages render when `keys/` cannot be created, the data directory cannot be created, or `keys/` cannot be written | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_DataDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_KeysDirectoryNotWritable_BlazorPagesRenderDegradedUiRatherThan500`, red before step 4 |
-| 2 | ❌ | Those pages show the reason | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_PagesShowTheReason`, red before step 4 |
-| 3 | ❌ | No exception escapes a page request | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest`, red before step 4 |
-| 4 | ❌ | `/health` stays `503 unhealthy` while the fallback is in use | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy` passes before and after |
-| 5 | ❌ | Every page says the keys will not survive a restart, whatever the health state says | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_EveryPageSaysTheKeysWillNotSurviveARestart` and `.Startup_KeysDirectoryCannotBeCreated_TheNoticeOutlivesTheHealthState`, red before step 6; `TranslationCompletenessTests` pass |
-| 6 | ❌ | A usable `keys/` is still used, with no notice | Unit test | `StartupResilienceTests.Startup_HealthyKeysDirectory_UsesTheConfiguredLocation` passes before and after |
-| 7 | ❌ | Keys that can be read but not written stay in use, and the notice shows only when a key is unsaved | Unit test | `InMemoryKeyRepositoryTests`, all five |
-| 8 | ❌ | The startup log says when the keys are in memory | Unit test | `StartupSummaryLoggerTests.LogReady_KeysKeptInMemory_BannerSaysSo` |
-| 9 | ❌ | Live, for all three faults: the pages read the reason and the notice, no exception is logged, and after the fault is removed and a restart a key file is in the configured folder | Live | `startup-and-degradation/10`, `11` and `13` fail against `quotinator:canary-454` and pass against this branch; step 10's record |
-| 10 | ❌ | The documents that accepted the `500` now require `200` | Live | `notifications-and-changelog/13` step 9 and `import-and-staged-actions/20` step 9 pass; step 10's record |
-| 11 | ❌ | The measurements are recorded for the ADR, and `CLAUDE.md` says what the application does | Live | Read *DataProtection keys* in `CLAUDE.md`: it describes the fallback and links *Measurements* in this plan |
-| 12 | ❌ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
+| 1 | ✅ | The five interactive pages render when `keys/` cannot be created, the data directory cannot be created, or `keys/` cannot be written | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_DataDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500`, `.Startup_KeysDirectoryNotWritable_BlazorPagesRenderDegradedUiRatherThan500`, red before step 4 |
+| 2 | ✅ | Those pages show the reason | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_PagesShowTheReason`, red before step 4 |
+| 3 | ✅ | No exception escapes a page request | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest`, red before step 4 |
+| 4 | ✅ | `/health` stays `503 unhealthy` while the fallback is in use | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy` passes before and after |
+| 5 | ✅ | Every page says the keys will not survive a restart, whatever the health state says | Unit test | `StartupResilienceTests.Startup_KeysDirectoryCannotBeCreated_EveryPageSaysTheKeysWillNotSurviveARestart` and `.Startup_KeysDirectoryCannotBeCreated_TheNoticeOutlivesTheHealthState`, red before step 6; `TranslationCompletenessTests` pass |
+| 6 | ✅ | A usable `keys/` is still used, with no notice | Unit test | `StartupResilienceTests.Startup_HealthyKeysDirectory_UsesTheConfiguredLocation` passes before and after |
+| 7 | ✅ | Keys that can be read but not written stay in use, and the notice shows only when a key is unsaved | Unit test | `InMemoryKeyRepositoryTests`, all five |
+| 8 | ✅ | The startup log says when the keys are in memory | Unit test | `StartupSummaryLoggerTests.LogReady_KeysKeptInMemory_BannerSaysSo` |
+| 9 | ✅ | Live, for all three faults: the pages answer `200` with the reason and the notice, and after the fault is removed and a restart a key file is in the configured folder | Live | `startup-and-degradation/10`, `11` and `13` fail against `quotinator:canary-454` and pass against this branch; step 10's record |
+| 10 | ✅ | The documents that accepted the `500` now require `200` | Live | `notifications-and-changelog/13` step 9 and `import-and-staged-actions/20` step 9 pass; step 10's record |
+| 11 | ✅ | The measurements are recorded for the ADR, and `CLAUDE.md` says what the application does | Live | Read *DataProtection keys* in `CLAUDE.md`: it describes the fallback and links *Measurements* in this plan |
+| 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ❌ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 14 | ❌ | T2 passes: the smoke set and `startup-and-degradation/05`, every step green | Live | Step 10's record |
+| 14 | ✅ | T2 passes: step 10's whole scope, every step green or excepted by #503's decision I | Live | Step 10's record |
+| 15 | ✅ | `notifications-and-changelog/13` runs as written: single commands, its own data, every check kept | Live | Every step and the cleanup pass; its *Observed effect* is measured and its row is gone from the awaiting-measurement list, which `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` holds |

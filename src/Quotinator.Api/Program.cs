@@ -264,26 +264,39 @@ string externalDownloadDir = Path.Combine(dataDir, DataPaths.ImportsFolder, Data
 // and Blazor circuit descriptors survive container restarts and add-on updates.
 string keysDir = Path.Combine(dataDir, DataPaths.DataProtectionFolder);
 
-// #326: same guard, same reason as the data directory above. PersistKeysToFileSystem stays registered
-// regardless: no ephemeral-key fallback is introduced here (CLAUDE.md's DataProtection rule), so a
-// DataProtection failure surfaces per-request while degraded instead of at startup. Adding a fallback
-// chain for the keys location is #332's, not this issue's.
+// #326: same guard, same reason as the data directory above. #327: CreateDirectory succeeds on a keys/
+// directory that already exists read-only, so only the probe proves the key ring can be written. It is
+// asked whatever happened to the data directory, since it decides which key ring is used below. The
+// reason is #326's for now, and #455 owns naming keys/ in it.
+bool keysDirUsable;
 try
 {
     Directory.CreateDirectory(keysDir);
+    keysDirUsable = DirectoryWriteProbe.CanCreateFileIn(keysDir);
 }
 catch (Exception ex) when (IsDataDirectoryNotWritable(ex))
 {
-    dataDirectoryFailure ??= DataDirectoryNotWritableReason;
+    keysDirUsable = false;
 }
 
-// #327: CreateDirectory succeeds on a keys/ directory that already exists read-only, so the key ring's
-// first write failed on a page request instead, while startup reported healthy. Probing proves the key
-// ring can actually be written; the reason is #326's for now, and #455 owns naming keys/ in it.
-if (dataDirectoryFailure is null && !DirectoryWriteProbe.CanCreateFileIn(keysDir))
-    dataDirectoryFailure = DataDirectoryNotWritableReason;
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+if (!keysDirUsable)
+    dataDirectoryFailure ??= DataDirectoryNotWritableReason;
+
+Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder dataProtection = builder.Services.AddDataProtection();
+if (keysDirUsable)
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+}
+else
+{
+    // #454: every page but /about needs the key ring, so without one they all answered a bare 500 while
+    // /health knew the reason. Chosen once per start: after the folder is repaired, a restart uses it again.
+    // Another location for the keys is #332's. The factory supplies the path, which the container cannot.
+    builder.Services.AddSingleton(sp => new Quotinator.Api.KeyRing.InMemoryKeyRepository(
+        new DirectoryInfo(keysDir), sp.GetRequiredService<ILogger<Quotinator.Api.KeyRing.InMemoryKeyRepository>>()));
+    builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+        .Configure<Quotinator.Api.KeyRing.InMemoryKeyRepository>((options, repository) => options.XmlRepository = repository);
+}
 
 // Trust X-Forwarded-For / X-Forwarded-Proto from upstream proxies (HA ingress, reverse proxies).
 // This makes Request.IsHttps correct when Quotinator sits behind an HTTPS proxy, which is
@@ -776,7 +789,7 @@ bool adminKeyConfigured = !string.IsNullOrEmpty(app.Configuration["Quotinator:Ad
 Quotinator.Api.Startup.StartupSummaryLogger startupLog = new(
     app.Services.GetRequiredService<ILogger<Quotinator.Api.Startup.StartupSummaryLogger>>(),
     dbInitializer, versionService,
-    dataDir, dbPath, backupsDir, keysDir,
+    dataDir, dbPath, backupsDir, keysDir, !keysDirUsable,
     haLogLevel, logRequests, sslEnabled, adminKeyConfigured, isHa, dbOptions.StartupCheckDepth);
 
 startupLog.LogStarting();
@@ -797,6 +810,9 @@ if (dataDirectoryFailure is not null)
         .LogWarning("[Config] {Reason:l}", dataDirectoryFailure);
     dbHealth.MarkFailed(dataDirectoryFailure);
 }
+
+if (!keysDirUsable)
+    app.Services.GetRequiredService<ILogger<Program>>().LogKeysKeptInMemory(keysDir);
 
 if (!databaseStartupCheckRecognised)
     app.Services.GetRequiredService<ILogger<Program>>().LogDatabaseStartupCheckNotRecognised(databaseStartupCheckValue ?? string.Empty);

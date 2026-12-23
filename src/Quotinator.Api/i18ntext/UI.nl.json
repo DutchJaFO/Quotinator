@@ -180,6 +180,7 @@
   "StartupErrorContinueButton": "Doorgaan",
   "StartupWaitHeading": "Quotinator wordt gestart",
   "StartupWaitBody": "De database wordt aangemaakt, bijgewerkt of gevuld. Deze pagina wordt automatisch ververst; er is geen actie nodig.",
+  "UnsavedKeysNotice": "De sleutels die geopende pagina's beveiligen worden in het geheugen bewaard, omdat hun map niet kan worden gebruikt. Ze gaan verloren bij de volgende herstart.",
   "RestApiLimitedBadge": "Beperkt",
   "RestApiDegradedBanner": "Beperkte functionaliteit: de database is momenteel niet beschikbaar. Alleen health-, version- en admin-endpoints werken; citaat-data-endpoints geven een foutmelding.",
   "RestApiHeading": "REST-API",

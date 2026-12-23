@@ -159,9 +159,8 @@ line that names it.
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every command as
-written. These figures describe
-the bundled sources as they stood, and only the checks above are asserted.
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), every command as written. These figures describe the bundled sources as they stood, and only the checks above are asserted.
 
 | Reading | Value |
 |---|---|

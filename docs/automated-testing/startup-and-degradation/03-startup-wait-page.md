@@ -88,12 +88,12 @@ it.
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), one run,
-every command as written: every step and its cleanup passed. The watcher's record:
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), one run, every command as written: every step and its cleanup passed. The watcher's record:
 
 | Run | No answer before the first | First status | `503` *starting* | Final status |
 |---|---|---|---|---|
-| 1 | 0 | `503` | 141 | `200` |
+| 1 | 0 | `503` | 171 | `200` |
 
 The port answered from the watcher's first attempt: by the time `test-env.csx create` returns, the
 application is listening and initialisation has not finished. The `503` count is how long seeding took, at the

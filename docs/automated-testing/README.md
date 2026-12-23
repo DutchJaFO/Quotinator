@@ -43,8 +43,8 @@ version ahead of the build, a schema that does not match its version, and an ind
 table. Each asserts the same contract:
 the process stays up, `/health` reports `unhealthy` with a reason, the OpenAPI surface answers and the
 database reads are gated, and each ends by removing its own sabotage and reading `200`. Whether the
-reason names the right cause, how the pages render and whether a recovery route succeeds are recorded,
-not asserted: the contract is that the application says it is degraded instead of crashing.
+reason names the right cause and whether a recovery route succeeds are recorded, not asserted. Where a
+document reads the pages, it asserts that they render and show the reason: the contract is that the application says it is degraded instead of crashing.
 
 | Test | Category |
 |---|---|
@@ -872,7 +872,7 @@ Options exist for the cases that genuinely differ, and a document passes only wh
 | `--wait-listening` | A degraded scenario where `503` is the expected outcome, so waiting for healthy would hang |
 | `--no-wait` | A container that should not be waited on before the next step |
 | `--read-only` | A read-only root filesystem, for a test whose subject is what happens when the application cannot write |
-| `--read-only-data` | `/data` itself mounted read-only: the case that degrades. On `create` the new volume has no key ring at all; on `reenter` it keeps the shared ring it was created with, mounted read-only |
+| `--read-only-data` | `/data` itself mounted read-only: the case that degrades. On `create` the new volume has no key ring, so the application makes one in memory, and a browser that opens a page there leaves with a cookie the shared ring cannot read, as with `--own-keys`; on `reenter` it keeps the shared ring it was created with, mounted read-only |
 | `--tmpfs-data <size>` | `/data` as a tmpfs with a hard ceiling, for provoking a full disk mid-write. Implies `--own-keys` |
 | `--own-keys` | The container's own DataProtection key ring instead of the suite's shared one: only for a test whose subject is a cookie the running key ring cannot read |
 | `--unset <K>` | Leaves one of the profile's own settings out, so the application's default decides; repeatable. Only for a test whose subject is that default: `--env` can override a pinned value, but only this makes it absent |
@@ -1194,7 +1194,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**33 of 92 documents describe their effect without having measured it.** Each row below names the
+**32 of 92 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1236,9 +1236,7 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [notifications-and-changelog/05-legacy-notification-provenance.md](notifications-and-changelog/05-legacy-notification-provenance.md) | The order of the version-history rows, and the fresh database's absence of a released row |
 | [notifications-and-changelog/08-notification-text-resolves-per-language.md](notifications-and-changelog/08-notification-text-resolves-per-language.md) | The text each language returns for the same notification |
 | [notifications-and-changelog/11-clean-reseed-confirmation.md](notifications-and-changelog/11-clean-reseed-confirmation.md) | The confirmation count per file, and the breakdown's own totals against its parts |
-| [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |
-| [notifications-and-changelog/13-notification-layout.md](notifications-and-changelog/13-notification-layout.md) | The computed `white-space`, the line-box count, and the dialog's height against a non-zero viewport |
----
+| [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |---
 
 ## Where things live
 

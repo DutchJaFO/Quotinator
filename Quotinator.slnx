@@ -509,6 +509,10 @@
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/constructed-notifications.sql" />
   </Folder>
+  <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/">
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/conflicting-layout.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/manifest.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
@@ -625,7 +629,9 @@
     <File Path="scripts/testing/page-scripts/migration-repair-controls.js" />
     <File Path="scripts/testing/page-scripts/notification-action-cancel.js" />
     <File Path="scripts/testing/page-scripts/notification-action-confirm.js" />
+    <File Path="scripts/testing/page-scripts/notification-decide-choices.js" />
     <File Path="scripts/testing/page-scripts/notification-detail-dialog.js" />
+    <File Path="scripts/testing/page-scripts/notification-detail-fit.js" />
     <File Path="scripts/testing/page-scripts/notification-filters.js" />
     <File Path="scripts/testing/page-scripts/notification-kinds.js" />
     <File Path="scripts/testing/page-scripts/notification-line-breaks.js" />
@@ -637,6 +643,7 @@
     <File Path="scripts/testing/page-scripts/notification-row-by-text.js" />
     <File Path="scripts/testing/page-scripts/notification-rows-by-kind.js" />
     <File Path="scripts/testing/page-scripts/notification-statuses-under-all.js" />
+    <File Path="scripts/testing/page-scripts/notification-titles-and-bodies.js" />
     <File Path="scripts/testing/page-scripts/notifications-page-rows.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal-cancel.js" />

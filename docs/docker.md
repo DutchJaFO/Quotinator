@@ -136,6 +136,10 @@ See [`home-assistant.md`](home-assistant.md) for the Home Assistant add-on deplo
 
 This does **not** apply to `docker/docker-compose.yml`, which intentionally bind-mounts the repo's own `../data:/app/data` for local development — that host directory already contains the checked-in `data/sources/` files, so nothing is hidden. The trap only bites when a *fresh, empty* host directory is mounted at `/app/data`, which is exactly what a new production/homelab deployment does.
 
+### When the volume cannot be written
+
+If `/data`, or its `keys/` folder, cannot be created or written, the container keeps running but reports itself degraded: `/api/v1/health` answers `503` with the reason, the pages show that reason, and every endpoint that reads the database answers `503`. The keys that protect open pages are kept in memory and are lost at the next restart, which the pages also say. Restore write access to the folder and restart the container; it then uses the folder again.
+
 ### Windows: use PowerShell, not Git Bash, for `docker run` with path-valued env vars
 
 If you pass `-e Quotinator__DataDir=/data` (or any `-e VAR=/path`-style argument) to `docker run` from Git Bash (MSYS), MSYS's automatic POSIX-to-Windows path translation silently rewrites `/data` into a Windows path string before Docker ever sees it — the container ends up with a nonsense nested directory instead of `/data`, and the failure is confusing to diagnose because `docker run` itself reports no error. Run these commands from PowerShell instead, which does not perform this translation.

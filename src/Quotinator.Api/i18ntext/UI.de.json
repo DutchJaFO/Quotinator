@@ -180,6 +180,7 @@
   "StartupErrorContinueButton": "Weiter",
   "StartupWaitHeading": "Quotinator wird gestartet",
   "StartupWaitBody": "Die Datenbank wird erstellt, aktualisiert oder befüllt. Diese Seite aktualisiert sich automatisch; es ist keine Aktion erforderlich.",
+  "UnsavedKeysNotice": "Die Schlüssel, die geöffnete Seiten schützen, werden im Arbeitsspeicher gehalten, weil ihr Ordner nicht verwendet werden kann. Sie gehen beim nächsten Neustart verloren.",
   "RestApiLimitedBadge": "Eingeschränkt",
   "RestApiDegradedBanner": "Eingeschränkte Funktionalität: die Datenbank ist derzeit nicht verfügbar. Nur Health-, Version- und Admin-Endpunkte funktionieren; Zitat-Daten-Endpunkte geben einen Fehler zurück.",
   "RestApiHeading": "REST-API",

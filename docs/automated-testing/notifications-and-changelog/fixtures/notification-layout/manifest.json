@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "reset-content.json", "name": "test/notification-layout-content" },
+    { "file": "conflicting-layout.json", "name": "test/notification-layout-conflicting" }
+  ]
+}

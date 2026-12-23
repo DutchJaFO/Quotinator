@@ -32,7 +32,8 @@ public class StartupSummaryLoggerTests
         bool     sslEnabled          = false,
         bool     logRequests         = false,
         bool     isHa                = false,
-        DatabaseCheckDepth startupCheckDepth = DatabaseCheckDepth.Full)
+        DatabaseCheckDepth startupCheckDepth = DatabaseCheckDepth.Full,
+        bool     keysInMemory        = false)
     {
         CaptureSink sink    = new();
         Serilog.Core.Logger serilog = new LoggerConfiguration()
@@ -50,6 +51,7 @@ public class StartupSummaryLoggerTests
             dbPath:             "/data/quotinatordata.db",
             backupsDir:         "/data/backups",
             keysDir:            "/data/keys",
+            keysInMemory:       keysInMemory,
             logLevel:           "info",
             logRequests:        logRequests,
             sslEnabled:         sslEnabled,
@@ -119,6 +121,29 @@ public class StartupSummaryLoggerTests
     public void LogReady_BannerNamesTheStartupCheckDepth(DatabaseCheckDepth depth, string shown)
     {
         (StartupSummaryLogger logger, CaptureSink sink) = Build(startupCheckDepth: depth);
+
+        logger.LogReady(["http://0.0.0.0:8080"]);
+
+        Assert.Contains(shown, AllMessages(sink));
+    }
+
+    #endregion
+
+    // -------------------------------------------------------------------------
+    #region DataProtection keys (#454)
+
+    /// <summary>
+    /// The closing banner names the key folder only while it is in use. With the keys in memory it says so,
+    /// and names the folder as the one that cannot be used, so an operator knows what to restore.
+    /// </summary>
+    /// <param name="keysInMemory">Whether the key folder cannot be used.</param>
+    /// <param name="shown">The banner's line.</param>
+    [TestMethod]
+    [DataRow(true, "DataProtection: in memory (/data/keys cannot be used)")]
+    [DataRow(false, "DataProtection: /data/keys")]
+    public void LogReady_KeysKeptInMemory_BannerSaysSo(bool keysInMemory, string shown)
+    {
+        (StartupSummaryLogger logger, CaptureSink sink) = Build(keysInMemory: keysInMemory);
 
         logger.LogReady(["http://0.0.0.0:8080"]);
 

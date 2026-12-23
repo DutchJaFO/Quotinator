@@ -113,7 +113,6 @@ internal static partial class LogMessages
     [LoggerMessage(Level = LogLevel.Information, Message = "[Server] Quotinator v{Version} stopping")]
     public static partial void LogServerStopping(this ILogger logger, string version);
 
-    /// <summary>Logs one "listening on" line per bound Kestrel address.</summary>
     /// <summary>
     /// Logs a piece of startup background work that failed in a way its own handling did not catch
     /// (#419). The gate that holds external writes waits for every such piece to finish or fail, so a
@@ -123,6 +122,8 @@ internal static partial class LogMessages
     /// <param name="exception">The failure that escaped the work's own handling.</param>
     [LoggerMessage(Level = LogLevel.Error, Message = "[Server] a startup background task failed; startup continues and the application will serve")]
     public static partial void LogStartupBackgroundWorkFailed(this ILogger logger, Exception exception);
+
+    /// <summary>Logs one "listening on" line per bound Kestrel address.</summary>
     [LoggerMessage(Level = LogLevel.Information, Message = "[Server] listening on {Address:l}")]
     public static partial void LogListeningOn(this ILogger logger, string address);
 
@@ -134,6 +135,12 @@ internal static partial class LogMessages
     /// <param name="value">The configured value.</param>
     [LoggerMessage(Level = LogLevel.Warning, Message = "[Config] Quotinator:DatabaseStartupCheck is '{Value:l}', which names no depth: the databases are checked at Full. Valid values: Full, Fast")]
     public static partial void LogDatabaseStartupCheckNotRecognised(this ILogger logger, string value);
+
+    /// <summary>Logs that the DataProtection key folder cannot be used, so new keys are kept in memory (#454).</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="keysDir">The configured key folder.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "[DataProtection] {KeysDir:l} cannot be created or written: new keys are kept in memory and will not survive a restart")]
+    public static partial void LogKeysKeptInMemory(this ILogger logger, string keysDir);
 
     /// <summary>Logs the full closing startup banner as a single entry.</summary>
     [LoggerMessage(Level = LogLevel.Information, Message = """

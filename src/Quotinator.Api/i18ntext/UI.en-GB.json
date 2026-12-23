@@ -180,6 +180,7 @@
   "StartupErrorContinueButton": "Continue",
   "StartupWaitHeading": "Quotinator is starting up",
   "StartupWaitBody": "The database is being created, updated, or seeded. This page will refresh automatically; no action is needed.",
+  "UnsavedKeysNotice": "The keys that protect open pages are kept in memory, because their folder cannot be used. They will be lost at the next restart.",
   "RestApiLimitedBadge": "Limited",
   "RestApiDegradedBanner": "Limited functionality: the database is currently unavailable. Only health, version, and admin endpoints work; quote data endpoints will return an error.",
   "RestApiHeading": "REST API",

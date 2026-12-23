@@ -91,21 +91,21 @@ the positive control: the same channel that read zero can see an exception, so t
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every command run as written,
-one at a time.
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time.
 
 | Check | Reading |
 |---|---|
-| `quotinatorchangelog.db` after the first start | 1200128 bytes |
+| `quotinatorchangelog.db` after the first start | 1216512 bytes |
 | `/about` after the first start | `200`, matches `changelog-entry` |
 | `[Runtime - Exception]` before the restart | 0 |
-| `quotinatorchangelog.db` after the restart | 1208320 bytes |
+| `quotinatorchangelog.db` after the restart | 1216512 bytes |
 | `/about` after the restart | `200`, matches `changelog-entry` |
 | `[Runtime - Exception]` since the restart | 0 |
 | Malformed upload (the control) | `422`, `thrown: JsonReaderException` once |
 
-The file's length is reported, not asserted: it follows the changelog's own content. On .NET 10 (2026-11-17, `2fd67742`) it grew by
-8192 bytes across the restart, from 1171456 to 1179648, and here by the same amount; on 2026-12-13 (`a76f9275`) it did not change. Neither reading means anything this test relies on.
+The file's length is reported, not asserted: it follows the changelog's own content. It did not change across the
+restart here; earlier runs also saw it grow by 8192 bytes. Neither means anything this test relies on.
 
 ## Canary
 

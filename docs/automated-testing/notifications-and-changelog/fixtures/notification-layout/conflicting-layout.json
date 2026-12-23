@@ -1,0 +1,15 @@
+{
+  "quotes": [
+    {
+      "id": "9e3a6c02-5b7d-4f49-9c3a-8d024f912c04",
+      "quote": "Fourth test line, worded differently to force a review decision.",
+      "originalLanguage": "en",
+      "source": "Xyzzyreset Speech",
+      "date": "2026",
+      "author": "Xyzzyreset Speaker",
+      "type": "person",
+      "genres": ["non-fiction"],
+      "translations": {}
+    }
+  ]
+}

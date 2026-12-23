@@ -138,8 +138,8 @@ and 4: the same container, repaired by the remedy the reason names.
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every
-command run as written, one at a time.
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), every command run as written, one at a time.
 
 The fresh database was sound, its Indexes layer passed, and it was intact. After the index was damaged, the
 restart read `unhealthy` with the reason #457 introduced, naming the Indexes layer's fault: *"The database
@@ -149,7 +149,7 @@ knowledgebase link. The container was running, `/quotes/random` answered `503` a
 endpoint reported the main database not sound: Pages `passed`, Indexes `failed` with the finding *"row 5
 missing from index IX_CheckFixture_Rank"*, References and Schema `notrun`, and the database intact, with the
 added table reported as one `extra`. The Reset answered `200` with `backup.outcome = SetAside`, a file named
-`quotinatordata_unreadable_20261221T231214406Z.db`, and the check's own verdict on it (`checkLayer = Indexes`,
+`quotinatordata_unreadable_20261223T182931734Z.db`, and the check's own verdict on it (`checkLayer = Indexes`,
 `checkStatus = Failed`, the same finding); `/health` and `/quotes/random` then answered `200`, and the
 rebuilt database was sound.
 

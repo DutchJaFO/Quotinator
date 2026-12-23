@@ -3,7 +3,7 @@
 **Smoke:** yes
 **Environment:** Fresh + Constrained
 **Deterministic:** yes
-**Traces to:** #327, #326
+**Traces to:** #327, #326, #454
 
 ## Preconditions
 
@@ -27,7 +27,7 @@ data-directory reason.
   platform. This document uses the real-world cause instead, the one an operator actually meets.
 - **`create` with `--read-only-data` gives the container its own key ring**, since a brand-new volume
   that cannot be written has none to share (`test-env.csx`'s note on `--read-only-data`). So no `keys/`
-  directory exists or can be created, which is what the pages recorded under *Observed effect* fail on.
+  directory exists or can be created, which is the state step 3 reads the pages in.
 - **The data directory is configured with `--unset` and then `--env`**, so the profile's own
   `Quotinator__DataDir=/data` is removed rather than relying on the later `-e` winning.
 - **Wait for `unhealthy`, not for a `503`.** The startup wait page answers `503` with
@@ -39,9 +39,9 @@ data-directory reason.
 - **No WAL sidecar state to pin.** No database file exists, so there is nothing for SQLite to replay.
 ## Explicitly not covered here
 
-- **How the degraded pages render, and what the recovery routes offer.** This document proves the
-  application says it is degraded instead of crashing, which is #327's contract. Both are recorded under
-  *Observed effect*, and `backup/04` provokes an unwritable backup folder to assert the Reset path.
+- **What the recovery routes offer.** This document proves the application says it is degraded, on
+  `/health` and on its pages, instead of crashing. `backup/04` provokes an unwritable backup folder to
+  assert the Reset path.
 - **A file where the directory belongs.** That sabotage is
   `StartupResilienceTests.Startup_DataDirectoryCannotBeCreated_*`, in-process, where it is
   deterministic across platforms.
@@ -94,7 +94,32 @@ exist, so each refuses rather than answering from nothing.
 and whatever it returned is not a result. A `500` means it reached the database and threw rather than
 being gated.
 
-### 3. Remove the sabotage, and confirm the container is healthy
+### 3. Confirm the pages render, and say what is wrong
+
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/ --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\home.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/stats --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\stats.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/notifications --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\notifications.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/rest-api --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\rest-api.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\import-review.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/about --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-10-out\about.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\home.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\stats.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\notifications.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\rest-api.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\import-review.html "The data directory cannot be written"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\home.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\stats.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\notifications.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\rest-api.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\import-review.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-10-out\about.html "They will be lost at the next restart"
+dotnet script scripts/testing/http.csx -- --url http://localhost:18410/api/v1/health --expect 503 --status
+```
+
+**Expected:** `200` from all six pages. Both `file` commands exit `0`: the five interactive pages show the
+reason, and all six say the keys will be lost at the next restart. `/health` still answers `503`. An
+exception that escaped a page request would have answered `500`.
+
+**The interactive pages need a key ring, and `keys/` cannot hold one here**, so the application keeps the
+keys in memory. `/about` needs none, so it shows only the notice.
+
+**On failure:** a `500` from the five while `/about` answers `200` means the pages have no key ring to use. A
+page without the reason leaves the operator with nothing to act on. `200` from `/health` means the pages
+rendering hid the fault.
+
+### 4. Remove the sabotage, and confirm the container is healthy
 
 ```
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-startup-10 --port 18410 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-startup-10 --unset Quotinator__DataDir --env Quotinator__DataDir=/data/quotinator
@@ -106,10 +131,10 @@ dotnet script scripts/testing/http.csx -- --url http://localhost:18410/api/v1/co
 dotnet script scripts/testing/http.csx -- --url http://localhost:18410/api/v1/notifications --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18410/api/v1/masterdata/sources --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18410/api/v1/version --expect 200 --status
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-file C:\repos\Quotinator\.claude\temp\qt-startup-10\quotinator\quotinatordata.db
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-file C:\repos\Quotinator\.claude\temp\qt-startup-10\quotinator\quotinatordata.db --expect-matches C:\repos\Quotinator\.claude\temp\qt-startup-10\quotinator\keys "*.xml" 1
 ```
 
-**Expected:** the seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. The container reaches healthy, `/health` answers `200`, and the `file` command exits `0`: the database was created.
+**Expected:** the seven database reads gated while degraded each answer `200` here, which proves every one of them is a real endpoint rather than a path the gate refuses whatever it is. The container reaches healthy, `/health` answers `200`, and the `file` command exits `0`: the database was created, and the key ring is in the configured folder again.
 
 **This is the positive control.** Every assertion above is about a degraded container, so without a
 passing case this document would stay green against a build that degraded on everything. The same
@@ -119,19 +144,20 @@ configuration on a writable mount creates the directory and the database.
 every assertion above worthless.
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), every
-command run as written, one at a time.
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), every command run as written, one at a time.
 
 The process stays up, `/health` answers `503 unhealthy` with the data-directory reason, *"The data directory
 cannot be written. This usually means the volume is mounted read-only, or the container user lacks write
 permission on it. Restore write access to the data directory and restart. A database Reset cannot resolve
 this: it writes too."*, and the host directory stays empty. `/openapi/v1.json` answers `200` and all seven
-database-reading endpoints answer `503`. With the mount writable, the same container's restart answered
-`200` on `/health` and all seven reads, and created the database in the directory, which is step 3's
-positive control.
+database-reading endpoints answer `503`. All six pages answer `200`: the five interactive ones show the reason,
+and all six say the keys will be lost at the next restart. With the mount writable, the same container's restart
+answered `200` on `/health` and all seven reads, and created the database and one key file in the directory, which
+is step 4's positive control.
 
-The pages and the Reset's refusal in this state are not read by the steps; what the pages answer is
-[#454](https://github.com/DutchJaFO/Quotinator/issues/454)'s subject.
+The Reset's refusal in this state is not read by the steps.
+
 ## Canary
 
 A build from the commit before [#326](https://github.com/DutchJaFO/Quotinator/issues/326)'s first code
@@ -139,10 +165,12 @@ change, under a distinct tag, run through step 1. #326 is what turned this failu
 so on that build the configuration-time `CreateDirectory` throws before Kestrel binds: step 1's
 `docker inspect` reads `false` and nothing answers on the port.
 
-Step 3 is the positive control inside every run: it removes the sabotage and reads `200`, so a build
+Step 4 is the positive control inside every run: it removes the sabotage and reads `200`, so a build
 that degraded unconditionally fails there.
 
 **Where the canary has been run, 2026-10-31.** Against `c8322590`, the commit before #326, as `quotinator:canary-326`: nothing answered on the port, and `docker inspect` read `false` with exit code `139`. Against `e4078444`, the commit before #327, as `quotinator:canary-327`: step 1 read `unhealthy` with the data-directory reason, and step 2 read `200` from `/api/v1/version`.
+
+**Step 3's canary, 2026-12-23.** Against a `4d2f0471` build, from before #454's fix, as `quotinator:canary-454`: the five interactive pages answered `500`, and `/about` answered `200` without the notice.
 
 ## Cleanup
 

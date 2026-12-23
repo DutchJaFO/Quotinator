@@ -3,7 +3,7 @@
 **Smoke:** yes
 **Environment:** Fresh + Constrained
 **Deterministic:** yes
-**Traces to:** #327
+**Traces to:** #327, #454
 
 ## Preconditions
 
@@ -15,9 +15,9 @@ created and seeded normally.
 The container is started with its own `docker run`, since `test-env.csx` has no option for a separate
 mount at `keys/`. It carries the profile's settings and nothing else.
 
-**The state this establishes.** A key ring that cannot be written fails on every page request, so the
-application has to notice it at startup and report itself degraded, or the operator meets page failures
-with nothing telling them why.
+**The state this establishes.** The application notices at startup that the key ring cannot be written,
+keeps its keys in memory so the pages still render, and reports itself degraded. Without that report, the
+operator would only find out when a restart lost the keys.
 
 ## Determinism
 
@@ -32,10 +32,11 @@ with nothing telling them why.
 
 ## Explicitly not covered here
 
-- **How the degraded pages render.** This document proves the application says it is degraded instead
-  of crashing, which is #327's contract. The pages fail on the key ring in this state, as they do for an
-  uncreatable `keys/`; that is [#454](https://github.com/DutchJaFO/Quotinator/issues/454)'s, and is
-  recorded under *Observed effect*.
+- **Whether the reason names the right folder, and what a Reset does.** This document proves the
+  application says it is degraded, on `/health` and on its pages, instead of crashing. Both of these are
+  [#455](https://github.com/DutchJaFO/Quotinator/issues/455)'s.
+- **A `keys/` that cannot be written but holds keys.** The application goes on using them;
+  `InMemoryKeyRepositoryTests` covers it in-process.
 
 ## Steps
 
@@ -54,8 +55,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-empty-dir
 **Expected:** the `json` command exits `0`, printing `status = unhealthy` and the reason;
 `docker inspect` prints `true`; and the last `file` command exits `0`, the keys directory empty.
 
-**`unhealthy` is the whole point of this document.** The key ring cannot be written, so every page
-fails; an application reporting `healthy` here has not noticed that it is degraded. The empty keys
+**`unhealthy` is the whole point of this document.** The key ring cannot be written, so its
+keys are lost at a restart; an application reporting `healthy` here has not noticed that it is degraded. The empty keys
 directory confirms the mount really refused.
 
 **On failure:** a container that is not running means the fault killed the process. `status=healthy`
@@ -83,7 +84,32 @@ degraded, every database read refuses, whichever fault did it.
 
 **On failure:** a `200` from any of the seven means the degraded state is not gating the reads.
 
-### 3. Remove the sabotage, and confirm the container is healthy
+### 3. Confirm the pages render, and say what is wrong
+
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/ --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\home.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/stats --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\stats.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/notifications --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\notifications.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/rest-api --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\rest-api.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\import-review.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/about --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-startup-13-out\about.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\home.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\stats.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\notifications.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\rest-api.html "The data directory cannot be written" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\import-review.html "The data directory cannot be written"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\home.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\stats.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\notifications.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\rest-api.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\import-review.html "They will be lost at the next restart" --expect-text C:\repos\Quotinator\.claude\temp\qt-startup-13-out\about.html "They will be lost at the next restart"
+dotnet script scripts/testing/http.csx -- --url http://localhost:18413/api/v1/health --expect 503 --status
+```
+
+**Expected:** `200` from all six pages. Both `file` commands exit `0`: the five interactive pages show the
+reason, and all six say the keys will be lost at the next restart. `/health` still answers `503`. An
+exception that escaped a page request would have answered `500`.
+
+**The interactive pages need a key ring, and `keys/` cannot hold one here**, so the application keeps the
+keys in memory. `/about` needs none, so it shows only the notice.
+
+**On failure:** a `500` from the five while `/about` answers `200` means the pages have no key ring to use. A
+page without the reason leaves the operator with nothing to act on. `200` from `/health` means the pages
+rendering hid the fault.
+
+### 4. Remove the sabotage, and confirm the container is healthy
 
 ```
 docker rm -f -v qt-startup-13
@@ -108,30 +134,32 @@ writes its key ring, so the degraded state above is about the read-only mount an
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`), each
-command run from PowerShell as written, one at a time: 26 commands in the steps and 2 in the cleanup, all
-exiting `0`.
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), every command run as written, one at a time.
 
 The process stays up and `/health` settles at `503 unhealthy` with the data-directory reason, no key file
-written. `/openapi/v1.json` answers `200` and all seven database reads `503`. With `keys/` writable again,
+written. `/openapi/v1.json` answers `200` and all seven database reads `503`. All six pages answer `200`: the five
+interactive ones show the reason, and all six say the keys will be lost at the next restart. With `keys/` writable again,
 the same data directory starts healthy, writes one key file, and every one of the seven reads answers `200`.
 
-Measured the same on .NET 10, 2026-12-12, against image `649b9dcf026c` on `ff90dbcd`, where `docker volume
+Steps 1, 2 and 4 measured the same on .NET 10, 2026-12-12, against image `649b9dcf026c` on `ff90dbcd`, where `docker volume
 ls` also listed no volume the run created.
 
 **The reason names the data directory, not `keys/`.** The data directory here is writable; the reason is
 #326's, reused until [#455](https://github.com/DutchJaFO/Quotinator/issues/455) gives `keys/` a reason of
-its own. What the pages answer in this state is not read by the steps; it is
-[#454](https://github.com/DutchJaFO/Quotinator/issues/454)'s subject.
+its own.
+
 ## Canary
 
 **A pre-fix build.** Run against the build from before #327's step 14 fix, step 1 reads
 `status=healthy`: the application does not notice the key ring cannot be written.
 
-**The positive control this run produces for itself.** Step 3 removes the sabotage and reads `200`, so a
+**The positive control this run produces for itself.** Step 4 removes the sabotage and reads `200`, so a
 build that degraded unconditionally fails there.
 
 **Where the canary has been run, 2026-10-31.** Against `72b39c02`, the commit before the step 14 fix, as `quotinator:canary-327-keys`: step 1 read `status=healthy` with no reason and no key file. Against `e4078444`, the commit before #327, as `quotinator:canary-327`: step 1 read `status=healthy` with no reason.
+
+**Step 3's canary, 2026-12-23.** Against a `4d2f0471` build, from before #454's fix, as `quotinator:canary-454`: the five interactive pages answered `500`, and `/about` answered `200` without the notice.
 
 ## Cleanup
 

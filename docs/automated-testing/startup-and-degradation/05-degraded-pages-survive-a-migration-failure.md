@@ -40,8 +40,9 @@ render the degraded state, which is this document's subject; what changed is onl
 - **`reenter` stops the previous container cleanly** (`docker stop -t 15`, not `rm -f`), so which of the
   two sidecar states this runs in is pinned rather than incidental.
 - **`reenter --read-only-data` mounts the shared key ring read-only**, since the install it re-enters was
-  created with that ring. The pages depend on it: with no key ring to read, every page answers `500`,
-  which is [`10`](10-a-data-directory-that-cannot-be-created-degrades-instead-of-crashing.md)'s subject.
+  created with that ring. The application goes on using the keys it can read there. With none to read it
+  makes its own in memory, which is
+  [`10`](10-a-data-directory-that-cannot-be-created-degrades-instead-of-crashing.md)'s subject.
 - **Wait for `unhealthy`, not for a `503`.** A starting app answers `503` too, from the startup wait
   page with `status=starting`, so step 2 polls the `status` field, the technique
   [`01`](01-seeding-backup-degraded-startup-and-reset-recovery.md) established.
@@ -233,8 +234,8 @@ remedy does not work. A missing sentinel means the remedy cost the operator thei
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
-upgrading a `1.8.2` volume holding the sentinel quote, every command run as written, the pages read
+**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
+(`aspnet:11.0`), upgrading a `1.8.2` volume holding the sentinel quote, every command run as written, the pages read
 through one browser session opened in step 5 and closed at the start of step 6.
 
 The process stays up and `/health` settles at `503 unhealthy` with the data-directory reason:

@@ -14,6 +14,7 @@ namespace Quotinator.Api.Startup;
 /// <param name="dbPath">Database file path, shown in the closing banner.</param>
 /// <param name="backupsDir">Backups directory path, shown in the closing banner.</param>
 /// <param name="keysDir">DataProtection keys directory path, shown in the closing banner.</param>
+/// <param name="keysInMemory">Whether <paramref name="keysDir"/> cannot be used, so new keys are kept in memory only (#454); the closing banner then says so.</param>
 /// <param name="logLevel">Configured log level, shown in the closing banner.</param>
 /// <param name="logRequests">Whether request logging is enabled, shown in the closing banner.</param>
 /// <param name="sslEnabled">Whether Kestrel HTTPS is enabled, shown in the closing banner and used to resolve the displayed URLs' scheme.</param>
@@ -28,6 +29,7 @@ internal sealed class StartupSummaryLogger(
     string dbPath,
     string backupsDir,
     string keysDir,
+    bool keysInMemory,
     string logLevel,
     bool logRequests,
     bool sslEnabled,
@@ -43,7 +45,7 @@ internal sealed class StartupSummaryLogger(
     private readonly string _dataDir = dataDir;
     private readonly string _dbPath = dbPath;
     private readonly string _backupsDir = backupsDir;
-    private readonly string _keysDir = keysDir;
+    private readonly string _keysLocation = keysInMemory ? $"in memory ({keysDir} cannot be used)" : keysDir;
     private readonly string _logLevel = logLevel;
     private readonly bool _logRequests = logRequests;
     private readonly bool _sslEnabled = sslEnabled;
@@ -80,7 +82,7 @@ internal sealed class StartupSummaryLogger(
             _version.Version, _dataDir, _dbPath, _db.SchemaVersion, _db.DataSchemaVersion, migLine,
             _db.QuoteCount, _db.SourceCount, _db.CharacterCount, _db.PeopleCount, _db.SeriesCount,
             _db.SeasonCount, _db.UniverseCount, _db.StageDirectionCount, _db.SoundCueCount, _db.ConversationCount,
-            _backupsDir, _keysDir, _startupCheckDepth, _logLevel, _logRequests ? "on" : "off", _sslEnabled ? "on" : "off",
+            _backupsDir, _keysLocation, _startupCheckDepth, _logLevel, _logRequests ? "on" : "off", _sslEnabled ? "on" : "off",
             _adminKeyConfigured ? "set" : "not set", restApi, openApiUi, openApiSpec);
     }
 

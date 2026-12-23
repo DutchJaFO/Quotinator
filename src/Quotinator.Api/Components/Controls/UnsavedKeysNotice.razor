@@ -1,0 +1,6 @@
+@* #454: says that the key ring exists only in memory. Renders nothing otherwise, so the layout includes it
+   unconditionally. *@
+@if (HasUnsavedKeys)
+{
+    <div class="alert alert-warning" role="status">@Text.UnsavedKeysNotice</div>
+}

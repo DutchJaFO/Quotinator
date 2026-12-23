@@ -5,10 +5,14 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Quotinator.Api.Middleware;
 using Quotinator.Api.Services;
 using Quotinator.Api.Startup;
+using Quotinator.Api.Tests.Components;
 using Quotinator.Data.Connections;
 using Quotinator.Data.Database.Checks;
 using Quotinator.Data.Entities;
@@ -17,6 +21,7 @@ using Quotinator.Data.Import;
 using Quotinator.Data.Paths;
 using Quotinator.Data.Repositories;
 using Quotinator.Data.Testing.Database;
+using Quotinator.Data.Testing.Fakes;
 
 namespace Quotinator.Api.Tests.Startup;
 
@@ -414,6 +419,183 @@ public class StartupResilienceTests
         HttpResponseMessage response = await client.GetAsync(HealthRoute, TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+    }
+
+    /// <summary>
+    /// #454: without a usable <c>keys/</c> the pages answered a bare 500 while <c>/health</c> knew the reason. Now the
+    /// key ring is kept in memory, so they render in their degraded form.
+    /// </summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    public async Task Startup_KeysDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500(string route)
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryBlocked();
+
+        await AssertPageRendersAsync(factory, route);
+    }
+
+    /// <summary>#454, for a data directory that cannot be created.</summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    public async Task Startup_DataDirectoryCannotBeCreated_BlazorPagesRenderDegradedUiRatherThan500(string route)
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithDataDirectoryPathOccupiedByAFile();
+
+        await AssertPageRendersAsync(factory, route);
+    }
+
+    /// <summary>#454, for an existing <c>keys/</c> that cannot be written.</summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    public async Task Startup_KeysDirectoryNotWritable_BlazorPagesRenderDegradedUiRatherThan500(string route)
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryNotWritable();
+
+        await AssertPageRendersAsync(factory, route);
+    }
+
+    /// <summary>#454: the page gives the reason <c>/health</c> gives, rather than only rendering.</summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    public async Task Startup_KeysDirectoryCannotBeCreated_PagesShowTheReason(string route)
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryBlocked();
+        using HttpClient client = factory.CreateClient();
+
+        string page = await ReadPageAsync(client, route);
+
+        Assert.Contains(factory.Services.GetRequiredService<DatabaseHealthState>().FailureReason!, page, StringComparison.Ordinal);
+    }
+
+    /// <summary>#454, ADR 022: the handler that logs an exception no request handled receives nothing.</summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    public async Task Startup_KeysDirectoryCannotBeCreated_NoExceptionEscapesAPageRequest(string route)
+    {
+        CapturingLogger<UnhandledRequestExceptionHandler> escaped = new();
+        using WebApplicationFactory<Program> blocked = FactoryWithKeysDirectoryBlocked();
+        using WebApplicationFactory<Program> factory = blocked.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.AddSingleton<ILogger<UnhandledRequestExceptionHandler>>(escaped)));
+        using HttpClient client = factory.CreateClient();
+
+        await ReadPageAsync(client, route);
+
+        Assert.IsEmpty(escaped.Messages, string.Join(Environment.NewLine, escaped.Messages));
+    }
+
+    /// <summary>#454, decision C: every page says so, <c>/about</c> included, which shows no degraded reason of its own.</summary>
+    /// <param name="route">The page.</param>
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/stats")]
+    [DataRow("/notifications")]
+    [DataRow("/rest-api")]
+    [DataRow("/import-review")]
+    [DataRow("/about")]
+    public async Task Startup_KeysDirectoryCannotBeCreated_EveryPageSaysTheKeysWillNotSurviveARestart(string route)
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryBlocked();
+        using HttpClient client = factory.CreateClient();
+
+        Assert.Contains(BaselineUiText.Load().UnsavedKeysNotice, await ReadPageAsync(client, route), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// #454, decision C: a Reset that succeeds clears the health state while the keys are still only in memory (#455),
+    /// so the notice does not depend on it.
+    /// </summary>
+    [TestMethod]
+    public async Task Startup_KeysDirectoryCannotBeCreated_TheNoticeOutlivesTheHealthState()
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryBlocked();
+        using HttpClient client = factory.CreateClient();
+        DatabaseHealthState health = factory.Services.GetRequiredService<DatabaseHealthState>();
+
+        health.MarkHealthy();
+
+        Assert.IsTrue(health.IsHealthy, "precondition: the health state was cleared");
+        Assert.Contains(BaselineUiText.Load().UnsavedKeysNotice, await ReadPageAsync(client, "/about"), StringComparison.Ordinal);
+    }
+
+    /// <summary>#454: pages that render must not make the application report itself healthy.</summary>
+    [TestMethod]
+    public async Task Startup_KeysDirectoryCannotBeCreated_HealthStaysUnhealthy()
+    {
+        using WebApplicationFactory<Program> factory = FactoryWithKeysDirectoryBlocked();
+        using HttpClient client = factory.CreateClient();
+        HttpResponseMessage before = await client.GetAsync(HealthRoute, TestContext.CancellationToken);
+
+        foreach (string route in EveryPage)
+            await ReadPageAsync(client, route);
+        HttpResponseMessage after = await client.GetAsync(HealthRoute, TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, before.StatusCode);
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, after.StatusCode, "reading the pages changed the health state");
+    }
+
+    /// <summary>
+    /// #454: the positive control. A <c>keys/</c> that can be used is used, so the keys survive a restart and no page
+    /// says otherwise.
+    /// </summary>
+    [TestMethod]
+    public async Task Startup_HealthyKeysDirectory_UsesTheConfiguredLocation()
+    {
+        string dataDirectory = NewDataDirectory();
+        using WebApplicationFactory<Program> factory = FactoryFor(dataDirectory);
+        using HttpClient client = factory.CreateClient();
+        string notice = BaselineUiText.Load().UnsavedKeysNotice;
+
+        foreach (string route in EveryPage)
+            Assert.DoesNotContain(notice, await ReadPageAsync(client, route), StringComparison.Ordinal, $"{route} says the keys will be lost");
+
+        Assert.IsNotEmpty(
+            Directory.GetFiles(Path.Combine(dataDirectory, DataPaths.DataProtectionFolder), "*.xml"),
+            "no key file was written to the configured folder");
+    }
+
+    private static readonly string[] EveryPage = ["/", "/stats", "/notifications", "/rest-api", "/import-review", "/about"];
+
+    private async Task AssertPageRendersAsync(WebApplicationFactory<Program> factory, string route)
+    {
+        using HttpClient client = factory.CreateClient();
+        HttpResponseMessage health = await client.GetAsync(HealthRoute, TestContext.CancellationToken);
+        HttpResponseMessage response = await client.GetAsync(route, TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, health.StatusCode, "precondition: the application degraded");
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, $"{route} must render degraded UI, not 500");
+    }
+
+    /// <summary>A page's text as a reader sees it, whatever its status: the markup encodes quotes and apostrophes.</summary>
+    private async Task<string> ReadPageAsync(HttpClient client, string route)
+    {
+        HttpResponseMessage response = await client.GetAsync(route, TestContext.CancellationToken);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(TestContext.CancellationToken));
     }
 
     [TestMethod]
