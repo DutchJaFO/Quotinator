@@ -38,4 +38,14 @@ internal enum JsonExpectationKind
     /// across the array's elements, every element carrying it (<c>--distinct-length-equals-json</c>).
     /// </summary>
     DistinctLengthEquals,
+
+    /// <summary>
+    /// The numbers at a path whose <c>*</c> segments stand for every element or property add up to exactly
+    /// the expected number (<c>--sum-equals</c>). A path that reaches no value does not hold: a sum of
+    /// nothing is not a zero.
+    /// </summary>
+    SumEqualTo,
+
+    /// <summary>The same sum is greater than the expected number (<c>--sum-greater-than</c>).</summary>
+    SumGreaterThan,
 }

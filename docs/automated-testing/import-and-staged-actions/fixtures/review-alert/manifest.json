@@ -1,0 +1,8 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "original.json", "name": "test/review-alert-original" },
+    { "file": "conflicting-1.json", "name": "test/review-alert-conflicting-1" },
+    { "file": "conflicting-2.json", "name": "test/review-alert-conflicting-2" }
+  ]
+}

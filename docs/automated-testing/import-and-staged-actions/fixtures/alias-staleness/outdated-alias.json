@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a340004",
+      "quote": "Test line whose alias still names the title from before the rename.",
+      "originalLanguage": "en",
+      "source": "Xyzzyalias Old Spelling",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

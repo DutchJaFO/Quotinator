@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a340001",
+      "quote": "Test line from the film that is renamed afterwards.",
+      "originalLanguage": "en",
+      "source": "Xyzzyalias Renamed Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    },
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a340002",
+      "quote": "Test line from the film that keeps its title.",
+      "originalLanguage": "en",
+      "source": "Xyzzyalias Unchanged Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

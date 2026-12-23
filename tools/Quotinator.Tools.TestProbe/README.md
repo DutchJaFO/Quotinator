@@ -61,6 +61,8 @@ uses, since a pipe is shell logic.
 | `--equals-field <path>=<other path>` | the field's value is exactly the other field's value, for a contract that relates two fields of one response |
 | `--length-equals-field <path>=<other path>` | the field is an array with as many elements as the other field's number |
 | `--length-equals <path>=<number>` | the field is an array with exactly `<number>` elements |
+| `--sum-equals <path>=<number>` | the numbers at `<path>` add up to exactly `<number>`. A `*` segment stands for every element of an array or every property of an object (`reports.*.entityTypes.*.stale`). A path that reaches no value, or an element without the field, does not hold: a sum of nothing is not a zero |
+| `--sum-greater-than <path>=<number>` | the same sum is greater than `<number>` |
 | `--equals-json <path>=<file>#<path>` | the field's value is exactly the value at `<path>` in another JSON file, so two readings saved at different moments are compared without copying either into a document (`0.Recorded=before.json#0.Recorded`) |
 | `--greater-than-json <path>=<file>#<path>` | the field is a number greater than the value at `<path>` in another JSON file |
 | `--length-equals-json <path>=<file>#<path>` | the field is an array with as many elements as the number at `<path>` in another JSON file (`files=capture.json#0.DataFiles`) |

@@ -172,8 +172,8 @@ removed by a restart, which nothing in this path should do.
 
 ## Observed effect
 
-**Measured 2026-12-10** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `1f260efe`, every command run as written, the pages read through one browser session
+**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, the pages read through one browser session
 opened in step 3 and closed in step 4 after its first log read and before its restart.
 
 1.8.3 started healthy with `799` quotes and wrote one notification of its own, carrying no

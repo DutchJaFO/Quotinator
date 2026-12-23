@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a200001",
+      "quote": "First test line, as it was loaded.",
+      "originalLanguage": "en",
+      "source": "Xyzzyreview Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    },
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a200002",
+      "quote": "Second test line, as it was loaded.",
+      "originalLanguage": "en",
+      "source": "Xyzzyreview Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

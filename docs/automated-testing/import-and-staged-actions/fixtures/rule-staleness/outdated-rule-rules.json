@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "entityId": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a330001",
+      "existingRecord": { "quoteText": "First test line, as it was loaded before any rule was written." },
+      "incomingRecord": { "quoteText": "First test line, as its file read when the rule was written." },
+      "fields": [
+        {
+          "field": "quoteText",
+          "recordedIncomingValue": "First test line, as its file read when the rule was written.",
+          "resolution": "Replace"
+        }
+      ]
+    }
+  ]
+}

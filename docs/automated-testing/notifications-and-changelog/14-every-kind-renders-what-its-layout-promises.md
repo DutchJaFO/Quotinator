@@ -292,14 +292,14 @@ so a listing taken the moment health answers `200` can precede it.
 
 ## Observed effect
 
-**Measured 2026-12-09** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `bcc5e985`, every command run as written, pages read through one browser session per run of
+**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, pages read through one browser session per run of
 the container that reads one, each closed after that run's last log read and before its stop: every step
 and the cleanup passed, with the readings below. Every `notification-row.js` reading reported
 `visible: true`.
 
 The expanded *reseeded cleanly* row in the popup (`reseedfileapplied-popup-detail.png`) was 850 px wide
-against 766 for the other rows, and its right edge was clipped, the status badge included:
+against 766 for the other rows, the overflow that clips its right edge, status badge included:
 [#519](https://github.com/DutchJaFO/Quotinator/issues/519). Nothing in this document asserts that, since the
 step 5 captures save no result.
 

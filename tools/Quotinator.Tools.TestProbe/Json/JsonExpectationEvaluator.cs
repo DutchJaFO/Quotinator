@@ -40,6 +40,19 @@ internal static class JsonExpectationEvaluator
 
             foreach (JsonExpectation expectation in expectations)
             {
+                if (expectation.Kind is JsonExpectationKind.SumEqualTo or JsonExpectationKind.SumGreaterThan)
+                {
+                    string observed = ReadSum(document.RootElement, expectation.Path, out decimal? sum);
+                    observations.Add(observed);
+
+                    if (!SumHolds(expectation, sum))
+                    {
+                        failures.Add($"{expectation.Path}: expected {Describe(expectation)}, got: {observed}");
+                    }
+
+                    continue;
+                }
+
                 bool found = JsonPathReader.TryRead(document.RootElement, ReadPath(expectation), out JsonElement value);
                 observations.Add(found ? Observe(expectation, value) : $"{expectation.Path} is absent");
 
@@ -54,6 +67,40 @@ internal static class JsonExpectationEvaluator
             return new ExpectationResult(observations, failures);
         }
     }
+
+    /// <summary>
+    /// Adds the numbers <paramref name="path"/> reaches and says what was read. <paramref name="sum"/> is null
+    /// when the path is absent somewhere, reaches nothing, or reaches a value that is not a number: none of
+    /// those is a zero.
+    /// </summary>
+    private static string ReadSum(JsonElement root, string path, out decimal? sum)
+    {
+        sum = null;
+        IReadOnlyList<JsonElement>? values = JsonPathReader.ReadEvery(root, path);
+
+        if (values is null)
+        {
+            return $"{path} is absent from at least one element";
+        }
+
+        if (values.Count == 0)
+        {
+            return $"{path} reaches no value";
+        }
+
+        if (values.Any(value => value.ValueKind != JsonValueKind.Number))
+        {
+            return $"{path} reaches a value that is not a number";
+        }
+
+        sum = values.Sum(value => value.GetDecimal());
+        return string.Create(CultureInfo.InvariantCulture, $"{path} sums to {sum} over {values.Count} values");
+    }
+
+    private static bool SumHolds(JsonExpectation expectation, decimal? sum)
+        => sum is decimal total
+            && decimal.TryParse(expectation.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal expected)
+            && (expectation.Kind == JsonExpectationKind.SumEqualTo ? total == expected : total > expected);
 
     private static string? Check(JsonElement root, JsonExpectation expectation, bool found, JsonElement value)
     {
@@ -171,6 +218,8 @@ internal static class JsonExpectationEvaluator
         JsonExpectationKind.LengthEqualToField => $"an array as long as the value of {expectation.Value}",
         JsonExpectationKind.LengthEquals => $"an array of {expectation.Value} elements",
         JsonExpectationKind.DistinctLengthEquals => $"{expectation.Value} distinct values",
+        JsonExpectationKind.SumEqualTo => $"values adding up to {expectation.Value}",
+        JsonExpectationKind.SumGreaterThan => $"values adding up to more than {expectation.Value}",
         _ => "to be not empty",
     };
 }

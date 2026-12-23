@@ -267,7 +267,7 @@ command* below):
   TestProbe, tested, before the document uses it.
 
 **Does it match what the application actually emits?** Two live cases. `import-and-staged-actions/16`
-and `17` count `"operation":"Purge"` while the audit trail records `"operation":"Purged"`, the
+and `17` counted `"operation":"Purge"` while the audit trail records `"operation":"Purged"`, the
 trailing quote makes the pattern exclude the only value that exists, so both read `0` where 8 and 4
 traces are present. `import-and-staged-actions/05` counts `"totalCount"` in a `/quotes/search`
 response, and that endpoint returns `totalMatching`; the count is empty forever, so its resurrection
@@ -1194,7 +1194,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**36 of 88 documents describe their effect without having measured it.** Each row below names the
+**33 of 92 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1221,7 +1221,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [import-and-staged-actions/09-character-source-many-to-many-identity.md](import-and-staged-actions/09-character-source-many-to-many-identity.md) | The baseline link count, and the delta each import produces |
 | [import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) | The id stored for the explicit-uppercase Add, and the Source matched through a differently-cased title |
 | [import-and-staged-actions/13-bulk-decide-via-file-export-import.md](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | The round trip's own row counts in both wire formats, and the malformed row's report |
-| [import-and-staged-actions/20-pending-review-alert.md](import-and-staged-actions/20-pending-review-alert.md) | The alert count per file, and each alert's state after its resolution |
 | [import-and-staged-actions/21-reseed-preserves-existing-data.md](import-and-staged-actions/21-reseed-preserves-existing-data.md) | The quote count either side of each reseed, and the surviving batch list |
 | [import-and-staged-actions/22-season-attached-quote-served-through-the-api.md](import-and-staged-actions/22-season-attached-quote-served-through-the-api.md) | The Season reference as served by the list, by `GET /{id}`, and by search |
 | [import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md](import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md) | The action state and stored text after the reseed that writes nothing |
@@ -1384,8 +1383,8 @@ different question in each.
 | 13 | [Bulk-deciding a batch via file export and re-import](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | no |
 | 14 | [A fresh seed resolves every bundled file with nothing left pending](import-and-staged-actions/14-fresh-seed-produces-zero-pending-actions.md) | yes |
 | 15 | [The rule lookup reads the file's live content](import-and-staged-actions/15-rule-file-live-read-proof.md) | no |
-| 16 | [A stale conflict rule stages Stale, not Decided](import-and-staged-actions/16-conflict-rule-staleness.md) | no |
-| 17 | [An alias is stale only on a genuine rename](import-and-staged-actions/17-source-alias-staleness.md) | no |
+| 16 | [A reseed of the bundled files finds no stale conflict rule, and says it looked](import-and-staged-actions/16-conflict-rule-staleness.md) | no |
+| 17 | [A seed and a reseed of the bundled files find no stale alias, and say they looked](import-and-staged-actions/17-source-alias-staleness.md) | no |
 | 18 | [Rule-file override endpoints and alias candidates](import-and-staged-actions/18-rule-file-override-endpoints.md) | no |
 | 19 | [Every seed and import surface reports per-file counts](import-and-staged-actions/19-per-file-import-report.md) | yes |
 | 20 | [A file left awaiting review raises an alert, and resolving it retires the alert](import-and-staged-actions/20-pending-review-alert.md) | no |
@@ -1401,6 +1400,8 @@ different question in each.
 | 30 | [Deciding an import Add answers an outcome, never a server error](import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md) | no |
 | 31 | [Each bundled file still matches what its own converter produces](import-and-staged-actions/31-bundled-files-match-their-converters.md) | no |
 | 32 | [A first-boot seed reports what it loaded](import-and-staged-actions/32-a-first-boot-seed-reports-what-it-loaded.md) | yes |
+| 33 | [A conflict rule whose recorded value is out of date stages Stale, and one that still holds is applied](import-and-staged-actions/33-an-out-of-date-conflict-rule-stages-stale.md) | no |
+| 34 | [An alias whose Source has been renamed stages Stale, and an alias that still holds is applied](import-and-staged-actions/34-an-alias-to-a-renamed-source-stages-stale.md) | no |
 
 ---
 

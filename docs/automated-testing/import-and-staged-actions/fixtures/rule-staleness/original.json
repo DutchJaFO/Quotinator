@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a330001",
+      "quote": "First test line, as it was loaded before any rule was written.",
+      "originalLanguage": "en",
+      "source": "Xyzzyrule Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    },
+    {
+      "id": "3a7c5e10-6b2d-4f81-9c3e-5d1f0a330002",
+      "quote": "Second test line, as it was loaded before any rule was written.",
+      "originalLanguage": "en",
+      "source": "Xyzzyrule Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

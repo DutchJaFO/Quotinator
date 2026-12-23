@@ -1,0 +1,6 @@
+{
+  "aliases": [
+    { "title": "Xyzzyalias Other Spelling", "type": "movie", "canonicalTitle": "Xyzzyalias Unchanged Film", "canonicalType": "movie" },
+    { "title": "Xyzzyalias Misspelt Film", "type": "movie", "canonicalTitle": "Xyzzyalias First Seen Film", "canonicalType": "movie" }
+  ]
+}

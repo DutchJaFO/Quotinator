@@ -224,15 +224,16 @@ applying it is a real change.
 
 ## Observed effect
 
-**Measured 2026-11-08** on `feature/notification-system` (1.9.0-alpha), as written, every command
-exiting `0` except step 7's exception count, which failed (#404). That run went on past the failure, which
-the stop rule no longer allows, so steps 8 to 10 below are a reading from before that rule:
+**Measured 2026-12-22**, steps 1 to 7, against `quotinator:local` built from `4d2f0471`, on .NET 11
+(`aspnet:11.0`), every command run as written, one at a time, and exiting `0` except step 7's exception
+count, which failed (#404). The run stopped there. Steps 8 to 10 below are the reading of 2026-11-08, from
+before the stop rule, when a run still went on past the failure:
 
 | Step | Observed |
 |---|---|
 | 1 | `1` start logged |
-| 2 | `earliestDate = 2026-11-08T20:57:52.08`, `latestDate = 2026-11-08T20:58:10.59` |
-| 3 | `attachment; filename="quotinator-audit-export-20261108205814.json"`; entries and changes both present |
+| 2 | `earliestDate = 2026-12-22T21:23:31.725856`, `latestDate = 2026-12-22T21:23:49.9476547` |
+| 3 | `attachment; filename="quotinator-audit-export-20261222212720.json"`; entries and changes both present |
 | 4 | `0` remaining actions; `5` seed batches; `5` `Purged` traces on `Import_Action` |
 | 5 | `1507` remaining actions with auto-purge off; `0` traces; `0` exceptions |
 | 6 | `422`; `0` exceptions |

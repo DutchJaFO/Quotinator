@@ -239,10 +239,10 @@ loads the content.
 
 ## Observed effect
 
-**Measured 2026-12-08** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `b3538d4b`, every command run as written, pages read through one browser session per run
+**Measured 2026-12-23** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, pages read through one browser session per run
 of the container, each closed after the log read and before the stop: every step and the cleanup passed, with the readings below. Both step 4 rows read
-`visible: true`, and each crop holds the whole row.
+`visible: true`.
 
 The seeded container reports `795` quotes and `25` genres. With the genre rows removed and the budget
 full, the next start loads nothing and stays healthy (`/health` `200`, quotes unchanged, genres `0`), and
@@ -254,8 +254,8 @@ the link with no button.
 
 *Reseed without a backup* first shows *No backup can be taken right now (BudgetExceeded), so this reseed
 will leave no restore point…* with the link, then reseeds the genres, writes no backup, logs `reseed
-proceeding WITHOUT a backup (BudgetExceeded)` and records one `BackupSkipped` audit entry. *Remove the
-oldest backup, then back up and reseed* removes the filler, takes one backup and reseeds; both are audited.
+proceeding WITHOUT a backup (BudgetExceeded)` and leaves one `warning` result notification. *Remove the
+oldest backup, then back up and reseed* removes the filler, takes one backup and reseeds.
 With the filler removed by hand, only *Back up, then reseed* is offered, and it writes one backup and
 reseeds. No `[Runtime - Exception]` line at any session close, stop or the cleanup.
 

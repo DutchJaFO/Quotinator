@@ -104,6 +104,58 @@ public sealed class JsonExpectationEvaluatorTests
     public void DistinctLengthEquals_ElementWithoutTheField_Fails()
         => Assert.IsFalse(JsonExpectationEvaluator.Evaluate("""{"items":[{"body":"one"},{"other":"x"}]}""", [new JsonExpectation(JsonExpectationKind.DistinctLengthEquals, "items:body", "1")]).Holds);
 
+    // A reseed's response: an array of reports, each holding an object keyed by entity type.
+    private const string Reports = """{"reports":[{"entityTypes":{"Quote":{"stale":1,"pending":0},"Source":{"stale":2,"pending":0}}},{"entityTypes":{"Quote":{"stale":4,"pending":0}}}],"empty":[]}""";
+
+    [TestMethod]
+    public void SumEqualTo_AddsAcrossArraysAndObjects_Holds()
+        => Assert.IsTrue(Sum(Reports, JsonExpectationKind.SumEqualTo, "reports.*.entityTypes.*.stale", "7").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_AnotherTotal_Fails()
+        => Assert.IsFalse(Sum(Reports, JsonExpectationKind.SumEqualTo, "reports.*.entityTypes.*.stale", "6").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_ZeroOverValuesThatAreAllZero_Holds()
+        => Assert.IsTrue(Sum(Reports, JsonExpectationKind.SumEqualTo, "reports.*.entityTypes.*.pending", "0").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_ZeroOverNothing_Fails()
+        => Assert.IsFalse(Sum(Reports, JsonExpectationKind.SumEqualTo, "empty.*.stale", "0").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_ElementWithoutTheField_Fails()
+        => Assert.IsFalse(Sum("""{"items":[{"n":1},{"other":2}]}""", JsonExpectationKind.SumEqualTo, "items.*.n", "1").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_ValueThatIsNotANumber_Fails()
+        => Assert.IsFalse(Sum("""{"items":[{"n":1},{"n":"2"}]}""", JsonExpectationKind.SumEqualTo, "items.*.n", "3").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_MissingPath_Fails()
+        => Assert.IsFalse(Sum(Reports, JsonExpectationKind.SumEqualTo, "absent.*.stale", "0").Holds);
+
+    [TestMethod]
+    public void SumEqualTo_ObservesTheSumAndHowManyValuesItAdded()
+        => Assert.AreEqual(
+            "reports.*.entityTypes.*.stale sums to 7 over 3 values",
+            Sum(Reports, JsonExpectationKind.SumEqualTo, "reports.*.entityTypes.*.stale", "7").Observations[0]);
+
+    [TestMethod]
+    public void SumGreaterThan_LargerSum_Holds()
+        => Assert.IsTrue(Sum(Reports, JsonExpectationKind.SumGreaterThan, "reports.*.entityTypes.*.stale", "0").Holds);
+
+    [TestMethod]
+    public void SumGreaterThan_EqualSum_Fails()
+        => Assert.IsFalse(Sum(Reports, JsonExpectationKind.SumGreaterThan, "reports.*.entityTypes.*.stale", "7").Holds);
+
+    [TestMethod]
+    public void SumGreaterThan_OverNothing_Fails()
+        => Assert.IsFalse(Sum(Reports, JsonExpectationKind.SumGreaterThan, "empty.*.stale", "-1").Holds);
+
+    private static ExpectationResult Sum(string json, JsonExpectationKind kind, string path, string value)
+        => JsonExpectationEvaluator.Evaluate(json, [new JsonExpectation(kind, path, value)]);
+
     [TestMethod]
     public void Contains_StringContainingText_Holds()
         => Assert.IsTrue(Evaluate(JsonExpectationKind.Contains, "reason", "lock").Holds);

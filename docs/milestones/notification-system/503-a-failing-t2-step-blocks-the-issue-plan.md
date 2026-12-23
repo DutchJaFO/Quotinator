@@ -3,14 +3,16 @@
 **Status:** In progress (step 12)
 **GitHub issue:** #503
 **Tiers required:** T2
-**Depends on:** #438, #462, #469, #472. Blocks #457, #490.
+**Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490.
 
 ---
 
 ## Next action
 
-**Run step 12, this issue's T2 (decision D).** Its wait is over: #438, #462, #469 and #472 all reached *Waiting
-for release* on 2026-12-22 and are merged into `feature/notification-system`. Steps 1 to 11 are done, and every
+**Wait for #454, then run `import-and-staged-actions/20` again from step 1 and write step 13.** The T2 has run in
+full and its record is in step 12: every step that ran passes or is excepted by decision I, except that
+document's step 9, which fails on #454. #503 waits for it rather than excepting it (developer, 2026-12-23).
+Steps 1 to 11 are done, and every
 verification row but 12 passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
 reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
 13 follows step 12; the owners outside this milestone are excepted by decision I (2026-12-19, extended
@@ -699,7 +701,9 @@ what the pages show, but `capture-page.csx` always writes one:
     staleness check ran: doc 16 at step 3, doc 17 at step 2. The stop rule then keeps either from reaching its
     positive control. Developer: *if the conversion needs a new command that is likely to be revoked once the
     actual problem is fixed then we leave things as they are and focus on what matters most for the current
-    issue.* Their conversion goes with #473, or with #347 once the evaluation is observable.
+    issue.* Their conversion goes with #473, or with #347 once the evaluation is observable. **Superseded
+    2026-12-23**, by the developer: *we need to know if they still work; by skipping tests we could be ignoring
+    problems.* #503 converts both, and `import-and-staged-actions/20`, below.
   - **Deviation, then a clean run:** `database-lifecycle/03`'s first start was stopped after step 4, and its
     restart deleted the bind folder while that run's container was still up. Its cleanup was then run as
     written, and the document again from step 1; that full run is the reading above.
@@ -713,6 +717,21 @@ what the pages show, but `capture-page.csx` always writes one:
   left two anonymous volumes behind. Run as written before the change, from PowerShell, it passed every step and
   leaked both; run after it, it passed every step and left none. Two earlier runs that day went through Git Bash,
   which rewrote `-e Quotinator__DataDir=/data` to a Windows path, and are withdrawn.
+- **`import-and-staged-actions/16`, `17` and `20` converted to single commands, 2026-12-23.** #473 is left as it
+  is, as it was for `notifications-and-changelog/15` and `16`.
+  - **`16` and `17`** keep the checks of the bundled files, and stop at #347's missing evaluation line as before.
+    Their step 4, which made a rule or an alias genuinely stale, sat behind that failing step and so never ran.
+    Each is now a document of its own, on its own fixture:
+    `33-an-out-of-date-conflict-rule-stages-stale.md` and `34-an-alias-to-a-renamed-source-stages-stale.md`.
+    `16` and `17` name them as their control.
+  - **`20`** runs on its own fixture instead of a conflict with bundled quotes, and its browser steps use two
+    page scripts, `notification-statuses-under-all.js` and `review-take-incoming.js`.
+  - **`20` step 9 no longer excuses a failure.** It accepted `500` from `/notifications` and `/import-review` on
+    a read-only data directory, as *a known pre-existing defect*, by asserting only that both answered alike.
+    It now asserts `200`, so it is red until #454. The guard did not see it: *known pre-existing defect* is
+    none of its phrases.
+  - **Tooling, with tests:** TestProbe's `json` gains `--sum-equals` and `--sum-greater-than`, and a `*` path
+    segment that reads every element of an array.
 - **Verified 2026-12-13** on `6884d432`: every `RepositoryStructureTests` and `AutomatedTestingSuiteTests` test
   passes (145), which holds rows 1, 2, 15's two guards and 16's index, smoke set and solution checks; row 15's
   two searches return nothing.
@@ -1028,11 +1047,46 @@ warnings, 0 errors. Boyscout pass on the touched C# files only.
 
 ### 12. T2
 
-**Status:** ⬜ Not started
+**Status:** ❌ Run 2026-12-21 to 2026-12-23, every document in scope. `import-and-staged-actions/20` step 9
+fails on #454, which decision I does not except, so row 12 does not pass. **Answered 2026-12-23: #503 waits for
+#454.** `overview.md` records it in both directions, and #454 moves up in the order of operations, beside
+#503's other blockers; #503 still comes first, for the reason step 10 gives.
 
-The smoke set plus every document step 6 changed, against a build of the branch once #438, #462, #469 and
-#472 have landed. Every step passes or is excepted by decision I, or this issue stays `In progress`
+The smoke set plus every document step 6 changed, against a build of the branch once #438, #462, #469, #472
+and #454 have landed. Every step passes or is excepted by decision I, or this issue stays `In progress`
 (decision D, ADR 029).
+
+**The smoke set, `import-and-staged-actions/11` and `startup-and-degradation/07`: the shared run of
+2026-12-21**, recorded in [#469's plan](469-applying-an-unknown-batch-answers-404-plan.md), step 10, and
+accepted for this step by the developer on 2026-12-23 instead of a second run. Every document passed except
+`startup-and-degradation/01`, whose step 3 failed as decision I lists it (#548); its steps 4 onward were not
+run. Between that run's build (`954de28e`) and `4d2f0471` nothing changed under `src/`, `tools/`, `scripts/`
+or `docker/`; `Directory.Packages.props` took Scalar.AspNetCore 3.6.0 and JsonSchema.Net 9.7.3. Of the smoke
+documents only `startup-and-degradation/06` changed its commands, and it passed in its new form on
+2026-12-22 (#472).
+
+**The other changed documents: run 2026-12-22 and 2026-12-23** against `quotinator:local` built from
+`4d2f0471`, each command as written, one at a time, stopping at the first failing step:
+
+| Document | Result |
+|---|---|
+| `api-surface/06` | Pass |
+| `backup/06`, `07`, `08` | Pass |
+| `notifications-and-changelog/14`, `15`, `16` | Pass |
+| `database-lifecycle/02` | Steps 1 to 6 pass. Step 7 fails, **excepted, owned by #404**: `2` exception lines where `0` is asserted. Steps 8 to 10 not run |
+| `database-lifecycle/05` | Steps 1 to 4 pass. Step 5 fails, **excepted, owned by #468**: all ten `/version` counts `0` after the API import. Step 6 not run |
+| `import-and-staged-actions/31` | Step 1 fails, **excepted, owned by #400**: it runs no command |
+| `import-and-staged-actions/16` | Steps 1 and 2 pass. Step 3 fails, **excepted, owned by #347**: every count and the stale list read `0`, and there is no evaluation line |
+| `import-and-staged-actions/17` | Step 1 passes. Step 2 fails, **excepted, owned by #347**: nothing pending or stale, and there is no evaluation line. Step 3 not run |
+| `import-and-staged-actions/33`, `34` | Pass |
+| `import-and-staged-actions/20` | Steps 1 to 8 pass. Step 9 fails, **not excepted, owned by #454**: on a read-only data directory `/notifications` answers `500` where `200` is asserted. The step's later commands not run |
+
+**`20` was run three times.** The first two stopped on faults in the document, corrected before the next run
+from step 1: it filtered the batch list on `seed` where files in `imports/` are `userseed`, and its page script
+counted a confirmation naming the same file as a review alert. The table gives the third run.
+
+No other step failed. Each document run on `4d2f0471` that runs a command records its reading in its
+*Observed effect*.
 
 ### 13. Changelog
 

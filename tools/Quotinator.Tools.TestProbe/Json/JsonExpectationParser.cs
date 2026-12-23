@@ -30,12 +30,14 @@ internal static class JsonExpectationParser
         ["--equals-field"] = JsonExpectationKind.EqualToField,
         ["--length-equals-field"] = JsonExpectationKind.LengthEqualToField,
         ["--length-equals"] = JsonExpectationKind.LengthEquals,
+        ["--sum-equals"] = JsonExpectationKind.SumEqualTo,
+        ["--sum-greater-than"] = JsonExpectationKind.SumGreaterThan,
     };
 
     /// <summary>
     /// The expectations named by <c>--equals</c>, <c>--contains</c>, <c>--present</c>, <c>--absent</c>,
     /// <c>--not-empty</c>, <c>--greater-than</c>, <c>--equals-field</c>, <c>--length-equals-field</c>,
-    /// <c>--length-equals</c>, <c>--equals-xml</c>, <c>--equals-json</c>, <c>--greater-than-json</c>,
+    /// <c>--length-equals</c>, <c>--sum-equals</c>, <c>--sum-greater-than</c>, <c>--equals-xml</c>, <c>--equals-json</c>, <c>--greater-than-json</c>,
     /// <c>--length-equals-json</c> and <c>--distinct-length-equals-json</c>, in no particular order, and one
     /// error per option that could not be read.
     /// <c>--equals-xml</c> and the four <c>-json</c> forms compare against a value read from the named file
@@ -110,7 +112,9 @@ internal static class JsonExpectationParser
                 value = expected;
             }
 
-            if (kind is JsonExpectationKind.GreaterThan or JsonExpectationKind.LengthEquals or JsonExpectationKind.DistinctLengthEquals && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
+            if (kind is JsonExpectationKind.GreaterThan or JsonExpectationKind.LengthEquals or JsonExpectationKind.DistinctLengthEquals
+                    or JsonExpectationKind.SumEqualTo or JsonExpectationKind.SumGreaterThan
+                && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
             {
                 problems.Add($"{option} needs a number after '=', got '{value}'");
                 continue;

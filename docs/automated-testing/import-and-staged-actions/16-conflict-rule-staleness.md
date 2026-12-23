@@ -1,4 +1,4 @@
-# A rule whose recorded snapshot no longer matches reality stages Stale, not Decided
+# A reseed of the bundled files finds no stale conflict rule, and says it looked
 
 **Smoke:** no
 **Environment:** Fresh
@@ -9,50 +9,42 @@
 
 Each field a `ConflictResolutionRule` governs records its own `recordedIncomingValue`: the value that
 field's incoming side held when the rule was authored (ADR 023). When that no longer matches the current
-staging run's real incoming value, the rule is never silently reapplied: the action stages `Stale`. A
-field with no recorded value at all stages `Stale` too, since it can never be confirmed fresh.
+staging run's real incoming value, the rule is never silently reapplied: the action stages `Stale`.
 
-The entry-level `existingRecord`/`incomingRecord` snapshots are documentation only and are not read by
-the matching logic; `existingRecord` has never been (#374), and `incomingRecord` stopped being read
-when #420 moved the value onto the field it governs.
+The shipped rule files are correct, so a reseed of the bundled files must find none. This document checks
+that, and that the application says it compared the rules at all.
 
 Beyond the Fresh profile: **a reseed is required; the profile's own first boot cannot exercise this.**
-A brand-new database only ever stages `Add` actions, because nothing exists yet to conflict with.
-`POST /admin/database/reseed` re-plans every bundled file against the now-populated database and
-genuinely exercises the `Modify`/rule path, the same thing a real redeployment against an
-already-seeded volume does. This test issues that reseed itself, in the steps below.
+`POST /admin/database/reseed` re-plans every bundled file against the now-populated database, the same
+thing a real redeployment against an already-seeded volume does. This test issues that reseed itself.
 
 ## Determinism
 
-**Wait for the full bundled seed before querying.** A `status=stale` or `status=pending` check against
-a container still working through its multi-file seed reads a partially-seeded, misleading state. The
-profile's own readiness poll is what gates that.
+**The bundled content is this document's subject**: whether a shipped rule has gone out of date can only be
+asked of the shipped files. No count of it is asserted: the number of reports is compared with the number
+of batches the first seed created, in the same run.
 
-**The shipped rule files are correct, so the bundled corpus alone can only ever show an empty list.**
-That is the negative case, and step 3 asserts it with three readings that rule out a false empty. The
-positive case is step 4, which makes staleness actually fire, and the document is not a pass without
-both: an absence assertion on its own is equally satisfied by a mechanism that is entirely broken.
+**The profile's own readiness poll gates the seed.** A `status=stale` check against a container still
+working through its files reads a partially-seeded, misleading state.
 
-**Step 4 owns its input and never touches shipped data.** It builds the stale condition out of the
-application's own mechanisms, per the suite index's *A test that needs a defective input must own that
-input*. Editing a bundled rule file and rebuilding the image reaches the same state and is the
-anti-pattern that section names: the mutation bakes into the shared `quotinator:local` tag, so every
-sibling test on that tag runs data that is not in the repository.
+**The empty list is explained by the reseed's own response, never by the audit trail.** Measured
+2026-11-13, a count of `Purged` audit rows proved nothing: the seed writes one for every batch whatever it
+removed. The reseed's response says so directly, file by file (#348).
 
-**The empty list is explained by the reseed's own response, never by the audit trail.** This document
-used to count `Purged` audit rows before and after the reseed, as proof that action rows existed and were
-removed. Measured 2026-11-13, that proved nothing: the seed writes a `Purged` row for every batch whatever
-it removed, and a reseed of the unchanged bundled corpus stages no action at all. The reseed's response
-says so directly, file by file (#348).
+## Explicitly not covered here
+
+**That a rule which has gone out of date stages `Stale`**:
+[`33`](33-an-out-of-date-conflict-rule-stages-stale.md) proves it on files of its own, with a rule that
+still holds beside it. It was this document's step 4 until 2026-12-23, where the failure of step 3 kept it
+from ever being run (#503).
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-16 --port 18616
-$key  = @{'X-Api-Key' = 'smoketest'}
-$base = "http://localhost:18616/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-16-out --create-directory C:\repos\Quotinator\.claude\temp\qt-import-16-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-16 --port 18616 --image quotinator:local
 ```
 
 **Expected:** the app reports healthy, so the bundled seed has finished.
@@ -62,174 +54,79 @@ never became healthy.
 
 ### 2. Confirm the bundled seed produced content
 
-```powershell
-(Invoke-RestMethod "$base/version").database
+```
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18616/api/v1/quotes?page=1&pageSize=1" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-16-out\quotes.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-16-out\quotes.json --greater-than totalCount=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18616/api/v1/import/batches?type=seed&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-16-out\seed-batches.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-16-out\seed-batches.json --greater-than totalCount=0
 ```
 
-**Expected:** non-zero counts: the container is no longer working through its multi-file seed, so a
-reseed re-plans against a populated database rather than an empty one.
+**Expected:** at least one quote and at least one seed batch, so the reseed re-plans against a populated
+database rather than an empty one.
 
-### 3. Reseed, then list the stale actions
+**On failure:** nothing was seeded, and a reseed would stage only additions. Stop.
 
-```powershell
-$reseedBody = Join-Path $env:TEMP "qt-import-16-reseed.json"
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/admin/database/reseed" --expect 200 --body-out $reseedBody | Out-Null
-$reports = @((Get-Content $reseedBody -Raw | ConvertFrom-Json).reports)
-$counts  = @($reports | ForEach-Object { $_.entityTypes.PSObject.Properties.Value })
-"reportFiles=$($reports.Count) staged=$(($counts | ForEach-Object { $_.pending + $_.stale + $_.modified + $_.blocked } | Measure-Object -Sum).Sum)"
+### 3. Reseed, and confirm no rule is stale and that the rules were compared
 
-$log = docker logs qt-import-16 2>&1 | Out-String
-$log -split "`n" | Select-String -SimpleMatch 'rule staleness evaluated'
-
-"stale=$((Invoke-RestMethod "$base/import/actions?status=stale&pageSize=0").totalCount)"
-Remove-Item $reseedBody -ErrorAction SilentlyContinue
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18616/api/v1/admin/database/reseed --expect 200 --status --timeout 300 --body-out C:\repos\Quotinator\.claude\temp\qt-import-16-out\reseed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-16-out\reseed.json --length-equals-json reports=C:\repos\Quotinator\.claude\temp\qt-import-16-out\seed-batches.json#totalCount --sum-equals reports.*.entityTypes.*.pending=0 --sum-equals reports.*.entityTypes.*.stale=0 --sum-equals reports.*.entityTypes.*.modified=0 --sum-equals reports.*.entityTypes.*.blocked=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18616/api/v1/import/actions?status=stale&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-16-out\stale.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-16-out\stale.json --equals totalCount=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-16 --pattern "rule staleness evaluated" --at-least 1
 ```
 
-**Expected:** the reseed returns `200`; its response carries one report per bundled file
-(`reportFiles` non-zero) and `staged=0`, every entity's `pending`, `stale`, `modified` and `blocked`
-reading `0`; a line states that rule staleness was **evaluated** and over how many rules; and `stale=0`.
+**Expected:** the reseed answers `200` with one report per batch the first seed created, and every
+report's `pending`, `stale`, `modified` and `blocked` counts add up to `0`; the stale list is empty; and
+the log holds a line stating that rule staleness was **evaluated**.
 
 **Each reading rules out a different way of producing that empty list**, which is why an empty list on
 its own establishes nothing:
 
 | Reading | Rules out |
 |---|---|
-| One report per bundled file in the reseed's response | The reseed never re-planned anything |
-| `staged=0` in that response | Stale actions were staged and then removed, leaving an empty list behind: the reseed staged none, and a batch is purged only once nothing in it is pending, blocked or stale |
+| One report per seeded file in the reseed's response | The reseed never re-planned anything |
+| Every count `0` in that response | Stale actions were staged and then removed, leaving an empty list behind: the reseed staged none |
 | Evaluation line present | The mechanism never compared the rules at all |
 
-**`stale=0` in the report cannot carry the last one.** It is produced identically by *compared the
-shipped rules, none had drifted* and by *never compared anything*: a count of zero is not evidence
-that something looked.
+**`stale=0` cannot carry the last one.** It is produced identically by *compared the shipped rules, none
+had drifted* and by *never compared anything*.
 
-**On failure:** `reportFiles=0` means the reseed did not re-plan, a setup failure, not a staleness
-result; stop. `staged` above `0` means the bundled corpus itself now conflicts with the stored data, and
-`stale=0` no longer stands for anything: read which file and entity carry the count. A missing evaluation
-line fails this step: nothing then shows that the rules were compared, so neither the report nor the empty
-list establishes that the mechanism ran. The application does not yet say so, which is
+**On failure:** a different number of reports means the reseed did not re-plan every file, a setup failure
+rather than a staleness result. A sum above `0` means the bundled files now conflict with what they
+themselves loaded: read which report and entity type carry it. A missing evaluation line fails this step:
+nothing then shows that the rules were compared, which is
 [#347](https://github.com/DutchJaFO/Quotinator/issues/347)'s to fix; see the index's *When the expected
-situation does not occur*, cause 3. In every case, stop: do not run step 4.
-
-### 4. Make staleness fire, and confirm it does
-
-Step 3 can only ever show an absence. This step produces the opposite outcome in the same run, built
-entirely from the application's own mechanisms, so nothing outside the test changes and the `DELETE`
-below clears it.
-
-The condition needs two things at once: a rule whose recorded value no longer matches the bundled
-file's incoming value, **and** a live conflict on that same field, since a rule is only judged when it
-is consulted, and it is only consulted when the field actually disagrees.
-
-```powershell
-$fixture = Join-Path $env:TEMP "qt-import-16-fixture"
-$ruleFile = 'quotinator-curated-conflict-rules.json'
-
-# A conflict against a real curated quote, decided, with a rule generated from that snapshot.
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports $fixture
-$quoteId = (Get-Content (Join-Path $fixture "conflicting.json") -Raw | ConvertFrom-Json).quotes[0].id
-$batch1  = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-              --file (Join-Path $fixture "conflicting.json") --duplicate-resolution review --expect 202 `
-            | ConvertFrom-Json).batchId
-$action1 = (Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batch1&pageSize=0").items[0].id
-Invoke-RestMethod -Method Post -Uri "$base/import/actions/$action1/decide" -Headers $key `
-  -ContentType 'application/json' -Body '{"quoteText":{"choice":"keep"}}' | Out-Null
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/rules/conflict/generate?fileName=$ruleFile&origin=Bundled&batchId=$batch1" --expect 200 | Out-Null
-
-# Move the stored value away from both, so the reseed finds a real conflict on that field.
-# Derived from the first fixture so only the text differs; nothing about the quote is restated here.
-$second = Get-Content (Join-Path $fixture "conflicting.json") -Raw | ConvertFrom-Json
-$second.quotes[0].quote = "A second deliberately different text, staged after the rule was generated."
-$second | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $fixture "second.json") -Encoding utf8
-$batch2  = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-              --file (Join-Path $fixture "second.json") --duplicate-resolution review --expect 202 `
-            | ConvertFrom-Json).batchId
-$action2 = (Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batch2&pageSize=0").items[0].id
-Invoke-RestMethod -Method Post -Uri "$base/import/actions/$action2/decide" -Headers $key `
-  -ContentType 'application/json' -Body '{"quoteText":{"choice":"replace"}}' | Out-Null
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import/actions/apply?batchId=$batch2" --expect 200 --status | Out-Null
-
-$reseedBody = Join-Path $env:TEMP "qt-import-16-reseed.json"
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/admin/database/reseed" --expect 200 --body-out $reseedBody | Out-Null
-$counts = @(@((Get-Content $reseedBody -Raw | ConvertFrom-Json).reports) | ForEach-Object { $_.entityTypes.PSObject.Properties.Value })
-"staged=$(($counts | ForEach-Object { $_.pending + $_.stale + $_.modified + $_.blocked } | Measure-Object -Sum).Sum) reportedStale=$(($counts | Measure-Object -Property stale -Sum).Sum)"
-Remove-Item $reseedBody -ErrorAction SilentlyContinue
-"stale=$((Invoke-RestMethod "$base/import/actions?status=stale&pageSize=0").totalCount)"
-(Invoke-RestMethod "$base/import/actions?status=stale&pageSize=0").items |
-  Select-Object entityId, actionType, status
-```
-
-**Expected:** the reseed's response reports `reportedStale=1` and `staged` above `0`, and `stale=1`, the
-row a `Modify` on `$quoteId` with status `Stale`. The response's counts are step 3's reading, so this is
-also its control: the same sum that read `0` there reads above `0` once something is staged. The rule recorded
-the first fixture's text; the reseed offers the curated file's own text; the two differ, so the rule is
-refused rather than reapplied.
-
-**The rule file must be the one that governs the quote.** Each bundled file's rule file governs only
-that file's own batch, so a rule generated into a different file's rule file is never consulted and
-this step reports `stale=0` for a reason that has nothing to do with staleness. The fixture targets a
-curated quote, so the rule file is the curated one.
-
-**On failure:** `stale=0` means either the rule was never consulted (wrong rule file, or the stored
-value never diverged so the reseed found no conflict) or staleness is genuinely broken. Check that the
-`generate` call returned `rulesAdded=1` and that the quote's stored text is the second fixture's before
-reading the zero as a staleness result.
-
-### 5. Remove the override
-
-```powershell
-dotnet script scripts/testing/http.csx -- --method DELETE `
-  --url "$base/import/rules/conflict?fileName=$ruleFile&origin=Bundled" --expect 204 --status
-Remove-Item $fixture -Recurse -Force -ErrorAction SilentlyContinue
-```
-
-**Expected:** `204`. The override is registered state, and a test leaves nothing behind that another
-did not ask for.
+situation does not occur*, cause 3. In every case, stop.
 
 ## Observed effect
 
-**Measured 2026-11-13** against `quotinator:local` built from `5285a211`'s tree, after step 3 moved off the
-audit trail (#348). Step 3: the reseed's response carried `5` file reports and `staged=0`; `stale=0`; no
-evaluation line, the #347 gap. Step 4: the reseed's response read `staged=1 reportedStale=1`, and the
-stale list held the `Modify` on `588334be-…`.
+**Measured 2026-12-23** against `quotinator:local`, a `4d2f0471` build: `5` seed batches and `795` quotes.
+The reseed's response carried `5` file reports, whose pending, stale, modified and blocked counts each added
+up to `0` over `21` entity types; the stale list was empty. The log held `0` evaluation lines, so step 3
+failed there: the #347 gap.
 
-**Measured 2026-10-06**, step 4: `stale=1`, a `Modify` on the curated Airplane! quote
-(`588334be-…`) with status `Stale`, after the rule recorded the first fixture's text and the reseed
-offered the curated file's own. This is also what establishes that staleness still fires after #420
-moved the recorded value onto the field it governs, which step 3's empty list cannot show.
-
-**Step 3 live-verified 2026-07-26 against a genuine, pre-existing data bug this mechanism caught on its
-first real run, not a contrived fixture.**
-
-`nikhilnamal17-conflict-rules.json`'s Zootopia rule (`entityId: 10e3fb48-…`, governing `quoteText`
-with `Keep`) had its snapshot recorded with a straight apostrophe (`Life's`), while the real bundled
-`NikhilNamal17_popular-movie-quotes.json` entry uses a curly one. A genuine drift between
-the rule's recorded assumption and reality, caught by the mechanism rather than by review.
+**Live-verified 2026-07-26 against a genuine, pre-existing data bug this mechanism caught on its first
+real run, not a contrived fixture.** `nikhilnamal17-conflict-rules.json`'s Zootopia rule
+(`entityId: 10e3fb48-…`, governing `quoteText` with `Keep`) had its snapshot recorded with a straight
+apostrophe (`Life's`), while the real bundled `NikhilNamal17_popular-movie-quotes.json` entry uses a curly
+one. A genuine drift between the rule's recorded assumption and reality, caught by the mechanism rather
+than by review.
 
 ## Canary
 
-**Step 4 is the control, and this document could not fail before it existed.** Step 3 reads an empty
-stale list, which a working staleness check, a disabled one, a failed reseed and a regressed `status=`
-filter all produce alike. Step 4 makes staleness actually fire and confirms it, so step 3's emptiness
-becomes a statement about this seed rather than about whether the mechanism is alive at all.
-
-A run that reports step 3 green without step 4 has measured nothing.
-
-For the pre-fix form, build the commit before
-[#153](https://github.com/DutchJaFO/Quotinator/issues/153)'s first code change, under a distinct tag,
-and run step 4 against it: a rule whose recorded snapshot no longer matches reality is applied there
-rather than staged `Stale`, which is the defect.
+**[`33`](33-an-out-of-date-conflict-rule-stages-stale.md) is the control.** This document reads an empty
+stale list, which a working staleness check, a disabled one and a regressed `status=` filter all produce
+alike. `33` makes staleness fire and reads it through the same list.
 
 **Step 3 fails on every build until [#347](https://github.com/DutchJaFO/Quotinator/issues/347)** makes the
-evaluation observable: `stale=0` is produced identically by *compared the rules, none drifted* and by
-*never compared anything*, and nothing yet says which happened.
-
-Pin `Quotinator__AutoPurgeBundledImportActions` for every run. An empty list produced by auto-purge
-cannot be told from one produced by the behaviour under test.
+evaluation observable, so every build before that fix is this document's canary.
 
 ## Cleanup
 
-```powershell
-Remove-Item (Join-Path $env:TEMP "qt-import-16-fixture") -Recurse -Force -ErrorAction SilentlyContinue
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-16
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-16
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-16-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

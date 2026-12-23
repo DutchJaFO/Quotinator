@@ -267,17 +267,17 @@ first of those and checks both halves: the notices are gone and a backup is poss
 
 ## Observed effect
 
-**Measured 2026-12-09** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `cb28b3f2`, every command run as written, the page read through one browser session
+**Measured 2026-12-23** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, the page read through one browser session
 opened in step 7 and closed after step 11's log read, before the cleanup's stop: every step and the
 cleanup passed, with the readings in the table below. Step 7's crop holds the whole row, the caution
 directly under *Back up, then reseed*.
 
 | Step | Observed |
 |---|---|
-| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4698112` bytes; `0` open quota warnings |
-| 3 | `reserveInUse = true` and `canBackUp = true`, `81201234` bytes left below the ceiling |
-| 4 | a second backup of `4698112` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.0 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
+| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4722688` bytes; `0` open quota warnings |
+| 3 | `reserveInUse = true` and `canBackUp = true`, `81176658` bytes left below the ceiling |
+| 4 | a second backup of `4722688` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.1 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
 | 5 | `0` exceptions; `1` open warning after the restart, `resolution` absent |
 | 6 | reset `200`; `1` open warning, `resolution` absent; the reseed row *The database holds no quotes* with `backupCaution = true` and `["backupthenreseed"]`; `0` rows offering an action without the caution |
 | 7 | `innerHeight = 1100`, `cautioned = 1`, buttons *Back up, then reseed* and *Dismiss*, `visible = true` |

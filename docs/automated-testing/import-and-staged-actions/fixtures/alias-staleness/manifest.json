@@ -1,0 +1,9 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "original.json", "name": "test/alias-staleness-original" },
+    { "file": "renamed-source.json", "name": "test/alias-staleness-renamed-source", "duplicateResolution": { "default": "newest-wins" } },
+    { "file": "outdated-alias.json", "name": "test/alias-staleness-outdated-alias", "sourceAliasFile": "outdated-alias-aliases.json" },
+    { "file": "current-aliases.json", "name": "test/alias-staleness-current-aliases", "sourceAliasFile": "current-aliases-aliases.json" }
+  ]
+}

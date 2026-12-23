@@ -513,6 +513,29 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/current-aliases.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/current-aliases-aliases.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/original.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/review-alert/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/conflicting-1.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/conflicting-2.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/original.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/current-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/current-rule-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/original.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule-rules.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/">
     <File Path="docs/automated-testing/import-and-staged-actions/01-staged-action-review-workflow.md" />
     <File Path="docs/automated-testing/import-and-staged-actions/02-two-phase-decide-apply-reversal.md" />
@@ -546,6 +569,8 @@
     <File Path="docs/automated-testing/import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md" />
     <File Path="docs/automated-testing/import-and-staged-actions/31-bundled-files-match-their-converters.md" />
     <File Path="docs/automated-testing/import-and-staged-actions/32-a-first-boot-seed-reports-what-it-loaded.md" />
+    <File Path="docs/automated-testing/import-and-staged-actions/33-an-out-of-date-conflict-rule-stages-stale.md" />
+    <File Path="docs/automated-testing/import-and-staged-actions/34-an-alias-to-a-renamed-source-stages-stale.md" />
   </Folder>
   <Folder Name="/docs/security/">
     <File Path="docs/security/README.md" />
@@ -610,12 +635,14 @@
     <File Path="scripts/testing/page-scripts/notification-row.js" />
     <File Path="scripts/testing/page-scripts/notification-row-by-text.js" />
     <File Path="scripts/testing/page-scripts/notification-rows-by-kind.js" />
+    <File Path="scripts/testing/page-scripts/notification-statuses-under-all.js" />
     <File Path="scripts/testing/page-scripts/notifications-page-rows.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal-cancel.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal-confirm.js" />
     <File Path="scripts/testing/page-scripts/overshoot-reset-control.js" />
     <File Path="scripts/testing/page-scripts/reserve-caution.js" />
+    <File Path="scripts/testing/page-scripts/review-take-incoming.js" />
   </Folder>
   <Folder Name="/scripts/hooks/">
     <File Path="scripts/hooks/README.md" />

@@ -87,6 +87,32 @@ public sealed class JsonExpectationParserTests
     }
 
     [TestMethod]
+    public void Parse_SumEquals_ReadsPathAndNumber()
+    {
+        IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(["--sum-equals", "reports.*.stale=0"], out _);
+
+        Assert.AreEqual(new JsonExpectation(JsonExpectationKind.SumEqualTo, "reports.*.stale", "0"), parsed[0]);
+    }
+
+    [TestMethod]
+    public void Parse_SumGreaterThan_ReadsPathAndNumber()
+    {
+        IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(["--sum-greater-than", "items.*.recordCount=0"], out _);
+
+        Assert.AreEqual(new JsonExpectation(JsonExpectationKind.SumGreaterThan, "items.*.recordCount", "0"), parsed[0]);
+    }
+
+    [TestMethod]
+    [DataRow("--sum-equals")]
+    [DataRow("--sum-greater-than")]
+    public void Parse_SumWithoutANumber_IsAnError(string option)
+    {
+        _ = JsonExpectationParser.Parse([option, "items.*.recordCount=many"], out IReadOnlyList<string> errors);
+
+        Assert.AreEqual($"{option} needs a number after '=', got 'many'", errors.Single());
+    }
+
+    [TestMethod]
     public void Parse_SeveralOptions_ReturnsOneExpectationEach()
     {
         IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(

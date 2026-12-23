@@ -108,8 +108,8 @@ is wrong. An extra button means an action was wired to a notification that has n
 
 ## Observed effect
 
-**Measured 2026-12-10** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `681559d7`, every command run as written, the page read through one browser session opened
+**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, the page read through one browser session opened
 in step 3 and closed in the cleanup after its log read and before its stop, with the readings below. The
 row's reading reported `visible: true`.
 

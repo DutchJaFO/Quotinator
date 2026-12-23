@@ -107,10 +107,10 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 
 ## Observed effect
 
-**Measured 2026-11-16** against `quotinator:local` built from `2fd67742`, as steps of
-[`03`](03-reset-is-a-full-wipe.md) before #503 moved them here: after the seed, `/version` read the fixture's counts, and
-`0` after Reset. Straight after the API import, `/version` read `0` for all ten counts while the list endpoints returned
-the rows, as #468 describes, and `0` after Reset, which a stale counter also reads.
+**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`), every command run
+as written, one at a time. Steps 1 to 4 passed: after the seed, `/version` read the fixture's counts, and `0` after
+Reset; the API import answered `200`. Step 5 failed: straight after that import, `/version` read `0` for all ten counts,
+as #468 describes. The run stopped there, so step 6 was not run.
 
 ## Canary
 

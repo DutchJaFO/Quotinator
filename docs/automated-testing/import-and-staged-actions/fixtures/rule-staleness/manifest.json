@@ -1,0 +1,8 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "original.json", "name": "test/rule-staleness-original" },
+    { "file": "outdated-rule.json", "name": "test/rule-staleness-outdated-rule", "ruleFile": "outdated-rule-rules.json" },
+    { "file": "current-rule.json", "name": "test/rule-staleness-current-rule", "ruleFile": "current-rule-rules.json" }
+  ]
+}

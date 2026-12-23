@@ -234,8 +234,8 @@ migration would satisfy them all without this one. It is the restart the reason 
 
 ## Observed effect
 
-**Measured 2026-12-08** against `quotinator:local` (image `649b9dcf026c`), with the scripts from the
-working tree on `806dce1f`, every command run as written, pages read through one browser session per run
+**Measured 2026-12-23** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time, pages read through one browser session per run
 of the container, each closed after the log read and before the stop: every step and the cleanup passed,
 with the readings in the table below, and no `[Runtime - Exception]` line at any read. Step 3's dialog
 read `visible: true`, and the crop holds the whole dialog. Its
