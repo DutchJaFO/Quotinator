@@ -107,7 +107,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#389](https://github.com/DutchJaFO/Quotinator/issues/389) | A staged review batch cannot be discarded once the planner has staged a no-op in it as Applied | In progress | T1 ✅ T2 ⬜ | [389-discard-keeps-plan-time-no-ops-plan.md](389-discard-keeps-plan-time-no-ops-plan.md) |
 | [#390](https://github.com/DutchJaFO/Quotinator/issues/390) | A reseed imports the file list captured at startup, not the files currently in either folder | Planning | T1 ⬜ T2 ⬜ | none |
 | [#482](https://github.com/DutchJaFO/Quotinator/issues/482) | A Reset cannot rebuild a database SQLite cannot read | In progress | T1 ✅ T2 ⬜ | [482-reset-rebuilds-an-unreadable-database-plan.md](482-reset-rebuilds-an-unreadable-database-plan.md) |
-| [#503](https://github.com/DutchJaFO/Quotinator/issues/503) | A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through | In progress | T2 ✅ | [503-a-failing-t2-step-blocks-the-issue-plan.md](503-a-failing-t2-step-blocks-the-issue-plan.md) |
+| [#503](https://github.com/DutchJaFO/Quotinator/issues/503) | A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through | Waiting for release | T1 ✅ T2 ✅ | [503-a-failing-t2-step-blocks-the-issue-plan.md](503-a-failing-t2-step-blocks-the-issue-plan.md) |
 | [#501](https://github.com/DutchJaFO/Quotinator/issues/501) | notifications-and-changelog/03 prints the database values it expects without asserting them | Planning | T1 ⬜ T2 ⬜ | none |
 | [#502](https://github.com/DutchJaFO/Quotinator/issues/502) | The canaries of backup/03 and backup/04 name readings their canary build does not produce | Planning | T1 ⬜ T2 ⬜ | none |
 | [#490](https://github.com/DutchJaFO/Quotinator/issues/490) | Check every database in layers, cheapest first, at startup, before a Reset, and on demand | In progress | T1 ✅ T2 ⬜ | [490-layered-database-check-plan.md](490-layered-database-check-plan.md) |
@@ -201,7 +201,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #371 ─── (none); T2 blocked by #503: In progress
 #368 ─── depends on #303, #304, #390: Planning
 #482 ─── (none); blocks #327, #348, #457; T2 blocked by #503, #502: In progress
-#503 ─── depends on #438, #462, #469, #472, #454; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: In progress
+#503 ─── depends on #438, #462, #469, #472, #454; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: Waiting for release
 #501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
 #490 ─── depends on #501, #502, #503, #469, #472, #438; blocks #457, #491, #492, #493: In progress
@@ -226,7 +226,7 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 
 | # | Issue | Reason |
 |---|-------|--------|
-| 1 | **#503** 🚧 | In progress |
+| 1 | **#503** ✅ | Waiting for release |
 | 2 | **#438** ✅ | Waiting for release |
 | 3 | **#469** ✅ | Waiting for release |
 | 4 | **#472** ✅ | Waiting for release |

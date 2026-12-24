@@ -1,24 +1,35 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** In progress
+**Status:** Waiting for release
 **GitHub issue:** #503
-**Tiers required:** T2
+**Tiers required:** T1, T2
 **Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490.
 
 ---
 
 ## Next action
 
-**Finish the *Waiting for release* checks in `checklist.md`:** a comment on the GitHub issue recording decision I's
-exceptions, which its body does not mention, and its Definition of done ticked. Then the status moves. The T2 has run in full and its record is in step 12: every step that ran
-passes or is excepted by decision I, `import-and-staged-actions/20` included, since #454's fix was merged.
-Steps 1 to 13 are done, and every
-verification row passes: step 7's run on the .NET 11 build (2026-12-18) passes rows 6 and 16, the
-reviews of steps 8, 9 and 10 (2026-12-19) pass rows 7, 8 and 14, and step 11's run passes rows 9 and 10. Step
-13 follows step 12; the owners outside this milestone are excepted by decision I (2026-12-19, extended
-2026-12-21). Decisions A to G were all answered on 2026-11-21, H on 2026-11-22 and I on
-2026-12-19, and no question is open. The comment on #438 that decision G calls for was posted the same day. The plan is built against
-`5bfb43f6` (2026-11-21).
+**Wait for the release, then `checklist.md` → *Released*.** Every step is done and every Verification row is ✅.
+T2 passes, with the failures decision I excepts (step 12), and T1 is step 14's. No question is open.
+
+The *Waiting for release* checklist was completed on 2026-12-24:
+
+- **Dependencies:** #438, #454, #462, #469 and #472 are all at *Waiting for release*.
+- **The issue:** a comment records decision I's exceptions, and its Definition of done is ticked except the
+  closing comment.
+- **Boyscout:** step 11's pass; no code file outside its list has been touched since.
+- **Process gaps:** three, each settled by the developer. The T2 README did not say which paths a run in another
+  checkout uses (`795931e5`), nor when issues share one T2 run (`95320f64`), and `checklist.md` and `release.md`
+  asked more of T1 than `release-verification.md` does (`35905b54`).
+
+---
+
+## Scope changes
+
+**Six failing T2 steps, owned by issues outside this milestone, block no issue in *Notification system*.** The
+issue says a known failure in an issue's T2 scope blocks that issue. Decision I excepts these six, for this
+milestone only, by the developer's explicit permission. The issue's comment of 2026-12-24 says the same.
+Its requirements are otherwise unchanged.
 
 ---
 
@@ -1110,6 +1121,18 @@ cannot be written, and none of them tests the key ring.
 Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` in lockstep; no highlight.
 Written after step 12.
 
+### 14. T1
+
+**Status:** ✅ Done: the developer's start of 2026-12-23, accepted for this issue on 2026-12-24.
+
+The developer started the application in Visual Studio from `feature/notification-system` at `d0c560b4`, and its
+log reached *Quotinator ready* with no error
+([#454's plan](454-pages-render-without-the-configured-key-ring-plan.md), step 9). That build held all of this
+issue's code. Since then nothing has changed under `src/`, `tools/`, `scripts/`, `docker/` or `tests/`, nor any
+package version; of the files the application reads, only the three changelog files changed.
+
+This plan declared T2 alone until 2026-12-24, which `release-verification.md` never allows.
+
 ---
 
 ## Verification
@@ -1132,3 +1155,4 @@ Written after step 12.
 | 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |
 | 16 | ✅ | `import-and-staged-actions/31` and `database-lifecycle/05` exist, are not smoke, are indexed and in the solution, and each fails only at the step its owner holds; `import-and-staged-actions/32` exists, is smoke, is indexed and in the solution, and passes | Unit test + Live | `RepositoryStructureTests` passes (index, smoke set, solution); step 7's record shows doc 31 failing at its only step (#400) and doc 05 at the imported `/version` read (#468), and docs 14, 19, 32 and 03 passing every step |
+| 17 | ✅ | T1: the application starts | Live | Step 14, the developer's own start |
