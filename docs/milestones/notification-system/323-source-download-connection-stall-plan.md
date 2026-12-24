@@ -1,13 +1,24 @@
 # #323 — Source download: a stalled connection attempt outlives its request and fails every other source on the same host
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #323
 **Tiers required:** T1, T2
 **Depends on:** none.
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- The issue asks that a stalled connection fails faster than the 30 second request budget. The limits are now
+  60 and 90 seconds, changed under #325. The developer decides whether that stands; if it does, it needs a
+  Scope changes section here and a comment on the issue.
+- No test covers the default limits, or that the connection limit stays below the request limit.
+- The changelog says the long wait is fixed and that the limits were ten and thirty seconds. No release had a
+  ten second limit.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

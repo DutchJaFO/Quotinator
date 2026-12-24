@@ -1,6 +1,6 @@
 # #371: Notify that the database was created, and that migrations were applied
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #371
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -9,7 +9,18 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Both notifications are written only while the application is healthy, from facts held in memory. If the
+  start that created or migrated the database ends degraded, they are never written.
+- Four migration descriptions name the wrong version: data 2 and application 4 bring a database from v1.7.2 to
+  v1.8.2, and data 3 and application 5 from v1.8.2 to v1.8.3. Application 4 also says characters are merged by
+  the person who played them; they are merged by name.
+- This plan has no Scope changes section and the issue has no comment, though the expected tests changed.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `notifications-and-changelog/14`, `15` and `16`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

@@ -1,6 +1,6 @@
 # #307 — Changelog highlights: mark specific entries as notification-worthy
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #307
 **Tiers required:** T1, T2
 **Depends on:** #80.
@@ -9,7 +9,16 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- The issue's box "All expected tests start red" cannot be ticked: the code was written before the tests. This
+  plan does not say so. The developer decides how the issue closes with it.
+- The Verification table has two rows numbered 7 and a paragraph that splits it, and the plan both requires T1
+  and says no tier applies.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

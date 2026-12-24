@@ -1,6 +1,6 @@
 # #350: A schema-version overshoot runs healthy instead of degrading, on a schema whose shape is unknown
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #350
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -9,7 +9,17 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- The changelog highlight says nothing out of the database is shown and that every reachable page offers the
+  way out. The counts are still shown until #428 lands, `/about` offers nothing, and no page offers a restore.
+- `IDatabaseInitializer.SchemaVersionOvershootDetected` still describes the schema as complete.
+- The Scope changes section and the issue's comment do not both record the repair control, the restore left to
+  #444, and #490's change to what the messages say.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `startup-and-degradation/06`, `notifications-and-changelog/14` and `15`, and `backup/06`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

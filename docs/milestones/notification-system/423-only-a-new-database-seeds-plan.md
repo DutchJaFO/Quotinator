@@ -1,6 +1,6 @@
 # #423: Seeding fills any empty database, so a reset is undone by the next restart
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #423
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -9,7 +9,18 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- A first start interrupted after the database is created, but before its quotes are loaded, leaves a database
+  that no later start loads. Before this change the next start loaded it. No test covers it.
+- A changed source after a reset gives a recommendation saying the database already held quotes, which is
+  untrue there.
+- The scope change about databases that never held content is not on the issue, and it relies on a
+  notification that is no longer raised.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `backup/06` and `notifications-and-changelog/14`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

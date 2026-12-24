@@ -1,13 +1,22 @@
 # #326 — Startup crashes instead of degrading when the data directory is read-only and a migration is pending
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #326
 **Tiers required:** T1, T2
 **Depends on:** none.
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Row 11 is no longer true: since #490 a read-only data directory always degrades, whatever sidecar files are
+  present.
+- The issue has no comment for this plan's Scope changes, nor for #454's in-memory key ring, which replaced
+  the decision in step 6.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `startup-and-degradation/05`, `10` and `11`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

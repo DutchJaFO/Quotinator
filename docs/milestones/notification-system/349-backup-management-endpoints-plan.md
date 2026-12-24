@@ -1,6 +1,6 @@
 # #349: Admin endpoints to list, delete and report status for database backups
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #349
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -35,7 +35,20 @@ from the action (developer direction, 2026-08-27).
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Creating and deleting a backup write the audit entry after the file operation, with nothing handling a
+  failure. On a database without a usable `Audit_Entry` table the file is created or deleted and the caller
+  still gets a 500.
+- `page` and `pageSize` of the backup list are not registered in `NumericParameterSchemaTransformer`, so the
+  API description publishes them as strings.
+- The status endpoint cannot report a source database that cannot be read, so it can say a backup is possible
+  where creating one refuses.
+- The API description says the audit entry names the deleted file. It does not.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `backup/05`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

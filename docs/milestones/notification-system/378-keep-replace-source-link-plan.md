@@ -1,6 +1,6 @@
 # #378 — A Keep/Replace resolution on a Quote's date field never actually takes effect
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #378
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -15,7 +15,19 @@ Found live while verifying [#374](https://github.com/DutchJaFO/Quotinator/issues
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- A person who decides to keep the stored date still gets the source of the incoming date:
+  `SqliteImportActionService.DecideAsync` always stores the incoming `SourceId`. Only a decision made by a
+  rule is fixed.
+- A `replace` rule on the date of a TV quote without series data has no effect, because no source is created
+  for the new date.
+- A `replace` rule between two occurrences in one file goes stale on the first reseed.
+- No test covers any of the three, and the changelog claims the first one works.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

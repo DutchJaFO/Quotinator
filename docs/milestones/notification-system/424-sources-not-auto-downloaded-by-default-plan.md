@@ -1,6 +1,6 @@
 # #424: Bundled sources are not auto-downloaded by default, and are refreshed by hand instead
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #424
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -21,7 +21,17 @@ from v1.9.0 (developer, 2026-09-27) so the test side is fixed on this branch.
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Two of the issue's expected tests do not exist under their names:
+  `Startup_AutoUpdateSourcesKeyAbsent_NeverAllowsNetwork` and `EveryHost_DataDirectoryIsRemovedWithTheHost`.
+  Other tests replaced them, and the second is weaker. Neither a Scope changes section nor a comment on the
+  issue records it.
+- `CLAUDE.md`'s command for refreshing a source file does not turn the refresh on, so it refreshes nothing.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `startup-and-degradation/07` and `import-and-staged-actions/14`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

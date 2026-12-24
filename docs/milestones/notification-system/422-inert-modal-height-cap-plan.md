@@ -1,6 +1,6 @@
 # #422: A modal's 95vh height cap never applies; Bootstrap's centred min-height overrides it
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #422
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -9,7 +9,16 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- The issue has no comment for this plan's Scope changes.
+- No red run is recorded for the two unit tests in their final form.
+- `RepositoryStructureTests.ModalHeightCap.cs` and `ModalDialog.razor.cs` are missing from the scoped lists in
+  `.editorconfig`.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `notifications-and-changelog/13`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

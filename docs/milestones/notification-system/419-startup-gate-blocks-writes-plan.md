@@ -1,6 +1,6 @@
 # #419: A reset in the first moments after startup races the what's-new notification's write
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #419
 **Tiers required:** T1, T2
 **Depends on:** none.
@@ -9,7 +9,17 @@
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Step 3 is marked done, but the unreachable "starting" answer of `/api/v1/version` is still in the code, and
+  the API description still promises it.
+- The issue's own test, `WhatsNew_ResetBeforeWrite_WritesNothingStaleAndThrowsNothing`, was never written, and
+  neither this plan's Scope changes nor the issue says so.
+- Rows 9, 15, 16 and 17 cite steps that #438 removed from `startup-and-degradation/03`.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `startup-and-degradation/03`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are

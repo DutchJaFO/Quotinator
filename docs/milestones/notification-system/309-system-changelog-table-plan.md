@@ -1,13 +1,24 @@
 # #309: Move changelog content to database-backed System_Changelog table
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #309
 **Tiers required:** T1, T2
 **Depends on:** #80.
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for the release.**
+**Refine this plan, then close the gaps below. Not ready for release.**
+
+Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
+
+- Releases that share a date are listed oldest first when served from the database (`ChangelogReader` sorts on
+  the date alone, over rows ordered by version as text). The JSON files list them newest first. No test covers
+  it.
+- The issue has no comment recording what changed: a file instead of an in-memory database, no fallback when
+  the database is empty, and ADR 015 revised instead of a new ADR.
+- Rows 10 and 12 cite `GetDocumentAsync_DatabaseEmpty_FallsBackToFileService`, which was removed.
+
+**T2 passed 2026-12-24.**
 
 This issue's T2 scope is the smoke set and `notifications-and-changelog/07`. Every step passes, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
