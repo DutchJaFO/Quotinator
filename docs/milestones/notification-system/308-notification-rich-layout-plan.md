@@ -1,20 +1,20 @@
 # #308 — Notification: multi-line/rich message layout
 
-**Status:** In progress (step 12)
+**Status:** In progress (T2 passed; waits for #302, #303, #304, #312 and #367)
 **GitHub issue:** #308
 **Tiers required:** T1, T2
-**Depends on:** #312, #302, #303, #304, #367. T2 is blocked by #503.
+**Depends on:** #312, #302, #303, #304, #367.
 
 ---
 
 ## Next action
 
-**Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
-failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
-#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
-The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
-GitHub Definition of done was set back to match the same day.
+**T2 passed 2026-12-24. Wait for #302, #303, #304, #312 and #367, which this issue depends on and which are still in progress.**
+
+This issue's T2 scope is the smoke set and `notifications-and-changelog/01`, `13` and `14`. Every step passes, except `startup-and-degradation/01` step 3, which
+fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
+unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
+below dated before then is the record of that run only.
 
 ---
 
@@ -357,7 +357,7 @@ action deliberate; naming the button is not a reason to remove the second step.
 
 ### 12. Run the T2 document green across both surfaces
 
-**Status:** ❌ Not passed under ADR 029 (set back by #503, 2026-11-21; see *Next action*). Recorded before the set-back: ✅ Done — rows 30–32 green
+**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done — rows 30–32 green
 
 **Running it found three defects the unit tests had all passed over**, each recorded in the document:
 `Reseeded`/`Reset` were defined, translated and never written (only the by-batch dismissal was wired);
@@ -615,7 +615,7 @@ Fifteen images, and four things they established that no assertion in this plan 
 | 42 | ✅ | The rendering decision has exactly one source | Unit test | `NotificationTableTests.TheRenderingDecision_HasExactlyOneSource` — the component's source names `PayloadDetail` and neither `LayoutFor` nor `BodyIsMultiLine`; red before the deletion, green after |
 | 43 | ✅ | Every kind's rendering can be seen, not only asserted, on both surfaces | Automated (T2) + screenshot | *Every notification kind is produced by its own trigger…*, 2026-09-24 — fifteen images: each surface whole, each of the six kinds on each of the two surfaces, the dialog's detail and the popup's two expanders |
 | 44 | ✅ | A capture is a command the next run repeats, not an act of driving a browser | Automated (T2) | `scripts/testing/capture-page.csx` — every image in that document comes from a `Capture-Row` call or an explicit `dotnet script` line, each printing the assertion its own shot was taken against. Its teardown proven by measurement: `72` `WebSocketException`s before the graceful close, `0` after |
-| 45 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit: the earlier T2 record was written while the smoke set held failing steps; see *Next action* |
+| 45 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `notifications-and-changelog/01`, `13` and `14`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
 
 **Rows 5, 9 and 10 cannot be replaced by unit tests.** A unit test can prove the markup and the
 stylesheet name the same class; only a rendered page proves the rule reaches the element. #303's nav

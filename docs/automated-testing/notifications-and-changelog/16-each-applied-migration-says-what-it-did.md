@@ -172,7 +172,7 @@ removed by a restart, which nothing in this path should do.
 
 ## Observed effect
 
-**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
 every command run as written, one at a time, the pages read through one browser session
 opened in step 3 and closed in step 4 after its first log read and before its restart.
 
@@ -182,8 +182,7 @@ opened in step 3 and closed in step 4 after its first log read and before its re
 distinct bodies, none empty, across both the `App` and `Data` phases. Both surfaces rendered all `31` with
 no empty title, no detail dialog and no in-place detail, each against a `1400` viewport, among `33` rows in
 all: one `whatsnew` and the carried-forward `announcement`. The cropped row was `Migration applied (Data
-v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup. That row
-sat near the top of both lists in this run, so the scroll into view had nothing to move. A second restart
+v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup. A second restart
 left the count at `31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was
 thrown at any read.
 

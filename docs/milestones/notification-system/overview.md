@@ -40,20 +40,20 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#312](https://github.com/DutchJaFO/Quotinator/issues/312) | Notification schema: title/body, typed metadata, optional expiry, and app-version provenance | In progress | T1 ✅ T2 ⬜ | [312-notification-schema-foundation-plan.md](312-notification-schema-foundation-plan.md) |
 | [#313](https://github.com/DutchJaFO/Quotinator/issues/313) | Api tests can silently assert against the startup wait page instead of the endpoint under test | Waiting for release | None | [313-api-test-startup-race-plan.md](313-api-test-startup-race-plan.md) |
 | [#83](https://github.com/DutchJaFO/Quotinator/issues/83) | Research: notification system design | Waiting for release | T1 ✅ T2 ⬜ T3 ⬜ | [83-notification-system-design-research-plan.md](83-notification-system-design-research-plan.md) |
-| [#81](https://github.com/DutchJaFO/Quotinator/issues/81) | Startup notification: import warnings and what's new after upgrade | In progress | T1 ✅ T2 ⬜ | [81-startup-whats-new-notification-plan.md](81-startup-whats-new-notification-plan.md) |
+| [#81](https://github.com/DutchJaFO/Quotinator/issues/81) | Startup notification: import warnings and what's new after upgrade | In progress | T1 ✅ T2 ✅ | [81-startup-whats-new-notification-plan.md](81-startup-whats-new-notification-plan.md) |
 | [#302](https://github.com/DutchJaFO/Quotinator/issues/302) | Notification: confirm files that reseed cleanly with no review needed | In progress | T1 ✅ T2 ⬜ | [302-clean-reseed-confirmation-notification-plan.md](302-clean-reseed-confirmation-notification-plan.md) |
-| [#303](https://github.com/DutchJaFO/Quotinator/issues/303) | Notification + minimal review page: alert when a reseed leaves import actions pending review | In progress | T1 ⬜ T2 ⬜ | [303-pending-review-alert-and-review-page-plan.md](303-pending-review-alert-and-review-page-plan.md) |
+| [#303](https://github.com/DutchJaFO/Quotinator/issues/303) | Notification + minimal review page: alert when a reseed leaves import actions pending review | In progress | T1 ⬜ T2 ✅ | [303-pending-review-alert-and-review-page-plan.md](303-pending-review-alert-and-review-page-plan.md) |
 | [#304](https://github.com/DutchJaFO/Quotinator/issues/304) | Notification + action: let the user trigger a reseed (content changed upstream, or after a Reset) | In progress | T1 ✅ T2 ⬜ | [304-reseed-notification-action-plan.md](304-reseed-notification-action-plan.md) |
-| [#307](https://github.com/DutchJaFO/Quotinator/issues/307) | Changelog highlights: mark specific entries as notification-worthy | In progress | T1 ✅ T2 ⬜ | [307-changelog-notification-audience-key-plan.md](307-changelog-notification-audience-key-plan.md) |
-| [#308](https://github.com/DutchJaFO/Quotinator/issues/308) | Notification: multi-line/rich message layout | In progress | T1 ✅ T2 ⬜ | [308-notification-rich-layout-plan.md](308-notification-rich-layout-plan.md) |
-| [#309](https://github.com/DutchJaFO/Quotinator/issues/309) | Move changelog content to database-backed System_Changelog table | In progress | T1 ✅ T2 ⬜ | [309-system-changelog-table-plan.md](309-system-changelog-table-plan.md) |
+| [#307](https://github.com/DutchJaFO/Quotinator/issues/307) | Changelog highlights: mark specific entries as notification-worthy | Waiting for release | T1 ✅ T2 ✅ | [307-changelog-notification-audience-key-plan.md](307-changelog-notification-audience-key-plan.md) |
+| [#308](https://github.com/DutchJaFO/Quotinator/issues/308) | Notification: multi-line/rich message layout | In progress | T1 ✅ T2 ✅ | [308-notification-rich-layout-plan.md](308-notification-rich-layout-plan.md) |
+| [#309](https://github.com/DutchJaFO/Quotinator/issues/309) | Move changelog content to database-backed System_Changelog table | Waiting for release | T1 ✅ T2 ✅ | [309-system-changelog-table-plan.md](309-system-changelog-table-plan.md) |
 | [#305](https://github.com/DutchJaFO/Quotinator/issues/305) | Database integrity check: verify every database's full schema against its migration path at startup | In progress | T1 ✅ T2 ⬜ | [305-database-integrity-check-plan.md](305-database-integrity-check-plan.md) |
 | [#306](https://github.com/DutchJaFO/Quotinator/issues/306) | Changelog: empty 'Unreleased' section renders on the About page after a release tag | Planning | T1 ⬜ T2 ⬜ | [306-empty-unreleased-section-plan.md](306-empty-unreleased-section-plan.md) |
 | [#319](https://github.com/DutchJaFO/Quotinator/issues/319) | Notification title and body are not translated | In progress | T1 ✅ T2 ⬜ | [319-notification-translations-plan.md](319-notification-translations-plan.md) |
-| [#323](https://github.com/DutchJaFO/Quotinator/issues/323) | Source download: a stalled connection attempt outlives its request and fails every other source on the same host | In progress | T1 ✅ T2 ⬜ | [323-source-download-connection-stall-plan.md](323-source-download-connection-stall-plan.md) |
+| [#323](https://github.com/DutchJaFO/Quotinator/issues/323) | Source download: a stalled connection attempt outlives its request and fails every other source on the same host | Waiting for release | T1 ✅ T2 ✅ | [323-source-download-connection-stall-plan.md](323-source-download-connection-stall-plan.md) |
 | [#324](https://github.com/DutchJaFO/Quotinator/issues/324) | Notification: report when a source update attempt fails | Planning | T1 ⬜ T2 ⬜ | [324-source-refresh-failure-notification-plan.md](324-source-refresh-failure-notification-plan.md) |
 | [#325](https://github.com/DutchJaFO/Quotinator/issues/325) | Source download: no address-family fallback: a black-holed IPv6 path fails the download even though IPv4 works | Closed as not planned | T1 n/a T2 n/a | [325-address-family-fallback-plan.md](325-address-family-fallback-plan.md) |
-| [#326](https://github.com/DutchJaFO/Quotinator/issues/326) | Startup crashes instead of degrading when the data directory is read-only and a migration is pending | In progress | T1 ✅ T2 ⬜ | [326-startup-degrades-on-unwritable-data-directory-plan.md](326-startup-degrades-on-unwritable-data-directory-plan.md) |
+| [#326](https://github.com/DutchJaFO/Quotinator/issues/326) | Startup crashes instead of degrading when the data directory is read-only and a migration is pending | Waiting for release | T1 ✅ T2 ✅ | [326-startup-degrades-on-unwritable-data-directory-plan.md](326-startup-degrades-on-unwritable-data-directory-plan.md) |
 | [#327](https://github.com/DutchJaFO/Quotinator/issues/327) | Smoke tests: prove startup problems degrade rather than crash | In progress | T1 ⬜ T2 ⬜ | [327-startup-degradation-smoke-coverage-plan.md](327-startup-degradation-smoke-coverage-plan.md) |
 | [#328](https://github.com/DutchJaFO/Quotinator/issues/328) | Smoke tests: verify bundled imports and endpoint behaviour against a real database | Planning | T1 ⬜ T2 ⬜ | [328-bundled-import-and-live-endpoint-coverage-plan.md](328-bundled-import-and-live-endpoint-coverage-plan.md) |
 | [#329](https://github.com/DutchJaFO/Quotinator/issues/329) | Source refresh: no retry on a marginal connect, and sources download sequentially | Planning | T1 ⬜ T2 ⬜ | [329-source-refresh-retry-and-parallelism-plan.md](329-source-refresh-retry-and-parallelism-plan.md) |
@@ -61,8 +61,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#331](https://github.com/DutchJaFO/Quotinator/issues/331) | Source refresh: conditional requests so an unchanged source is not re-downloaded | Planning | T1 ⬜ T2 ⬜ | [331-conditional-source-requests-plan.md](331-conditional-source-requests-plan.md) |
 | [#339](https://github.com/DutchJaFO/Quotinator/issues/339) | Restructure the T2 suite into docs/automated-testing/, one document per test | In progress | T1 ✅ T2 ⬜ | [339-automated-testing-restructure-plan.md](339-automated-testing-restructure-plan.md) |
 | [#348](https://github.com/DutchJaFO/Quotinator/issues/348) | Reset returns an unhandled 500 when no backup can be taken, and the five backup failure causes are indistinguishable | In progress | T1 ✅ T2 ⬜ | [348-backup-outcomes-and-refusal-plan.md](348-backup-outcomes-and-refusal-plan.md) |
-| [#349](https://github.com/DutchJaFO/Quotinator/issues/349) | Admin endpoints to list, delete and report status for database backups | In progress | T1 ✅ T2 ⬜ | [349-backup-management-endpoints-plan.md](349-backup-management-endpoints-plan.md) |
-| [#350](https://github.com/DutchJaFO/Quotinator/issues/350) | A schema-version overshoot runs healthy instead of degrading, on a schema whose shape is unknown | In progress | T1 ✅ T2 ⬜ | [350-overshoot-must-degrade-plan.md](350-overshoot-must-degrade-plan.md) |
+| [#349](https://github.com/DutchJaFO/Quotinator/issues/349) | Admin endpoints to list, delete and report status for database backups | Waiting for release | T1 ✅ T2 ✅ | [349-backup-management-endpoints-plan.md](349-backup-management-endpoints-plan.md) |
+| [#350](https://github.com/DutchJaFO/Quotinator/issues/350) | A schema-version overshoot runs healthy instead of degrading, on a schema whose shape is unknown | Waiting for release | T1 ✅ T2 ✅ | [350-overshoot-must-degrade-plan.md](350-overshoot-must-degrade-plan.md) |
 | [#351](https://github.com/DutchJaFO/Quotinator/issues/351) | AuditOperation is a string-constant set where the project's convention is an enum | Planning | T1 ⬜ T2 ⬜ | [351-audit-operation-enum-plan.md](351-audit-operation-enum-plan.md) |
 | [#352](https://github.com/DutchJaFO/Quotinator/issues/352) | Restore a stored backup, refusing one taken ahead of this build | Planning | T1 ⬜ T2 ⬜ | [352-restore-a-stored-backup-plan.md](352-restore-a-stored-backup-plan.md) |
 | [#353](https://github.com/DutchJaFO/Quotinator/issues/353) | Upload a backup file | Planning | T1 ⬜ T2 ⬜ | [353-upload-a-backup-file-plan.md](353-upload-a-backup-file-plan.md) |
@@ -76,11 +76,11 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#411](https://github.com/DutchJaFO/Quotinator/issues/411) | Automated-test documents no longer run as written | In progress | T1 ✅ T2 ⬜ | [411-automated-test-documents-no-longer-run-as-written-plan.md](411-automated-test-documents-no-longer-run-as-written-plan.md) |
 | [#413](https://github.com/DutchJaFO/Quotinator/issues/413) | The operation-ID announcement expires while it still applies, and its text is one unbroken paragraph | In progress | T1 ✅ T2 ⬜ | [413-announcement-expiry-and-layout-plan.md](413-announcement-expiry-and-layout-plan.md) |
 | [#416](https://github.com/DutchJaFO/Quotinator/issues/416) | Resolving a held import item always creates a rule, and every held item says why it was held | Planning | T1 ⬜ T2 ⬜ | none |
-| [#419](https://github.com/DutchJaFO/Quotinator/issues/419) | A reset in the first moments after startup races the what's-new notification's write | In progress | T1 ✅ T2 ⬜ | [419-startup-gate-blocks-writes-plan.md](419-startup-gate-blocks-writes-plan.md) |
+| [#419](https://github.com/DutchJaFO/Quotinator/issues/419) | A reset in the first moments after startup races the what's-new notification's write | Waiting for release | T1 ✅ T2 ✅ | [419-startup-gate-blocks-writes-plan.md](419-startup-gate-blocks-writes-plan.md) |
 | [#420](https://github.com/DutchJaFO/Quotinator/issues/420) | Generating conflict rules answers an unhandled 500 when a rule file holds two rules for one entity | In progress | T1 ✅ T2 ⬜ | [420-two-rules-for-one-entity-plan.md](420-two-rules-for-one-entity-plan.md) |
-| [#422](https://github.com/DutchJaFO/Quotinator/issues/422) | A modal's 95vh height cap never applies; Bootstrap's centred min-height overrides it | In progress | T1 ✅ T2 ⬜ | [422-inert-modal-height-cap-plan.md](422-inert-modal-height-cap-plan.md) |
-| [#423](https://github.com/DutchJaFO/Quotinator/issues/423) | Seeding fills any empty database, so a reset is undone by the next restart | In progress | T1 ✅ T2 ⬜ | [423-only-a-new-database-seeds-plan.md](423-only-a-new-database-seeds-plan.md) |
-| [#424](https://github.com/DutchJaFO/Quotinator/issues/424) | Bundled sources are not auto-downloaded by default, and are refreshed by hand instead | In progress | T1 ✅ T2 ⬜ | [424-sources-not-auto-downloaded-by-default-plan.md](424-sources-not-auto-downloaded-by-default-plan.md) |
+| [#422](https://github.com/DutchJaFO/Quotinator/issues/422) | A modal's 95vh height cap never applies; Bootstrap's centred min-height overrides it | Waiting for release | T1 ✅ T2 ✅ | [422-inert-modal-height-cap-plan.md](422-inert-modal-height-cap-plan.md) |
+| [#423](https://github.com/DutchJaFO/Quotinator/issues/423) | Seeding fills any empty database, so a reset is undone by the next restart | Waiting for release | T1 ✅ T2 ✅ | [423-only-a-new-database-seeds-plan.md](423-only-a-new-database-seeds-plan.md) |
+| [#424](https://github.com/DutchJaFO/Quotinator/issues/424) | Bundled sources are not auto-downloaded by default, and are refreshed by hand instead | Waiting for release | T1 ✅ T2 ✅ | [424-sources-not-auto-downloaded-by-default-plan.md](424-sources-not-auto-downloaded-by-default-plan.md) |
 | [#430](https://github.com/DutchJaFO/Quotinator/issues/430) | A backup's filename version is inconsistent across call sites and cannot identify the schema state it came from | Planning | T1 ⬜ T2 ⬜ | none |
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
 | [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Waiting for release | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
@@ -93,14 +93,14 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#479](https://github.com/DutchJaFO/Quotinator/issues/479) | A duplicate Source spelled differently passes the fresh-seed check | Planning | T1 ⬜ T2 ⬜ | none |
 | [#480](https://github.com/DutchJaFO/Quotinator/issues/480) | `test-env.csx destroy --bind` with no directory is read as no bind at all | Planning | T1 ⬜ T2 ⬜ | none |
 | [#397](https://github.com/DutchJaFO/Quotinator/issues/397) | Exceptions the application catches leave no trace outside Visual Studio | In progress | T1 ✅ T2 ⬜ | [397-exceptions-leave-no-trace-plan.md](397-exceptions-leave-no-trace-plan.md) |
-| [#371](https://github.com/DutchJaFO/Quotinator/issues/371) | Notify that the database was created, and that migrations were applied | In progress | T1 ✅ T2 ⬜ | [371-database-and-migration-notifications-plan.md](371-database-and-migration-notifications-plan.md) |
+| [#371](https://github.com/DutchJaFO/Quotinator/issues/371) | Notify that the database was created, and that migrations were applied | Waiting for release | T1 ✅ T2 ✅ | [371-database-and-migration-notifications-plan.md](371-database-and-migration-notifications-plan.md) |
 | [#372](https://github.com/DutchJaFO/Quotinator/issues/372) | Reseed should only import the designated files, not delete data first | In progress | T1 ✅ T2 ⬜ | [372-reseed-does-not-delete-plan.md](372-reseed-does-not-delete-plan.md) |
 | [#373](https://github.com/DutchJaFO/Quotinator/issues/373) | An import that re-states identical content reports it as modified | In progress | T1 ✅ T2 ⬜ | [373-unchanged-is-not-modified-plan.md](373-unchanged-is-not-modified-plan.md) |
 | [#374](https://github.com/DutchJaFO/Quotinator/issues/374) | A conflict rule cannot tell "already correct" from "cannot apply" | In progress | T1 ✅ T2 ⬜ | [374-already-correct-is-not-cannot-apply-plan.md](374-already-correct-is-not-cannot-apply-plan.md) |
 | [#375](https://github.com/DutchJaFO/Quotinator/issues/375) | A quote from a multi-season TV series cannot say which season it is from | In progress | T1 ✅ T2 ⬜ | [375-season-between-series-and-source-plan.md](375-season-between-series-and-source-plan.md) |
 | [#376](https://github.com/DutchJaFO/Quotinator/issues/376) | A Source-level Modify conflict stages a new Pending action on every reseed instead of staying stable | In progress | T1 ✅ T2 ⬜ | [376-source-modify-conflict-accumulates-plan.md](376-source-modify-conflict-accumulates-plan.md) |
 | [#377](https://github.com/DutchJaFO/Quotinator/issues/377) | A Modify action whose resolution is a genuine no-op is still counted as Modified | In progress | T1 ✅ T2 ⬜ | [377-no-op-modify-is-not-a-write-plan.md](377-no-op-modify-is-not-a-write-plan.md) |
-| [#378](https://github.com/DutchJaFO/Quotinator/issues/378) | A "Keep"/"Replace" resolution on a Quote's date field never actually takes effect: the linked Source variant silently wins instead | In progress | T1 ✅ T2 ⬜ | [378-keep-replace-source-link-plan.md](378-keep-replace-source-link-plan.md) |
+| [#378](https://github.com/DutchJaFO/Quotinator/issues/378) | A "Keep"/"Replace" resolution on a Quote's date field never actually takes effect: the linked Source variant silently wins instead | Waiting for release | T1 ✅ T2 ✅ | [378-keep-replace-source-link-plan.md](378-keep-replace-source-link-plan.md) |
 | [#381](https://github.com/DutchJaFO/Quotinator/issues/381) | A cross-file duplicate quote's CharacterId/PersonId silently reverts to null on every reseed | Planning | T1 ⬜ T2 ⬜ | [381-character-personid-toggle-plan.md](381-character-personid-toggle-plan.md) |
 | [#382](https://github.com/DutchJaFO/Quotinator/issues/382) | CompletenessGuard.ShouldBlock is evaluated against a pre-rule field set at four of five sites | In progress | T1 ✅ T2 ⬜ | [382-shouldblock-reads-a-pre-rule-field-set-plan.md](382-shouldblock-reads-a-pre-rule-field-set-plan.md) |
 | [#383](https://github.com/DutchJaFO/Quotinator/issues/383) | Notification detail table has no totals line | Waiting for release | T1 ✅ | [383-notification-detail-totals-line-plan.md](383-notification-detail-totals-line-plan.md) |
@@ -131,20 +131,20 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 ```
 #312 ─── depends on #278; blocks #81, #302, #303, #304, #308; T2 blocked by #503: In progress
 #83  ─── (none): Waiting for release
-#81  ─── depends on #278, #80, #309, #307, #312; soft-depends on #308; T2 blocked by #503: In progress
+#81  ─── depends on #278, #80, #309, #307, #312; soft-depends on #308: In progress
 #304 ─── depends on #278, #312, #319; T2 blocked by #503, #501: In progress
 #302 ─── depends on #278, #304, #312, #319, #372; T2 blocked by #503: In progress
-#303 ─── depends on #278, #302, #304, #312, #319; T2 blocked by #503: In progress
-#307 ─── depends on #80; soft-depends on #309; T2 blocked by #503: In progress
-#308 ─── depends on #302, #303, #304, #312, #367; T2 blocked by #503: In progress
-#309 ─── depends on #80; T2 blocked by #503: In progress
+#303 ─── depends on #278, #302, #304, #312, #319: In progress
+#307 ─── depends on #80; soft-depends on #309: Waiting for release
+#308 ─── depends on #302, #303, #304, #312, #367: In progress
+#309 ─── depends on #80: Waiting for release
 #305 ─── (none); blocks #327; T2 blocked by #503, #501: In progress
 #306 ─── (none): Planning
 #319 ─── depends on #278, #312; blocks #304, #302, #303, #308; T2 blocked by #503: In progress
-#323 ─── (none); blocks #325, #329; T2 blocked by #503: In progress
+#323 ─── (none); blocks #325, #329: Waiting for release
 #324 ─── depends on #278, #312, #319; soft-consumes #329: Planning
 #325 ─── depends on #323: Closed as not planned
-#326 ─── (none); blocks #327; T2 blocked by #503: In progress
+#326 ─── (none); blocks #327: Waiting for release
 #327 ─── depends on #326, #339, #350, #305, #482, #457, #454, #455, #456, #453, #428: In progress
 #328 ─── depends on #339: Planning
 #329 ─── depends on #323, #325; blocks #324: Planning
@@ -152,8 +152,8 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #331 ─── depends on #330: Planning
 #339 ─── (none); blocks #327, #328; T2 blocked by #503: In progress
 #348 ─── depends on #349, #482; blocks #327; T2 blocked by #503, #502: In progress
-#349 ─── (none); soft-relates to #348; T2 blocked by #503: In progress
-#350 ─── (none); T2 blocked by #503: In progress
+#349 ─── (none); soft-relates to #348: Waiting for release
+#350 ─── (none): Waiting for release
 #352 ─── (none): Planning
 #360 ─── (none): Planning
 #353 ─── (none): Planning
@@ -165,11 +165,11 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #411 ─── (none); T2 blocked by #503, #501, #502: In progress
 #413 ─── depends on #312, #319; T2 blocked by #503: In progress
 #416 ─── (none): Planning
-#419 ─── (none); T2 blocked by #503: In progress
+#419 ─── (none): Waiting for release
 #420 ─── (none); T2 blocked by #503: In progress
-#422 ─── (none); T2 blocked by #503: In progress
-#423 ─── (none); T2 blocked by #503: In progress
-#424 ─── (none); T2 blocked by #503: In progress
+#422 ─── (none): Waiting for release
+#423 ─── (none): Waiting for release
+#424 ─── (none): Waiting for release
 #438 ─── (none): Waiting for release
 #469 ─── (none); soft-relates to #544; blocks #547: Waiting for release
 #472 ─── (none): Waiting for release
@@ -193,15 +193,15 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #374 ─── depends on #375; T2 blocked by #503: In progress
 #376 ─── (none); T2 blocked by #503: In progress
 #377 ─── (none); blocks #372; T2 blocked by #503: In progress
-#378 ─── (none); T2 blocked by #503: In progress
+#378 ─── (none): Waiting for release
 #381 ─── (none): Planning
 #382 ─── depends on #377; T2 blocked by #503: In progress
 #383 ─── depends on #377: Waiting for release
 #367 ─── depends on #278, #304; blocks #308; T2 blocked by #503: In progress
-#371 ─── (none); T2 blocked by #503: In progress
+#371 ─── (none): Waiting for release
 #368 ─── depends on #303, #304, #390: Planning
 #482 ─── (none); blocks #327, #348, #457; T2 blocked by #503, #502: In progress
-#503 ─── depends on #438, #462, #469, #472, #454; blocks the T2 of #312, #81, #302, #303, #304, #307, #308, #309, #305, #319, #323, #326, #339, #348, #349, #350, #367, #369, #370, #409, #410, #411, #413, #419, #420, #422, #423, #424, #397, #371, #372, #373, #374, #375, #376, #377, #378, #382, #389, #482, #490, #457: Waiting for release
+#503 ─── depends on #438, #462, #469, #472, #454; blocks the T2 of #312, #302, #304, #305, #319, #339, #348, #367, #369, #370, #409, #410, #411, #413, #420, #397, #372, #373, #374, #375, #376, #377, #382, #389, #482, #490, #457: Waiting for release
 #501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
 #490 ─── depends on #501, #502, #503, #469, #472, #438; blocks #457, #491, #492, #493: In progress
@@ -235,15 +235,15 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 7 | **#462** ✅ | Waiting for release |
 | 8 | **#454** ✅ | Waiting for release |
 | 9 | **#313** ✅ | Waiting for release |
-| 10 | **#323** 🚧 | In progress |
+| 10 | **#323** ✅ | Waiting for release |
 | 11 | **#325** ⛔ | Closed as not planned |
 | 12 | **#312** 🚧 | In progress |
 | 13 | **#83** ✅ | Waiting for release |
-| 14 | **#309** 🚧 | In progress |
-| 15 | **#326** 🚧 | In progress |
-| 16 | **#424** 🚧 | In progress |
-| 17 | **#349** 🚧 | In progress |
-| 18 | **#307** 🚧 | In progress |
+| 14 | **#309** ✅ | Waiting for release |
+| 15 | **#326** ✅ | Waiting for release |
+| 16 | **#424** ✅ | Waiting for release |
+| 17 | **#349** ✅ | Waiting for release |
+| 18 | **#307** ✅ | Waiting for release |
 | 19 | **#81** 🚧 | In progress |
 | 20 | **#319** 🚧 | In progress |
 | 21 | **#304** 🚧 | In progress |
@@ -256,7 +256,7 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 28 | **#303** 🚧 | In progress |
 | 29 | **#367** 🚧 | In progress |
 | 30 | **#308** 🚧 | In progress |
-| 31 | **#378** 🚧 | In progress |
+| 31 | **#378** ✅ | Waiting for release |
 | 32 | **#382** 🚧 | In progress |
 | 33 | **#383** ✅ | Waiting for release |
 | 34 | **#376** 🚧 | In progress |
@@ -268,12 +268,12 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 40 | **#410** 🚧 | In progress |
 | 41 | **#411** 🚧 | In progress |
 | 42 | **#413** 🚧 | In progress |
-| 43 | **#419** 🚧 | In progress |
+| 43 | **#419** ✅ | Waiting for release |
 | 44 | **#420** 🚧 | In progress |
-| 45 | **#422** 🚧 | In progress |
-| 46 | **#423** 🚧 | In progress |
-| 47 | **#371** 🚧 | In progress |
-| 48 | **#350** 🚧 | In progress |
+| 45 | **#422** ✅ | Waiting for release |
+| 46 | **#423** ✅ | Waiting for release |
+| 47 | **#371** ✅ | Waiting for release |
+| 48 | **#350** ✅ | Waiting for release |
 | 49 | **#339** 🚧 | In progress |
 | 50 | **#305** 🚧 | In progress |
 | 51 | **#482** 🚧 | In progress |

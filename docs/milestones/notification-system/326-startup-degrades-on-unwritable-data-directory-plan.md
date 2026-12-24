@@ -1,18 +1,18 @@
 # #326 — Startup crashes instead of degrading when the data directory is read-only and a migration is pending
 
-**Status:** In progress (step 9)
+**Status:** Waiting for release
 **GitHub issue:** #326
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #503.
+**Depends on:** none.
 
 ## Next action
 
-**Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
-failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
-#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
-The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
-GitHub Definition of done was set back to match the same day.
+**T2 passed 2026-12-24. Wait for the release.**
+
+This issue's T2 scope is the smoke set and `startup-and-degradation/05`, `10` and `11`. Every step passes, except `startup-and-degradation/01` step 3, which
+fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
+unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
+below dated before then is the record of that run only.
 
 **Written at *Waiting for release*, before the set-back:**
 
@@ -419,7 +419,7 @@ new quotes (unresolved, not chased — see step 11).
 
 ### 9. T2 — Docker pass
 
-**Status:** ❌ Not passed under ADR 029 (set back by #503, 2026-11-21; see *Next action*). Recorded before the set-back: ✅ Done
+**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 Run 2026-08-21 on dedicated throwaway volumes, removed afterward — never a dev or shared database.
 
@@ -449,7 +449,7 @@ Two things worth carrying beyond the row assertions:
 
 ### 10. Changelog entries
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done: the entries are in all three languages, with #326 in `unreleased.issues`
 
 At `Waiting for release`, not at close. `data/changelog/changelog.en.json` `unreleased`, with `nl.json`
 and `de.json` in lockstep in the same commit, `326` in `unreleased.issues`. This is user-facing — a
@@ -458,7 +458,7 @@ English, not `fixed` alone.
 
 ### 11. Plan doc, overview and issue updates
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done: the overview row links this plan and carries its tiers, and the plan is in `Quotinator.slnx`
 
 Overview row updated (`T1 ⬜ T2 ⬜`, plan doc linked — the row currently declares `T2 ⬜` alone, which
 `docs/release-verification.md` states is not a valid declaration for any issue that touches code). Plan
@@ -482,4 +482,4 @@ doc added to `Quotinator.slnx`. Doc updates commit separately from the code, per
 | 10 | ✅ | T2 — an unwritable data directory degrades instead of crashing | Live | 2026-08-21, volume seeded then stopped with `docker stop -t 30` (sidecars checkpointed away, verified absent), remounted `:ro` → `running exit=0`; `/api/v1/health` → `503` with the data-directory reason; `/openapi/v1.json` → `200`; `/`, `/stats`, `/notifications` → `200`; `/api/v1/quotes/random` → `503` (correctly gated); `grep -c "Unhandled exception"` → `0`; the `LogStartupDatabaseInitFailed` line and the ready banner both present |
 | 11 | ✅ | T2 negative control — a read-only mount that works still works | Live | 2026-08-21, same image, volume stopped with `docker kill` (sidecars verified present), remounted `:ro` → `running exit=0`, `/api/v1/health` → `200` `{"status":"healthy"}`, `/api/v1/quotes/random` → `200`, `grep -c "Unhandled exception"` → `0` |
 | 12 | ✅ | T1 — Visual Studio pass | Live | Developer-run 2026-08-21 against a non-fresh dev database (`applying 8 pending Data migration(s) (version 3 → 11)`); app starts and reaches the ready banner, `GET /api/v1/health` → `200 OK` `{"status":"healthy"}`, Blazor UI renders with styling intact (screenshot) |
-| 13 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit: the earlier T2 record was written while the smoke set held failing steps; see *Next action* |
+| 13 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/05`, `10` and `11`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |

@@ -1,9 +1,9 @@
 # #378 — A Keep/Replace resolution on a Quote's date field never actually takes effect
 
-**Status:** In progress (T2)
+**Status:** Waiting for release
 **GitHub issue:** #378
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #503.
+**Depends on:** none.
 
 ---
 
@@ -15,12 +15,12 @@ Found live while verifying [#374](https://github.com/DutchJaFO/Quotinator/issues
 
 ## Next action
 
-**Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
-failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
-#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
-The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
-GitHub Definition of done was set back to match the same day.
+**T2 passed 2026-12-24. Wait for the release.**
+
+This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
+fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
+unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
+below dated before then is the record of that run only.
 
 ---
 
@@ -119,7 +119,7 @@ against the same test (not merely written once against already-fixed code).
 | 6 | ✅ | A Keep/Replace rule matching a brand-new quote (nothing exists yet) stages Pending for review — not applied, not ignored | Unit test | `DatabaseInitializerTests.Seed_WithAKeepRuleMatchingABrandNewQuote_StagesPendingForReviewRatherThanApplyingOrIgnoring` — confirmed red via `git stash`, green with it restored |
 | 7 | ✅ | Two in-file occurrences of the same id that both trigger review stage exactly one Pending action, not two | Unit test | Same test as row 6 — asserts `Assert.HasCount(1, actions)` against a two-occurrence fixture |
 | 8 | ✅ | The four real vestigial `quoteText` "Keep" rules (byte-identical existing/incoming, doing nothing) are removed from the real corpus | Live (T2 Docker) + unit test | Confirmed via direct inspection of both raw occurrences for all four entity ids (byte-identical); removed from `nikhilnamal17-conflict-rules.json`; `NikhilNamal17RealCorpusWithCurrentRuleFile_ResolvesCompletelyAndStaysStable` (row 33/#374) passes again at genuinely zero pending |
-| 9 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit: the earlier T2 record was written while the smoke set held failing steps; see *Next action* |
+| 9 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
 
 ## Scope changes
 

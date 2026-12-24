@@ -292,7 +292,7 @@ so a listing taken the moment health answers `200` can precede it.
 
 ## Observed effect
 
-**Measured 2026-12-22** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
 every command run as written, one at a time, pages read through one browser session per run of
 the container that reads one, each closed after that run's last log read and before its stop: every step
 and the cleanup passed, with the readings below. Every `notification-row.js` reading reported
@@ -306,7 +306,7 @@ step 5 captures save no result.
 | Kind | Trigger | Page | Popup |
 |---|---|---|---|
 | `Announcement` | cold start | no detail, `Dismiss` only | no detail, no button |
-| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail; its body renders 9 line boxes under `pre-line` against 5 under `normal` |
+| `WhatsNew` | cold start | no detail, `Dismiss` only | no detail, no button |
 | `DatabaseCreated` | cold start | no detail, `Dismiss` only | no detail, no button |
 | `ReseedFileApplied` | cold start, five bundled files | detail dialog: 8 headings, 2 rows and a `Total` row, every row one cell per heading; `Details, Dismiss` | expands in place, no button |
 | `ImportReviewPending` | the conflict fixture | detail dialog; `Details, Decide, Dismiss` | expands in place, no button |
@@ -316,6 +316,10 @@ step 5 captures save no result.
 The page held 9 rows after the first start and the popup 10 after the overshoot; no body was empty and no
 title appeared inside its body. Health read `503` while the version stood ahead and `200` once it was
 removed. No exception was logged at any read; the malformed upload's `JsonReaderException` was logged once.
+
+Step 6 read 6 line boxes under `pre-line` against 5 under `normal`. Its script measures the first body that
+holds a line break, and both the announcement's and the what's-new body do, so the reading does not say which
+of the two it is.
 
 ## Canary
 

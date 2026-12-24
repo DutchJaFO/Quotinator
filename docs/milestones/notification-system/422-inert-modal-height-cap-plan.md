@@ -1,20 +1,20 @@
 # #422: A modal's 95vh height cap never applies; Bootstrap's centred min-height overrides it
 
-**Status:** In progress (step 7)
+**Status:** Waiting for release
 **GitHub issue:** #422
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #503.
+**Depends on:** none.
 
 ---
 
 ## Next action
 
-**Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
-failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
-#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
-The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
-GitHub Definition of done was set back to match the same day.
+**T2 passed 2026-12-24. Wait for the release.**
+
+This issue's T2 scope is the smoke set and `notifications-and-changelog/13`. Every step passes, except `startup-and-degradation/01` step 3, which
+fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
+unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
+below dated before then is the record of that run only.
 
 **Written at *Waiting for release*, before the set-back:**
 
@@ -106,7 +106,7 @@ The application still starts. Nothing beyond startup.
 
 ### 7. T2
 
-**Status:** ❌ Not passed under ADR 029 (set back by #503, 2026-11-21; see *Next action*). Recorded before the set-back: ✅ Done
+**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 The smoke set, plus the document this changes: *A notification renders its title and body as separate
 things, and the detail dialog fits the viewport*. A rendering change takes a real screenshot through
@@ -164,7 +164,7 @@ row 2 follows the narrower scope.
 | 6 | ✅ | A screenshot records the rendered result | Live | `scripts/testing/capture-page.csx` against the detail dialog, at both viewports |
 | 7 | ✅ | Build and full test run are clean | Live | `dotnet build --configuration Release` then `dotnet test --configuration Release --verbosity normal -m:1`: 4519 passed across 11 projects, both `0 Warning(s)  0 Error(s)` |
 | 8 | ✅ | The application still starts | Live | T1, Visual Studio, developer's own action, confirmed 2026-10-10 on an upgraded database (Data v3 → v27, App v5 → v9) |
-| 9 | ❌ | T2 scope passes | Live | The smoke set plus the document named above, all green against an image built from this branch. **Set back 2026-11-21 (#503):** not passed under ADR 029; see *Next action*. |
+| 9 | ✅ | T2 scope passes | Live | The smoke set plus the document named above, all green against an image built from this branch. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set and `notifications-and-changelog/13`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**. |
 
 ---
 

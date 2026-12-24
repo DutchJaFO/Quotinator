@@ -239,7 +239,7 @@ loads the content.
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
 every command run as written, one at a time, pages read through one browser session per run
 of the container, each closed after the log read and before the stop: every step and the cleanup passed, with the readings below. Both step 4 rows read
 `visible: true`.

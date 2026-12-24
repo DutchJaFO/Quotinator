@@ -1113,6 +1113,23 @@ step 10): every document passed except `startup-and-degradation/01` step 3, as d
 other documents in the table above were not run again: #454 changes which key ring is used only when `keys/`
 cannot be written, and none of them tests the key ring.
 
+**For issues step 8 set back: run 2026-12-24** against `quotinator:local`, image `0312dd8972ec`, built from
+`5a3358af`, and `quotinator-source-server:local` from the same commit, each command as written and in order, one
+agent per document:
+
+| Document | Result |
+|---|---|
+| `notifications-and-changelog/01`, `07`, `14`, `15`, `16` | Pass |
+| `backup/05`, `06` | Pass |
+| `startup-and-degradation/07` | Pass |
+
+The rest of the smoke set, with `import-and-staged-actions/20` and `notifications-and-changelog/13`, is #454's
+run of 2026-12-23, above. Since that run no smoke document changed, and of what the image is built from only the
+three changelog files did, which is why `notifications-and-changelog/01` and `07` were run again.
+
+This completes the T2 of #81, #303, #307, #308, #309, #323, #326, #349, #350, #371, #378, #419, #422, #423 and
+#424. It does not complete the T2 of the other issues step 8 set back.
+
 ### 13. Changelog
 
 **Status:** ✅ Done 2026-12-23. One `changed` entry in `changelog.en.json`, `nl.json` and `de.json`, #503 in

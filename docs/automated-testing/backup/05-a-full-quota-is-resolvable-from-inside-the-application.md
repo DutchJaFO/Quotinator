@@ -150,16 +150,16 @@ remove it.
 
 ## Observed effect
 
-**Measured 2026-11-08** against `quotinator:local` built from `01ab4ef6`, in this form and in the
-PowerShell form it replaced. A fresh install reports a backup possible with `0` bytes used against a
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time: every step and the cleanup passed. A fresh install reports a backup possible with `0` bytes used against a
 `966,367,641`-byte quota; `create` answers `201` with a 4.7 MB backup. With the 1 GB filler in place the
 status reads `BudgetExceeded`, reserve in use, three remedies, the first naming the list and delete
 endpoints, and a reset answers `409` with the same obstacle. Listing shows both files; deleting the filler
-answers `204`, status recovers, and the reset answers `200`. The downloaded backup, `4,689,920` bytes, is
+answers `204`, status recovers, and the reset answers `200`. The downloaded backup, `4,722,688` bytes, is
 identical to the stored backup the reset took, read from the host. On a read-only mount the listing still
 answers and the removal answers `409`, naming the read-only data directory.
 
-The two stored backups carry different version numbers in their names, `_v28_` from `create` and `_v9_`
+The two stored backups carry different version numbers in their names, `_v30_` from `create` and `_v9_`
 from the reset, for the same database: see the Knowledgebase entry
 [*Two backups of the same database show different version numbers*](../../knowledgebase/two-backups-of-one-database-show-different-versions.md).
 

@@ -211,12 +211,10 @@ page*](../api-surface/06-a-cookie-from-another-key-ring-is-replaced.md).
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
-(`aspnet:11.0`), every command run as written, one at a time, but for one substitution: `C:\repos\Quotinator`
-was replaced by the worktree the build came from, `C:\repos\Quotinator\.claude\worktrees\issue-438-0e911f`, so fixtures, data and
-output were that branch's. Pages were read through one browser session per run of the container, the first
-closed after step 7's log read and before the stop, the second as the cleanup's first command. Every step and
-the cleanup passed.
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
+every command run as written, one at a time. Pages were read through one browser session per run of the
+container, the first closed after step 7's log read and before the stop, the second as the cleanup's first
+command. Every step and the cleanup passed.
 
 | Stage | Reading |
 |---|---|

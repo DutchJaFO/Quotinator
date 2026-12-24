@@ -1,9 +1,9 @@
 # #349: Admin endpoints to list, delete and report status for database backups
 
-**Status:** In progress (step 12)
+**Status:** Waiting for release
 **GitHub issue:** #349
 **Tiers required:** T1, T2
-**Depends on:** none. T2 is blocked by #503.
+**Depends on:** none.
 
 ---
 
@@ -35,12 +35,12 @@ from the action (developer direction, 2026-08-27).
 
 ## Next action
 
-**Set back by #503 (2026-11-21): wait for the issues that block T2, then run T2 again.** Under ADR 029 a
-failing step in an issue's T2 scope blocks the issue until the issue owning that step lands. This issue's
-T2 scope includes the smoke set, in which `database-lifecycle/03` (#468), `import-and-staged-actions/01` (#469) and `14` (#400), `notifications-and-changelog/01` (#472), and `startup-and-degradation/03` (#438) and `06` (#503, after #505 and #506) failed that day.
-#438, #469 and #472 reached *Waiting for release* on 2026-12-22 and no longer block; `Depends on:` names what still does.
-The T2 record below was written before ADR 029 and stays as the record of that run, not as a pass. The
-GitHub Definition of done was set back to match the same day.
+**T2 passed 2026-12-24. Wait for the release.**
+
+This issue's T2 scope is the smoke set and `backup/05`. Every step passes, except `startup-and-degradation/01` step 3, which
+fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
+unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
+below dated before then is the record of that run only.
 
 **Written at *Waiting for release*, before the set-back:**
 
@@ -291,7 +291,7 @@ rather than only the one being advertised as the remedy.
 
 ### 12. T1 and T2 verification
 
-**Status:** ❌ Not passed under ADR 029 (set back by #503, 2026-11-21; see *Next action*). Recorded before the set-back: ✅ Done
+**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 T1 is the developer's own to run. T2 is a rebuilt image with the smoke set plus this issue's own
 document from step 11.
@@ -339,7 +339,7 @@ document from step 11.
 | 35 | ✅ | The audit trail records what it is documented to record, and nothing more | Unit test | `AdminBackupEndpointsTests.DeleteBackup_WritesAnAuditEntry` and `AdminBackupCreateEndpointTests.Create_WritesAnAuditEntry`, both with `TableName = "Database"` and `RecordId = null` per `docs/logging.md`'s audit schema. A `BackupDownloaded` operation was added and then removed: the document is explicit that reads are not audited, and a download leaves the backup in place (developer decision, 2026-08-29) |
 | 36 | ✅ | `docs/api-endpoints.md` and the `[Description]` attributes describe all five endpoints | Live | Both updated in the implementing commit; the status endpoint's description states what it touches rather than claiming read-only |
 | 37 | ✅ | The Blazor UI still renders and the endpoints answer against a real container | Live | T2 re-run 2026-08-29 after the handle fix, create, download and host-side read all confirmed. T1 in Visual Studio is the developer's own and is what remains |
-| 38 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit: the earlier T2 record was written while the smoke set held failing steps; see *Next action* |
+| 38 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `backup/05`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
 
 ---
 

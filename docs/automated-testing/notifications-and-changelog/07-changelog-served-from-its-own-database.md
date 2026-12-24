@@ -91,15 +91,15 @@ the positive control: the same channel that read zero can see an exception, so t
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11 (`aspnet:11.0`),
+**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
 every command run as written, one at a time.
 
 | Check | Reading |
 |---|---|
-| `quotinatorchangelog.db` after the first start | 1216512 bytes |
+| `quotinatorchangelog.db` after the first start | 1224704 bytes |
 | `/about` after the first start | `200`, matches `changelog-entry` |
 | `[Runtime - Exception]` before the restart | 0 |
-| `quotinatorchangelog.db` after the restart | 1216512 bytes |
+| `quotinatorchangelog.db` after the restart | 1224704 bytes |
 | `/about` after the restart | `200`, matches `changelog-entry` |
 | `[Runtime - Exception]` since the restart | 0 |
 | Malformed upload (the control) | `422`, `thrown: JsonReaderException` once |
