@@ -927,6 +927,11 @@ is that .NET roots it at the current drive.
 uses: `--bind C:\repos\Quotinator\.claude\temp\qt-example` names one directory on one filesystem, with
 nothing translating it on the way. The document creates and deletes it with `TestProbe file`.
 
+**A document's paths name the main checkout, `C:\repos\Quotinator`.** When the run is in another checkout,
+such as a git worktree, put that checkout's own root in its place everywhere it appears, and change nothing
+else in the command. A run's files belong to the checkout it tests, so two checkouts running the same
+document never write to the same folder.
+
 **Building the image is the one genuinely shared step**, because it is the same image for every test
 and rebuilding it per test would be absurd:
 
