@@ -247,6 +247,27 @@ At the start of every session working on a milestone:
 An issue's own two working phases: see "Issue lifecycle" above. Planning ends and Implementation
 begins once the plan doc's verification checklist exists and the issue's status moves to `In progress`.
 
+### Who does what: one session per phase
+
+Planning, reviewing the plan and executing it are three separate sessions (developer, 2026-12-24). A
+coordinating session starts each one, reports back to the developer, and does none of the three itself.
+
+| # | Who | Does | Hands over |
+|---|-----|------|------------|
+| 1 | Planning session | Writes the plan as *Planning* below describes, in its own worktree | The uncommitted plan, and its open questions |
+| 2 | Review session | Checks that plan against the issue, the code and the authoritative sources, starting from those and not from the plan's own account. Changes nothing | Its findings |
+| 3 | Coordinating session | Reports the plan and the findings to the developer, once both sessions are done | The open questions, one at a time |
+| 4 | Developer | Reviews the plan, answers its questions and decides the revisions | An approved plan, which is then committed |
+| 5 | Execution session | Executes the approved plan as *Implementation* below describes. It is a new session, never the one that planned or reviewed | The finished work, on its own branch |
+
+- **Step 5 starts only on the developer's word**, given after step 4. A finished review is not approval.
+- **A session's brief points to the documented procedure and never restates it.** It names the issue, the
+  commit the worktree must contain, what done looks like and what the session must not do.
+- **The coordinating session arbitrates what the sessions share**: Docker, `overview.md`, and the merge of a
+  finished branch, which waits for the developer's word.
+- **These are sessions, not agent definitions.** The repository defines no agents under `.claude/agents/`: a
+  session does not load one, and a definition would be a second copy of the procedure in this document.
+
 ### Planning
 
 **A plan doc is written when its issue starts, never ahead of it** (developer decision, 2026-09-16). A

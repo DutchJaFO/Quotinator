@@ -133,6 +133,7 @@ behind each item.
 - [ ] **Plan doc steps are numbered sections** (`### N. <title>`), each with `**Status:**` as the first line, never a flat checklist
 - [ ] For bug fixes: the plan identifies what the red test/reproduction will be before any fix is written
 - [ ] Issue status set to `Planning` in both the plan doc header and `overview.md` while this work is in progress
+- [ ] **A separate session reviewed the plan, and the developer then approved it with any revisions**; see `process.md` → "Who does what: one session per phase"
 
 ---
 
@@ -141,6 +142,7 @@ behind each item.
 Covers the `In progress` phase; see `process.md` → "Working on an issue" → Implementation for the
 full detail behind each item.
 
+- [ ] The work runs in a new session, started on the developer's word; see `process.md` → "Who does what: one session per phase"
 - [ ] Every test named in the plan doc's verification checklist is written first and confirmed red against current code before any production code changes
 - [ ] **Any automated (T2) document the issue adds is confirmed red too**: run against a build from the commit before the work started, then torn down (container, image, worktree). See `process.md` → Implementation, step 1
 - [ ] **Both kinds of test are updated where the issue touches them**: unit tests and `docs/automated-testing/` documents are equally in scope for an issue, never a follow-up
