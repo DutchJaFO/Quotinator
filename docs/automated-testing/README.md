@@ -23,6 +23,13 @@ Three scopes, and they are not interchangeable.
 An issue's "relevant tests" are the ones covering what it touched. Deciding that is the issue's own
 job, recorded in its plan doc; the smoke set is the floor underneath it, never a substitute for it.
 
+**Issues whose branches hold the same code share one T2 run.** The run covers the smoke set and every
+document any of those issues needs. Its full record goes in the plan of the issue that ran it, with the
+commit the image was built from. Every other issue's plan cites that record and lists the results of the
+documents in its own scope. The code is the same when `git diff --stat` between the two commits shows only
+documentation, and no test document in scope. Any other difference means the affected documents run again,
+or the developer accepts the earlier run explicitly, and the plan records that.
+
 ---
 
 ## The designated smoke set
