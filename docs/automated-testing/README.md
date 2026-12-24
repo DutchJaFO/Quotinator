@@ -154,10 +154,10 @@ application's to close.
 the missing observation is the application's own, the fix belongs in the application: normal logging
 should not be swallowing a decision an operator would want to know about.
 
-### A document is reviewed every time it is used, and converted before it runs
+### A document is reviewed every time it is used, and run before it is converted
 
-**Before any document in this suite is run, it is read against three rules, and brought into line first
-where it breaks one** (developer direction, 2026-10-24; the third, 2026-10-31):
+**Every time a document in this suite is used, it is read against three rules, and brought into line where it
+breaks one** (developer direction, 2026-10-24; the third, 2026-10-31):
 
 1. **Every step is a single command**, per [ADR 010](../architecture-decisions/010-repository-is-csharp-only.md)
    and *Every step is a single command* below. A step carrying PowerShell logic, a pipe, a here-string,
@@ -179,10 +179,30 @@ where it breaks one** (developer direction, 2026-10-24; the third, 2026-10-31):
    with no migration pending stays healthy, measured two months earlier; a run against the current
    build read `503`.
 
-**Running a document that breaks any of these rules tests something already known to be wrong**, so the run is
-not started until the document is fixed. Much of this suite predates the first rule and is written in
-PowerShell; that is a known deviation, corrected document by document as each is next used, never
-worked around at run time with a wrapper or a runner of one's own.
+**A document that breaks one of these rules is run as it stands first, and only then converted** (developer
+direction, 2026-12-24; it replaces the rule that such a document is not run until it is fixed). Converting a
+document nobody has run risks writing a bug into the test:
+
+1. Run it exactly as written, and record every step's result.
+2. Settle the cause of each failure: the document, the application or the environment.
+3. Convert it, and run it again. Every difference from the first run is explained by the conversion, or is a
+   defect in it.
+
+The first run shows whether the document is viable. It is never the document's T2 result, which only the
+converted document gives. Much of this suite predates the first rule and is written in PowerShell; that is a known
+deviation, corrected by #473, never worked around at run time with a wrapper or a runner of one's own.
+
+### An endpoint is read before the database is
+
+**A step observes the application through its API, not by reading the database** (developer direction, 2026-12-24).
+What happens when no endpoint returns the value depends on whether the test already exists:
+
+- **A new test, or a new step in an existing one, never reads the database.** The endpoint it needs is added or
+  changed as part of the same work, and the test is complete only when it reads that endpoint.
+- **A database read already in the suite on 2026-12-24 may stay for now**, so that the existing tests can be
+  finished without delaying the *Notification system* milestone. It is replaced where an endpoint already returns
+  the value. Where none does, an issue for that endpoint is filed in another milestone, and until it lands the step
+  asserts what it reads and names the issue.
 
 ### A document is executed exactly as written
 

@@ -174,7 +174,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #469 ─── (none); soft-relates to #544; blocks #547: Waiting for release
 #472 ─── (none): Waiting for release
 #462 ─── soft-relates to #329, #331, #543: Waiting for release
-#473 ─── depends on #327: Planning
+#473 ─── (none); blocks #501: Planning
 #475 ─── (none); soft-relates to #406, #445: Planning
 #476 ─── (none): Planning
 #477 ─── (none): Planning
@@ -202,7 +202,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #368 ─── depends on #303, #304, #390: Planning
 #482 ─── (none); blocks #327, #348, #457; T2 blocked by #503, #502: In progress
 #503 ─── depends on #438, #462, #469, #472, #454; blocks the T2 of #312, #302, #304, #305, #319, #339, #348, #367, #369, #370, #409, #410, #411, #413, #420, #397, #372, #373, #374, #375, #376, #377, #382, #389, #482, #490, #457: Waiting for release
-#501 ─── (none); blocks the T2 of #304, #305, #411, #490, #457: Planning
+#501 ─── depends on #473; blocks the T2 of #304, #305, #411, #490, #457: Planning
 #502 ─── (none); blocks the T2 of #348, #411, #482, #490, #457: Planning
 #490 ─── depends on #501, #502, #503, #469, #472, #438; blocks #457, #491, #492, #493: In progress
 #457 ─── depends on #482, #490, #501, #502, #503, #469, #472, #438; blocks #327: In progress
@@ -230,81 +230,81 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 2 | **#438** ✅ | Waiting for release |
 | 3 | **#469** ✅ | Waiting for release |
 | 4 | **#472** ✅ | Waiting for release |
-| 5 | **#501** | Planning |
-| 6 | **#502** | Planning |
-| 7 | **#462** ✅ | Waiting for release |
-| 8 | **#454** ✅ | Waiting for release |
-| 9 | **#313** ✅ | Waiting for release |
-| 10 | **#323** 🚧 | In progress |
-| 11 | **#325** ⛔ | Closed as not planned |
-| 12 | **#312** 🚧 | In progress |
-| 13 | **#83** ✅ | Waiting for release |
-| 14 | **#309** 🚧 | In progress |
-| 15 | **#326** 🚧 | In progress |
-| 16 | **#424** 🚧 | In progress |
-| 17 | **#349** 🚧 | In progress |
-| 18 | **#307** 🚧 | In progress |
-| 19 | **#81** 🚧 | In progress |
-| 20 | **#319** 🚧 | In progress |
-| 21 | **#304** 🚧 | In progress |
-| 22 | **#377** 🚧 | In progress |
-| 23 | **#372** 🚧 | In progress |
-| 24 | **#375** 🚧 | In progress |
-| 25 | **#374** 🚧 | In progress |
-| 26 | **#373** 🚧 | In progress |
-| 27 | **#302** 🚧 | In progress |
-| 28 | **#303** 🚧 | In progress |
-| 29 | **#367** 🚧 | In progress |
-| 30 | **#308** 🚧 | In progress |
-| 31 | **#378** 🚧 | In progress |
-| 32 | **#382** 🚧 | In progress |
-| 33 | **#383** ✅ | Waiting for release |
-| 34 | **#376** 🚧 | In progress |
-| 35 | **#389** 🚧 | In progress |
-| 36 | **#369** 🚧 | In progress |
-| 37 | **#397** 🚧 | In progress |
-| 38 | **#370** 🚧 | In progress |
-| 39 | **#409** 🚧 | In progress |
-| 40 | **#410** 🚧 | In progress |
-| 41 | **#411** 🚧 | In progress |
-| 42 | **#413** 🚧 | In progress |
-| 43 | **#419** 🚧 | In progress |
-| 44 | **#420** 🚧 | In progress |
-| 45 | **#422** 🚧 | In progress |
-| 46 | **#423** 🚧 | In progress |
-| 47 | **#371** 🚧 | In progress |
-| 48 | **#350** 🚧 | In progress |
-| 49 | **#339** 🚧 | In progress |
-| 50 | **#305** 🚧 | In progress |
-| 51 | **#482** 🚧 | In progress |
-| 52 | **#348** 🚧 | In progress |
-| 53 | **#490** 🚧 | In progress |
-| 54 | **#457** 🚧 | In progress |
-| 55 | **#493** | Planning |
-| 56 | **#491** | Planning |
-| 57 | **#492** | Planning |
-| 58 | **#455** | Planning |
-| 59 | **#456** | Planning |
-| 60 | **#453** | Planning |
-| 61 | **#428** | Planning |
-| 62 | **#327** 🚧 | In progress |
-| 63 | **#328** | Planning |
-| 64 | **#329** | Planning |
-| 65 | **#330** | Planning |
-| 66 | **#331** | Planning |
-| 67 | **#324** | Planning |
-| 68 | **#306** | Planning |
-| 69 | **#351** | Planning |
-| 70 | **#381** | Planning |
-| 71 | **#352** | Planning |
-| 72 | **#353** | Planning |
-| 73 | **#360** | Planning |
-| 74 | **#390** | Planning |
-| 75 | **#368** | Planning |
-| 76 | **#416** | Planning |
-| 77 | **#430** | Planning |
-| 78 | **#431** | Planning |
-| 79 | **#473** | Planning |
+| 5 | **#473** | Planning |
+| 6 | **#501** | Planning |
+| 7 | **#502** | Planning |
+| 8 | **#462** ✅ | Waiting for release |
+| 9 | **#454** ✅ | Waiting for release |
+| 10 | **#313** ✅ | Waiting for release |
+| 11 | **#323** 🚧 | In progress |
+| 12 | **#325** ⛔ | Closed as not planned |
+| 13 | **#312** 🚧 | In progress |
+| 14 | **#83** ✅ | Waiting for release |
+| 15 | **#309** 🚧 | In progress |
+| 16 | **#326** 🚧 | In progress |
+| 17 | **#424** 🚧 | In progress |
+| 18 | **#349** 🚧 | In progress |
+| 19 | **#307** 🚧 | In progress |
+| 20 | **#81** 🚧 | In progress |
+| 21 | **#319** 🚧 | In progress |
+| 22 | **#304** 🚧 | In progress |
+| 23 | **#377** 🚧 | In progress |
+| 24 | **#372** 🚧 | In progress |
+| 25 | **#375** 🚧 | In progress |
+| 26 | **#374** 🚧 | In progress |
+| 27 | **#373** 🚧 | In progress |
+| 28 | **#302** 🚧 | In progress |
+| 29 | **#303** 🚧 | In progress |
+| 30 | **#367** 🚧 | In progress |
+| 31 | **#308** 🚧 | In progress |
+| 32 | **#378** 🚧 | In progress |
+| 33 | **#382** 🚧 | In progress |
+| 34 | **#383** ✅ | Waiting for release |
+| 35 | **#376** 🚧 | In progress |
+| 36 | **#389** 🚧 | In progress |
+| 37 | **#369** 🚧 | In progress |
+| 38 | **#397** 🚧 | In progress |
+| 39 | **#370** 🚧 | In progress |
+| 40 | **#409** 🚧 | In progress |
+| 41 | **#410** 🚧 | In progress |
+| 42 | **#411** 🚧 | In progress |
+| 43 | **#413** 🚧 | In progress |
+| 44 | **#419** 🚧 | In progress |
+| 45 | **#420** 🚧 | In progress |
+| 46 | **#422** 🚧 | In progress |
+| 47 | **#423** 🚧 | In progress |
+| 48 | **#371** 🚧 | In progress |
+| 49 | **#350** 🚧 | In progress |
+| 50 | **#339** 🚧 | In progress |
+| 51 | **#305** 🚧 | In progress |
+| 52 | **#482** 🚧 | In progress |
+| 53 | **#348** 🚧 | In progress |
+| 54 | **#490** 🚧 | In progress |
+| 55 | **#457** 🚧 | In progress |
+| 56 | **#493** | Planning |
+| 57 | **#491** | Planning |
+| 58 | **#492** | Planning |
+| 59 | **#455** | Planning |
+| 60 | **#456** | Planning |
+| 61 | **#453** | Planning |
+| 62 | **#428** | Planning |
+| 63 | **#327** 🚧 | In progress |
+| 64 | **#328** | Planning |
+| 65 | **#329** | Planning |
+| 66 | **#330** | Planning |
+| 67 | **#331** | Planning |
+| 68 | **#324** | Planning |
+| 69 | **#306** | Planning |
+| 70 | **#351** | Planning |
+| 71 | **#381** | Planning |
+| 72 | **#352** | Planning |
+| 73 | **#353** | Planning |
+| 74 | **#360** | Planning |
+| 75 | **#390** | Planning |
+| 76 | **#368** | Planning |
+| 77 | **#416** | Planning |
+| 78 | **#430** | Planning |
+| 79 | **#431** | Planning |
 | 80 | **#475** | Planning |
 | 81 | **#476** | Planning |
 | 82 | **#477** | Planning |
