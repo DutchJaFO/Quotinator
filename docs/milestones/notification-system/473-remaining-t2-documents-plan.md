@@ -568,9 +568,15 @@ As step 4.
 
 ### 8. Part 5: `backup/01` to `08`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4.
+
+**Results.** Image and durations as in step 4.
+
+- **`backup/01`**: first run passed, 107 s. Change: own data, a damaged file longer than the header the check reads, the reason
+  asserted, a positive control for the exception counts. Second run passed, 38 s; it then also asserted the check's finding, and
+  the run after that passed, 40 s. On the canary, `69800a23`, step 4's Reset answered `409`, as the document says.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
