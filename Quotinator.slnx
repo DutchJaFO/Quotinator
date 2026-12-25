@@ -563,6 +563,12 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/rules.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/variant.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/held-adds/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/base.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/variants.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/variants-rules.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/both-sources.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/manifest.json" />

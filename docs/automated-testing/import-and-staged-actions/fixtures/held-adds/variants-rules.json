@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "entityId": "a4100004-0000-4000-8000-00000000000d",
+      "existingRecord": { "quoteText": "A line a keep rule was written for." },
+      "incomingRecord": { "quoteText": "A line a keep rule was written for." },
+      "fields": [ { "field": "quoteText", "resolution": "keep", "recordedIncomingValue": "A line a keep rule was written for." } ]
+    }
+  ]
+}

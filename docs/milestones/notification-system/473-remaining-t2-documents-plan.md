@@ -557,6 +557,12 @@ As step 4.
 - **`import/29`**: first run passed, 15 s. It claimed the stored text without a step that read it. Change: single commands, own
   data, that step, a positive control for the exception count. Second run passed, 56 s. On the canary, `b08c69c6`, the case-only
   quote had no field to decide and was decided with `204`, while the control was refused, as the document says.
+- **`import/30`**: first run failed at step 2, 12 s. Its rule did not record the incoming text it was written for, so it was out
+  of date and the quote it names was added instead of held: the document's own file was wrong. Change: single commands, own
+  files with that rule corrected, a counterpart for each reason, a positive control for the exception count. Second run passed,
+  77 s. Seven checks, one per quote, then became one check per list, which names the same seven ids and the size of each list;
+  the run after that passed, 41 s. On the canary, `85a35412`, all five decisions answered `500`. The document foretold that for
+  the four held Adds and not for the applied one in step 3, and now names both.
 
 ### 8. Part 5: `backup/01` to `08`
 
