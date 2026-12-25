@@ -584,6 +584,10 @@ As step 4.
 - **`backup/03`**: first run passed, 29 s. Change: own data, a positive control for the exception count. Second run failed at step
   6: with one quote the database was so small that half of it left too little room to build a new one. That was the document's
   data, now `1,000` written quotes. The run after that passed, 42 s. Its canary belongs to #502.
+- **`backup/04`**: first run passed, 106 s. Change: own data, the database shown intact before the last Reset, the exceptions
+  counted, a positive control. Second run failed at step 3, 29 s: the document allowed only `IOException`, and the refusal itself
+  is an exception, handled into the `409`. It is now named and counted. The run after that passed, 48 s. Its canary belongs to
+  #502.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
