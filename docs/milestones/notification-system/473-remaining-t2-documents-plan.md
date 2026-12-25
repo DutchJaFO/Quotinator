@@ -1,4 +1,4 @@
-# #473: Run and convert the remaining 60 T2 documents
+# #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
 **Status:** Planning
 **GitHub issue:** #473
@@ -9,17 +9,16 @@
 
 ## Next action
 
-**Three drafts need the developer's approval; then execute this plan from step 1.** No question is open. The drafts
-are issue A, issue B and the corrected title and body of #473.
+**Execute this plan from step 2.** No question is open.
 
 ### Decisions, 2026-12-25
 
 | Subject | Decision |
 |---|---|
-| Missing endpoints | Issues A and B go to v1.9.0, as the README's rule on database reads requires |
-| #473's own text | Its title and body are corrected as drafted |
+| Missing endpoints | #549 and #550, in v1.9.0, as the README's rule on database reads requires |
+| #473's own text | Its title and body are corrected |
 | `import/31` | It stays on the awaiting list until #400. Requirement 8, which becomes 11 in the corrected body, says so |
-| `notif/03` | #473 asserts all its reads. Those in steps 2 and 3, of databases that older builds left, stay for good; the README has the exception. Only step 5's read waits for issue A |
+| `notif/03` | #473 asserts all its reads. Those in steps 2 and 3, of databases that older builds left, stay for good; the README has the exception. Only step 5's read waits for #549 |
 | The old guard | The new guard replaces `EveryAutomatedTestingCodeBlock_IsPowerShell` and keeps its other checks |
 | `notif/11` | It is split. The four seeding variants become `notif/17`, so the total is 61 |
 | First runs | Every document gets one, as it stands. Earlier recorded runs do not replace it |
@@ -89,7 +88,7 @@ in the endpoint and its response model. No conversion adds a read.
 |---|---|---|
 | `backup/06` | 1, 2, 5, 6, 7: genre rows, none or some | `GET /quotes/{id}` `genres`, on the document's own quote |
 | `backup/07` | 1: version the release recorded | `GET /version` `database.schemaVersion` on the 1.8.3 container, before it is destroyed |
-| `backup/07` | 5: version recorded after a refused migration | **None**: issue B |
+| `backup/07` | 5: version recorded after a refused migration | **None**: #550 |
 | `db/01` | 9: captured files, converter, options, batch links | `GET /import/file-resources` `origin`, `homeDirectoryKey`, `fileName`, `converter`, `converterOptions`, `linkedBatchCount` |
 | `import/05` | 8, 9: batches live and removed, oldest live batch | `GET /import/batches` `totalCount` and `items` (newest first, removed ones left out); `GET /import/batches/{id}` `404` for a removed one |
 | `import/07` | 8: text and completeness | `GET /masterdata/stagedirections/{id}` and `/soundcues/{id}` `text`, `completenessStatus` |
@@ -98,10 +97,10 @@ in the endpoint and its response model. No conversion adds a read.
 | `import/15` | 3: merged fields | `GET /import/actions` `mergedFields` |
 | `import/22` | 6: a source's season | `GET /masterdata/sources` `season`, with `/masterdata/seasons` `number`, `title`, `subtitle` |
 | `notif/02` | 3, 7: title, kind, payload | `GET /notifications` `title`, `metadataKind`, `metadata` |
-| `notif/02` | 3, 4: the version that wrote it, version history | **None**: issue A. `appVersionId` is an id nothing resolves |
+| `notif/02` | 3, 4: the version that wrote it, version history | **None**: #549. `appVersionId` is an id nothing resolves |
 | `notif/03` | 2, 3: whether the version table and its `Application` column exist, and the recorded version | **None**, and none can be added: 1.8.3 and `e94e9c82` already exist. The reads stay |
-| `notif/03` | 5: version history | **None**: issue A |
-| `notif/05` | 3, 4: version history | **None**: issue A |
+| `notif/03` | 5: version history | **None**: #549 |
+| `notif/05` | 3, 4: version history | **None**: #549 |
 | `notif/06` | 1: data schema version of an old build | Not needed: step 2, read after a restart of that build, shows the rows it has not backfilled |
 | `notif/06` | 2, 3: title and payload | `GET /notifications` `title`, `metadataKind`, `metadata`; the old build returns all three |
 | `notif/09` | 2: announcement present, translations absent | 1.8.3's `GET /notifications` `message`, and no `language` field, read before the container is destroyed |
@@ -115,18 +114,15 @@ and the step names its issue, or the older build it reads.
 
 ### Missing endpoints
 
-No open issue covers these. #525 reports the migrations one start applied, and #512 moves content counts.
+No open issue covered these. #525 reports the migrations one start applied, and #512 moves content counts.
 
-**A. Report the application version history through an endpoint.** The database records every application version
-that has run against it, and each notification names the one that wrote it as `appVersionId`, but no endpoint
-returns the records or resolves that id. An endpoint lists each one's id, application, version and sequence
-number, oldest first. `notif/02`, `03` step 5 and `05` read the current build's table until it exists.
+**#549** gives each notification the version that wrote it, so no second call is needed (developer decision,
+2026-12-25), and lists every version a database has been through. `notif/02`, `03` step 5 and `05` read the current
+build's table until it lands.
 
-**B. Report the recorded schema versions while the database is degraded.** `/version` leaves out the schema version
-on a degraded start and never reports the data-side version, so an operator told that a migration was refused
-cannot see which version the database is at. An endpoint reports both recorded versions, read from the database,
-in the healthy and the degraded state. #428, which `backup/07` names for the missing block, withholds counts on
-purpose and does not cover this. `backup/07` step 5 reads the table until it exists.
+**#550** adds the recorded and expected schema versions to `GET /admin/database/integrity`, which already answers
+while the database is degraded. #428, which `backup/07` names for the missing `/version` block, withholds counts on
+purpose and does not cover this. `backup/07` step 5 reads the table until it lands.
 
 ---
 
@@ -193,7 +189,7 @@ None carries PowerShell. All need their own data and the exception control.
 | `backup/04` | #339, #348, #457, #482, #490 | Nothing; its canary belongs to #502 |
 | `backup/05` | #348 | No schema numbers in *Observed effect* |
 | `backup/06` | #348 | Replace six reads |
-| `backup/07` | #348, #457, #490 | Replace one read; the other names issue B |
+| `backup/07` | #348, #457, #490 | Replace one read; the other names #550 |
 | `backup/08` | #348 | Nothing |
 
 ### Part 6: the other documents without PowerShell, and `id/02`, step 9
@@ -301,10 +297,10 @@ developer's answer.
 
 ### 1. File the issues and correct #473
 
-**Status:** ⬜ Not started. The drafts are written, 2026-12-25, and wait for approval.
+**Status:** ✅ Done, 2026-12-25
 
-Once each draft is approved, file issues A and B in v1.9.0, and put their numbers in this plan. Correct #473's title
-and body, and its title in `overview.md`. The README exception for `notif/03` is already written, with this plan.
+#549 and #550 are filed in v1.9.0. #473's title and body are corrected, with its title in `overview.md`. The README
+has the exception for `notif/03`.
 
 ### 2. Add the tool options
 
@@ -387,7 +383,7 @@ dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotina
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-columns.json --equals 0.VersionColumn=1 --equals 0.ApplicationColumn=0
 ```
 
-Step 5, the current build's database, after its `/version` commands. This step names issue A:
+Step 5, the current build's database, after its `/version` commands. This step names #549:
 
 ```
 docker stop -t 15 qt-notif-03
