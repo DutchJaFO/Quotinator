@@ -563,6 +563,11 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/quotes.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/sources.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/stored.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/quotes.json" />
@@ -704,6 +709,7 @@
     <File Path="scripts/testing/page-scripts/overshoot-reset-control.js" />
     <File Path="scripts/testing/page-scripts/reseed-confirmations-by-origin.js" />
     <File Path="scripts/testing/page-scripts/reserve-caution.js" />
+    <File Path="scripts/testing/page-scripts/review-dismiss.js" />
     <File Path="scripts/testing/page-scripts/review-take-incoming.js" />
   </Folder>
   <Folder Name="/scripts/hooks/">

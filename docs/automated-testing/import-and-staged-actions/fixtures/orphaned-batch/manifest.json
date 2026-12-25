@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "stored.json", "name": "test/stored", "duplicateResolution": { "default": "newest-wins" } },
+    { "file": "conflicting.json", "name": "test/conflicting", "duplicateResolution": { "default": "review" } }
+  ]
+}

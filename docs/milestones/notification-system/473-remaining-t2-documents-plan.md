@@ -546,6 +546,11 @@ As step 4.
   followed by their id was not shown by what it read. Change: single commands, own data, each action compared with itself by id.
   Second run passed, 54 s beside other documents. On the canary, `ca3aefae`, step 3 answered `422` and step 4 found the quote's
   action still `Pending`, as the document says.
+- **`import/27`**: first run passed, 84 s, 74 s of them the first start on the bundled files, with two steps done by hand in a
+  browser. Change: single commands, own files, a page script that dismisses the row, a positive control for the exception
+  counts. Second run passed, 87 s; it was then shortened by putting several page checks in one command, and its log count was
+  made to cover the restart. The run after that passed, 59 s. The canary, `806a0ab0`, passed steps 1 and 2 and failed 3 to 5.
+  Step 5 failed earlier than its row in the document's table said, on finding no row with the file's name; the row is corrected.
 
 ### 8. Part 5: `backup/01` to `08`
 
