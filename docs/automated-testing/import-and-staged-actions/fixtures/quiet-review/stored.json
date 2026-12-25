@@ -1,0 +1,31 @@
+{
+  "quotes": [
+    {
+      "id": "a3700001-0000-4000-8000-00000000000a",
+      "quote": "The stored line 1.",
+      "originalLanguage": "en",
+      "source": "Xyzzyquiet Review Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a3700002-0000-4000-8000-00000000000b",
+      "quote": "The stored line 2.",
+      "originalLanguage": "en",
+      "source": "Xyzzyquiet Review Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a3700003-0000-4000-8000-00000000000c",
+      "quote": "The stored line 3.",
+      "originalLanguage": "en",
+      "source": "Xyzzyquiet Review Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    }
+  ]
+}

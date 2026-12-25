@@ -7,145 +7,102 @@
 
 ## Preconditions
 
-A container of this test's own with `Quotinator__IncludeDefaultSources=false`, so the database holds
-only what this test writes. The test brings its own two files and never stops the container.
+Beyond the profile: one container, `qt-import-28`, publishing `18628`, started with `Quotinator__IncludeDefaultSources=false`, so
+the database holds only this document's own [three quotes](fixtures/quiet-review/stored.json). A
+[second file](fixtures/quiet-review/conflicting.json) restates all three with other texts.
 
 ## Determinism
 
-- **Three quotes, three conflicts.** The base file stores three quotes; the second file restates the
-  same three ids with different text under `review`, which stages exactly three `Pending` Quote actions.
-- **Every read is scoped to the conflicting batch's own `batchId`.**
-- **Exception lines are counted, never read by eye.** `[Runtime - Exception]` lines are counted before
-  the reads and after them; the reads must add none.
-- **The positive control is that the reads still do their job**: every pending row reports `quoteText`
-  as ambiguous, and the undecided decide is refused naming it. An empty count is only meaningful beside
-  proof that the code path ran.
+- **Three quotes, three conflicts**, all of them in the text alone.
+- **Every read is scoped to the conflicting batch**, except the review page, which lists all pending work: here the same three
+  rows.
+- **The log is this document's subject.** Step 3 proves the reads met the conflicts before step 4 counts what they logged, and
+  step 4 ends with an upload that does throw, so its zero is not that of a container that logs nothing.
+- **The container is not stopped before the log is read.** Stopping logs exceptions of its own.
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Store the quotes, then import the conflicting file under `review`
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-28 --port 18628 `
-  --env Quotinator__IncludeDefaultSources=false
-$base = "http://localhost:18628/api/v1"
-$temp = "$PWD\.claude\temp\qt-import-28"
-New-Item -ItemType Directory -Force $temp | Out-Null
-function Count-Thrown { @(docker logs qt-import-28 2>&1 | Select-String -SimpleMatch '[Runtime - Exception]').Count }
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-28-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-28 --port 18628 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18628/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\quiet-review\stored.json --duplicate-resolution newest-wins --expect 200 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18628/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\quiet-review\conflicting.json --duplicate-resolution review --expect 202 --body-out C:\repos\Quotinator\.claude\temp\qt-import-28-out\import.json
 ```
 
-**Expected:** the app reports healthy.
+**Expected:** every command exits `0`: the first file is stored, and the second is held for review.
 
-**On failure:** every step below reads this container. Stop.
+**On failure:** a `200` for the second file means nothing was staged, and every step below would read an empty batch. Stop.
 
-### 2. Import the base file, then the conflicting one under `review`
+### 2. Nothing has been thrown yet
 
-```powershell
-$ids = 'a3700001-0000-4000-8000-00000000000a', 'a3700002-0000-4000-8000-00000000000b', 'a3700003-0000-4000-8000-00000000000c'
-function Write-QuoteFile($path, $prefix) {
-  $quotes = foreach ($i in 0..2) {
-    [ordered]@{ id = $ids[$i]; quote = "$prefix line $($i + 1)."; originalLanguage = 'en'
-                source = 'Quotinator 370 Fixture Film'; date = '2001'; type = 'movie'; genres = @() }
-  }
-  [IO.File]::WriteAllText($path, (@{ quotes = @($quotes) } | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
-}
-Write-QuoteFile "$temp\base.json"        'The stored'
-Write-QuoteFile "$temp\conflicting.json" 'A disagreeing'
-
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-  --file "$temp\base.json" --duplicate-resolution newest-wins --expect 200 --status
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-  --file "$temp\conflicting.json" --duplicate-resolution review --expect 202 | ConvertFrom-Json).batchId
-"batchId=$batchId"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-28 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** `200` for the base file, `202` for the conflicting one, and a non-empty `batchId`.
+**Expected:** `0`: starting, and importing two well-formed files, throws nothing. Whatever step 4 finds came from step 3.
 
-**On failure:** a `200` for the second file means nothing was staged, and every step below would read
-an empty batch. Stop.
+### 3. List, export and render the conflicts, and decide one without a decision
 
-### 3. Count the exception lines before the reads
-
-```powershell
-$before = Count-Thrown
-"before=$before"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18628/api/v1/import/actions?status=pending&entityType=Quote&batchId={batchId}&pageSize=0" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-28-out\import.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-28-out\pending-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-28-out\pending-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-28-out\pending.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-28-out\pending.json --equals totalCount=3 --where items:ambiguousFields.0=quoteText --length-equals items=3 --length-equals items.0.ambiguousFields=1 --length-equals items.1.ambiguousFields=1 --length-equals items.2.ambiguousFields=1
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18628/api/v1/import/actions/export?batchId={batchId}&format=json" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-28-out\import.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-28-out\export-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-28-out\export-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-28-out\export.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-import-28-out\export.json "(.field.:\s*.quoteText.[\s\S]*){3}" --expect-no-text C:\repos\Quotinator\.claude\temp\qt-import-28-out\export.json "(.field.:\s*.quoteText.[\s\S]*){4}"
+dotnet script scripts/testing/http.csx -- --url http://localhost:18628/import-review --accept text/html --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-28-out\review.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-import-28-out\review.html "(<code>quoteText</code>[\s\S]*){3}" --expect-no-text C:\repos\Quotinator\.claude\temp\qt-import-28-out\review.html "(<code>quoteText</code>[\s\S]*){4}"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18628/api/v1/import/actions/{id}/decide" --value id=C:\repos\Quotinator\.claude\temp\qt-import-28-out\pending.json#items.0.id --out C:\repos\Quotinator\.claude\temp\qt-import-28-out\decide-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-28-out\decide-url.txt --json-file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\decide-nothing.json --expect 422 --body-out C:\repos\Quotinator\.claude\temp\qt-import-28-out\refusal.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-28-out\refusal.json --contains detail=quoteText
 ```
 
-**Expected:** `before=0`, since importing two well-formed files throws nothing.
+**Expected:** every command exits `0`: the listing shows three conflicts, each in `quoteText` alone; the export and the page each hold
+that field for the same three rows; and the decision that decides nothing is refused, naming the field.
 
-### 4. List, export, render the review page, and decide one row with no decisions
+**On failure:** a surface that does not show the three conflicts did not meet them, and step 4's count would prove nothing. Stop.
 
-```powershell
-$pending = @((Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batchId&pageSize=0").items |
-  Where-Object { $_.entityType -eq 'Quote' })
-"pending=$($pending.Count) reportingQuoteText=$(@($pending | Where-Object { $_.ambiguousFields -contains 'quoteText' }).Count)"
+### 4. None of it threw
 
-$export = @((Invoke-RestMethod "$base/import/actions/export?batchId=$batchId&format=json") | ForEach-Object { $_ })
-"exportQuoteTextRows=$(@($export | Where-Object { $_.entityType -eq 'Quote' -and $_.field -eq 'quoteText' }).Count)"
-
-$page = Invoke-WebRequest "http://localhost:18628/import-review" -UseBasicParsing
-"reviewPage=$($page.StatusCode)"
-
-$refusal = '{}' | dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/$($pending[0].id)/decide" --json-stdin --expect 422
-"refusalNamesQuoteText=$($refusal -match 'quoteText')"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-28 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18628/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-28 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** `pending=3 reportingQuoteText=3`, `exportQuoteTextRows=3`, `reviewPage=200`, the decide
-answers `422`, and `refusalNamesQuoteText=True`.
+**Expected:** every command exits `0`. The malformed upload is the positive control for the zero count.
 
-**On failure:** fewer than three rows reporting `quoteText`, or a decide that is not refused, means the
-reads did not exercise the conflict; the count in step 5 would then prove nothing.
-
-### 5. Count the exception lines after the reads
-
-```powershell
-$after = Count-Thrown
-"after=$after"
-docker logs qt-import-28 2>&1 | Select-String -SimpleMatch '[Runtime - Exception]'
-```
-
-**Expected:** `after=0`, equal to `before`: listing, exporting, rendering the review page and refusing
-an undecided decide threw nothing.
-
-**On failure:** each line names the exception type and its id. `UnresolvedFieldConflictException` is
-the defect this document exists for.
+**On failure:** each line names the exception's type and id. `UnresolvedFieldConflictException` is the defect this document exists
+for.
 
 ## Observed effect
 
-Reviewing conflicted content is quiet in the log. Listing the pending actions, exporting them,
-rendering the review page and refusing a decision that supplied no decisions all add no
-`[Runtime - Exception]` line, so the count after the reads equals the count before them.
-
-That matters to an operator because the alternative was not a crash. An expected conflict signalled by
-throwing produced one logged exception per conflicted row per render, so simply opening the review page
-filled the log with entries describing data that was behaving exactly as designed, and a real fault
-somewhere else became impossible to spot.
-
-The refusal itself is still a refusal: deciding with no decisions is rejected, and the rejection is
-reported to the caller rather than thrown past them.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step passed. The second file was held with three
+pending quotes. The listing, the export and the page each showed three `quoteText` rows, and the empty decision answered `422`
+with *The following fields are ambiguous and need an explicit decision: quoteText.* The log held no exception line before or after
+that, and one `JsonReaderException` after the malformed upload.
 
 ## Canary
 
-Build the commit before [#370](https://github.com/DutchJaFO/Quotinator/issues/370)'s first code
-change, under a distinct tag, and run steps 2 to 5 against it. Step 5 must read a sharp increase: an
-expected import conflict was signalled by throwing, once per conflicted row per render, which is the
-defect #370 removed.
+Build `ef561186`, the commit before [#370](https://github.com/DutchJaFO/Quotinator/issues/370)'s first code change, under a
+distinct tag, and run steps 1 to 4 with that image in place of `quotinator:local`, going on after a failure.
 
-**Steps 3 and 5 bracket the reads and the assertion is the delta, never the total.** A container's log
-carries whatever its own startup and any earlier step produced, so an absolute count says nothing. The
-before-reading is what makes the after-reading attributable to the list, export, render and decide in
-step 4.
+Steps 1 to 3 must pass: the conflicts were shown and the decision refused there too. Step 4's first command must fail with a
+count above zero, naming `UnresolvedFieldConflictException`: an expected conflict was signalled by throwing.
 
-**Read the log before anything stops the container.** A stop logs a `SocketException` for each
-listening port and an `OperationCanceledException` for each connected page, and counted afterwards
-those arrive as if the reads had caused them.
+**Where the canary has been run, 2026-12-25.** On `ef561186` steps 1 to 3 passed. Step 4's first command counted 8 lines, all
+`UnresolvedFieldConflictException`: three for the listing, three for one of the other two reads, and two for the refused decision,
+which logged one exception twice. The log does not say which of the export and the page threw nothing.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-28
-Remove-Item -Recurse -Force $temp
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-28
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-28-out
+```
+
+**Expected:** the container and the directory are gone.

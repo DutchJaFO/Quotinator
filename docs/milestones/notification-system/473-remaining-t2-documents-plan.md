@@ -551,6 +551,9 @@ As step 4.
   counts. Second run passed, 87 s; it was then shortened by putting several page checks in one command, and its log count was
   made to cover the restart. The run after that passed, 59 s. The canary, `806a0ab0`, passed steps 1 and 2 and failed 3 to 5.
   Step 5 failed earlier than its row in the document's table said, on finding no row with the file's name; the row is corrected.
+- **`import/28`**: first run passed, 15 s. Change: single commands, own data, the three conflicts counted on every surface, a
+  positive control for the exception count. Second run passed, 42 s. The canary, `ef561186`, passed steps 1 to 3 and failed step
+  4 with 8 exception lines, all `UnresolvedFieldConflictException`, as the document says.
 
 ### 8. Part 5: `backup/01` to `08`
 

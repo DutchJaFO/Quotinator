@@ -529,6 +529,7 @@
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep-and-complete.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-nothing.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
   </Folder>
@@ -567,6 +568,10 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/conflicting.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/stored.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/manifest.json" />
