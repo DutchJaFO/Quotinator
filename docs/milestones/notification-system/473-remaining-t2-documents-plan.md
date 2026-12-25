@@ -592,6 +592,9 @@ As step 4.
   schema numbers, the exceptions counted, a positive control. Second run failed at step 7, 51 s: after a refused removal the
   application cannot update its notifications on a read-only mount, one `SqliteException` that the document did not allow for. It
   is now named. The run after that passed, 55 s. No canary run: what the steps detect is unchanged, and step 2 is their control.
+- **`backup/06`**: first run passed, 219 s. Change: `200` quotes of its own, the six genre reads through `GET /quotes?genre=`, a
+  positive control. Second run passed, 155 s: three starts, three browser sessions and three reseeds through the page. The canary,
+  `4cfe1006`, passed step 1 and failed steps 2 to 4 as the document's table says; the table now describes the present setup.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 

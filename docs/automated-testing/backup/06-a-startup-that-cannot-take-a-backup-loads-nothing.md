@@ -12,6 +12,10 @@ directory so the test can place a file in `backups/` from the host. The database
 removed and the backup quota filled, so the next start has content to load and no room for the backup
 that must come first.
 
+**The content is this test's own**: `200` quotes, each of genre `drama`, written by
+[`slow-import.csx`](../../../scripts/testing/slow-import.csx) to `imports/content.json`, with the bundled
+files off (`Quotinator__IncludeDefaultSources=false`) at every start.
+
 A startup loads content into a database that is missing some, and a backup is taken first because that
 load writes what nothing else could restore. Until #348 a startup with no room for that backup loaded
 nothing and said nothing: the application reported healthy, incomplete, with no explanation and no way
@@ -37,8 +41,11 @@ the one option that keeps a restore point.
   still loads content, which is `ReSeedGenresIfEmptyAsync`. It is reached by editing the database: the
   application has no operation that produces it, and that is the point of #423 rather than a gap in it.
   Rows, not schema, are removed, so the integrity check (#305) has nothing to report.
-- **The genre count is the evidence of a load having run or been refused.** No endpoint reports it, so
-  DbInspector reads it from the file, read-only, and writes it as JSON (`--json-out`) for TestProbe.
+- **The genres are the evidence of a load having run or been refused.** `GET /api/v1/quotes?genre=drama`
+  finds a quote by its genre row, so its `totalCount` is `200` when the genres are loaded and `0` when they
+  are not, while the unfiltered list reports `200` throughout.
+- **`200` quotes, so that the reseed is long enough for the page to show it running.** A reseed of `100`
+  took about a second, and the page script looks twice a second.
 - **The edit is made while the container is stopped.** `docker stop -t 15` lets SQLite checkpoint and leave
   no `-wal`/`-shm` sidecar behind; writing to the file underneath a running container would be writing to a
   database mid-checkpoint. So each cycle stops, edits, then re-enters.
@@ -57,28 +64,30 @@ the one option that keeps a restore point.
   after step 2, still one after step 5, which takes no backup, one after step 6, which removes the filler
   and takes one backup, and two after step 7, whose cycle adds a filler beside that backup, whose manual
   removal takes it away again, and whose option takes one more.
-- **The startup popup renders once per process run**, so it is read before the Notifications page.
-- **The log is read before each stop.**
+- **The log is read before each stop**, and once more at the end of step 7. That step then uploads a
+  malformed file, which makes the application throw, and finds that in the log: the positive control,
+  showing that this build logs what it throws.
 - **Pages are read through one browser session per run of the container**, per the index's *A test that
   reads a page keeps one browser session*: steps 3 to 5, step 6, and step 7. Each stop forces a new one, so
   each session is closed after the log read that precedes the stop and before the stop itself; the last is
-  closed the same way in the cleanup, before `destroy`.
+  closed at the end of step 7.
 
 ## Steps
 
-### 1. Seed a healthy database
+### 1. Create a healthy database with this test's content
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06 --delete C:\repos\Quotinator\.claude\temp\qt-backup-06-out --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-06\backups --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-06-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
+dotnet script scripts/testing/slow-import.csx -- --out C:\repos\Quotinator\.claude\temp\qt-backup-06\imports\content.json --quotes 200
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06 --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-seeded.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-seeded.json --greater-than totalCount=0
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-seeded.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-seeded.json --greater-than 0.Genres=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-seeded.json --equals totalCount=200
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-seeded.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-seeded.json --equals totalCount=200
 ```
 
-**Expected:** the environment reports healthy, and both `json` commands exit `0`: quotes above `0`, and
-genres above `0`.
+**Expected:** the environment reports healthy, and both `json` commands exit `0`: `200` quotes, all of them
+found by their genre.
 
 **This is the positive control for the whole document.** With room for a backup, a startup loads content;
 everything below asserts what happens without that room.
@@ -90,24 +99,24 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-back
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06 --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url http://localhost:18386/api/v1/health --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-refused.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-refused.json --greater-than totalCount=0
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused.json --equals 0.Genres=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\quotes-refused.json --equals totalCount=200
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused.json --equals totalCount=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "seeding refused: no backup could be taken \(BudgetExceeded\)" --at-least 1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 1
 ```
 
 **Expected:** every command exits `0`: nothing thrown before the stop, the restart healthy with `/health`
-`200`, quotes still above `0`, genres `0`, the refusal logged naming `BudgetExceeded`, and the filler the
-only file in `backups/`.
+`200`, still `200` quotes, none of them found by genre, the refusal logged naming `BudgetExceeded`, and the
+filler the only file in `backups/`.
 
-**On failure:** genres above `0` means the content loaded without its backup: the refusal this whole
+**On failure:** quotes found by genre mean the content loaded without its backup: the refusal this whole
 document is about did not happen. A health other than `200` means the refusal degraded the application,
-which a content-load refusal must not do; the schema is intact. Quotes at `0` means the wipe removed more
-than the genre rows, and every assertion below reads a state this document never set up.
+which a content-load refusal must not do; the schema is intact. Fewer than `200` quotes means the wipe
+removed more than the genre rows, and every assertion below reads a state this document never set up.
 
 ### 3. Confirm the refusal is a notification offering exactly the options that can run
 
@@ -151,8 +160,8 @@ the API or from the action they run.
 ```
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Reseed without a backup" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\without-backup.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\without-backup.json --equals confirmOffered=true --contains asked=BudgetExceeded --greater-than askedLinks=0 --equals sawRunning=true --equals finished=true --equals "outcome=The reseed ran without a backup (BudgetExceeded), so there is no restore point for it."
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json --greater-than 0.Genres=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-without-backup.json --equals totalCount=200
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-after-without.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-after-without.json --equals active=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 1
@@ -163,7 +172,7 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 
 **Expected:** every command exits `0`. Before anything ran, the row asked, naming `BudgetExceeded`, with the
 Knowledgebase link beside it; then the action ran and finished, and the page said at once that the reseed
-ran without a backup, naming `BudgetExceeded`. Genres are back above `0`, the refusal is no longer active,
+ran without a backup, naming `BudgetExceeded`. All `200` genres are back, the refusal is no longer active,
 no backup was added (the filler is still the only file), and the skip is logged. One result notification
 records it: a `warning`, *The database was reseeded without a backup*, its payload naming the skipped
 backup and `BudgetExceeded`.
@@ -182,28 +191,28 @@ dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06 --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --open
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-again.json --equals active=1
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json --equals 0.Genres=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-refused-again.json --equals totalCount=0
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Remove the oldest backup, then back up and reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\remove-oldest.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\remove-oldest.json --equals confirmOffered=true --equals sawRunning=true --equals finished=true --absent outcome
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-absent C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 1
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json --greater-than 0.Genres=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-remove-oldest.json --equals totalCount=200
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-remove.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-remove.json --equals count=2 --equals type=success --equals action=Reseed --equals outcome=Completed --equals restorePoint=Succeeded --equals "title=The database was reseeded"
 ```
 
-**Expected:** every command exits `0`. The cycle refuses again (one active refusal, genres `0`); then the
-option runs and finishes, the filler is gone and one backup stands in its place, and genres are back above
-`0`. A second result notification records it: a `success`, *The database was reseeded*, its payload
-naming the backup it took. The page shows no outcome line: a reseed that kept its restore point has
-nothing to warn about.
+**Expected:** every command exits `0`. The cycle refuses again (one active refusal, no quote found by
+genre); then the option runs and finishes, the filler is gone and one backup stands in its place, and all
+`200` genres are back. A second result notification records it: a `success`, *The database was reseeded*,
+its payload saying the backup succeeded. The page shows no outcome line: a reseed that kept its restore
+point has nothing to warn about.
 
-**On failure:** the filler gone with genres still `0` means the backup was removed and nothing was loaded:
+**On failure:** the filler gone with no quote found by genre means the backup was removed and nothing was loaded:
 a restore point given up for nothing.
 
 ### 7. Resolve the obstacle by hand, and confirm backing up first is offered and works
@@ -214,24 +223,28 @@ dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\
 docker stop -t 15 qt-backup-06
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "DELETE FROM Quotinator_QuoteGenre;"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db --sparse C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 1073741824 --set-write-time C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db 2020-01-01
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-06 --port 18386 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-06 --env Quotinator__IncludeDefaultSources=false
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06\backups\filler.db
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --open
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#backuprefused" --script-file scripts/testing/page-scripts/notification-of-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-resolved.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\refused-resolved.json --equals active=1 --equals availableActions=backupthenreseed
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url "http://localhost:18386/notifications#Content was not loaded|Back up, then reseed" --script-file scripts/testing/page-scripts/notification-option-run.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json --equals confirmOffered=true --equals sawRunning=true --equals finished=true
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\back-up-first.json --equals confirmOffered=true --equals sawRunning=true --equals finished=true --absent outcome
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-06\backups "*.db" 2
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-backup-06\quotinatordata.db --sql "SELECT COUNT(*) AS Genres FROM Quotinator_QuoteGenre" --json-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json --greater-than 0.Genres=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18386/api/v1/quotes?genre=drama&pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\genres-back-up-first.json --equals totalCount=200
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --url http://localhost:18386/notifications --script-file scripts/testing/page-scripts/database-action-results.js --result-out C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json --equals count=3 --equals type=success --equals action=Reseed --equals restorePoint=Succeeded
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-06-out\result-back-up-first.json --equals count=3 --equals type=success --equals action=Reseed --equals outcome=Completed --equals restorePoint=Succeeded --equals "title=The database was reseeded"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18386/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "thrown: JsonReaderException" --at-least 1
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 ```
 
 **Expected:** every command exits `0`. With the filler removed by hand, the one active refusal now offers
 only `backupthenreseed`, the option that keeps a restore point; it runs and finishes, adds one backup beside
-step 6's, and genres are back above `0`. A third result notification records it, a `success` naming the
-backup it took.
+step 6's, and all `200` genres are back. A third result notification records it, a `success` whose backup
+succeeded. Nothing was thrown until the malformed upload, which was, and the browser session is closed.
 
 **This step is the remedy proven.** The Knowledgebase entry tells an operator with a full quota to remove
 old backups; done by hand here, it brings back the option that keeps a restore point, and that option
@@ -239,14 +252,11 @@ loads the content.
 
 ## Observed effect
 
-**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time, pages read through one browser session per run
-of the container, each closed after the log read and before the stop: every step and the cleanup passed, with the readings below. Both step 4 rows read
-`visible: true`.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup
+passed, with the readings below. Both step 4 rows read `visible: true`.
 
-The seeded container reports `795` quotes and `25` genres. With the genre rows removed and the budget
-full, the next start loads nothing and stays healthy (`/health` `200`, quotes unchanged, genres `0`), and
-logs `seeding refused: no backup could be taken (BudgetExceeded)`. One active `actionrequired`
+The first start loads `200` quotes, all found by genre. With the genre rows removed and the budget full,
+the next start loads nothing and stays healthy (`/health` `200`, `200` quotes, `0` by genre), and logs `seeding refused: no backup could be taken (BudgetExceeded)`. One active `actionrequired`
 notification, *Content was not loaded: no backup could be taken*, cleared by a reseed, offers
 `removeoldestbackupthenreseed,reseedwithoutbackup`, and the page renders exactly those two as buttons,
 plus `Dismiss`, with the Knowledgebase link beside them; the read-only startup popup renders the row and
@@ -257,10 +267,9 @@ will leave no restore point…* with the link, then reseeds the genres, writes n
 proceeding WITHOUT a backup (BudgetExceeded)` and leaves one `warning` result notification. *Remove the
 oldest backup, then back up and reseed* removes the filler, takes one backup and reseeds.
 With the filler removed by hand, only *Back up, then reseed* is offered, and it writes one backup and
-reseeds. No `[Runtime - Exception]` line at any session close, stop or the cleanup.
+reseeds. No `[Runtime - Exception]` line before any stop, nor before the malformed upload in step 7.
 
-**The first runs, in 2026-09, found two application defects and three in this document.** Each is kept
-because a test still holds it.
+**The first runs, in 2026-09, found two application defects.** Each is kept because a test still holds it.
 
 The application logged the obstacle quoted, `("BudgetExceeded")`: Serilog quotes a string property
 unless the template marks it literal, and the unit tests read it through a logger that does not, so they
@@ -277,37 +286,34 @@ admin reseed endpoint, and a startup that loaded content). Held by
 `InitialiseAsync_ContentLoadedAfterAnEarlierRefusal_ResolvesTheRefusal`, whose fixture had been building
 the import path with a notification writer that did nothing, which is why no unit test had seen it.
 
-The document's own faults then were a one-element list read without `@(...)`, a resolved row waited on
-after it had left the view, and a leftover filler that made the next cycle's own Reset refuse.
-
 ## Canary
 
-Run 2026-09-26 against `4cfe1006`, the commit before step 8 of #348's plan, as `quotinator:canary348`,
-through steps 4 (steps 5 to 7 click controls that build does not have).
-
-**This canary ran the Reset-based setup this document no longer uses** (#423). Its three substantive
-reds are about reporting, not about how the refusal was reached, so they hold as written; the row below
-that reads `quotes=0` is the one whose evidence the re-base changes. Re-running the canary needs an
-image built from `4cfe1006` and has not been done since.
+Build `4cfe1006`, the commit before step 8 of #348's plan, as `quotinator:canary-348`, use it in step 1's
+`create` and step 2's `reenter`, and run steps 1 to 4, going on past a step that fails. Steps 5 to 7 click
+controls that build does not have. Close the browser session with the last command of step 7.
 
 | Step | Assertion | Canary |
 |---|---|---|
-| 2 | the content load is refused | passes, on that build's own Reset-based setup: `quotes=0` |
+| 1 | the content is loaded | passes: `200` quotes, `200` by genre |
+| 2 | the content load is refused, and the application stays healthy | passes: `200` quotes, `0` by genre, `/health` `200` |
 | 2 | the refusal is logged | **fails**: that build words the line `seeding refused — no backup could be taken`, since reworded |
-| 3 | one `backuprefused` notification | **fails**: `found=0` |
+| 3 | one `backuprefused` notification | **fails**: `active = 0` |
 | 3 | it offers exactly the options that can run | **fails**: nothing to offer them |
-| 4 | both surfaces render the row and the Knowledgebase link | **fails**: `found=False` on both |
+| 4 | both surfaces render the row and the Knowledgebase link | **fails**: `found = false` on both |
+
+**Where the canary has been run, 2026-12-25.** Against `4cfe1006`, with the readings above.
 
 Step 3 is the substantive red: that build refused the load and told nobody, the defect this document
 exists to catch. Step 2's log line fails there on wording alone.
 
+Remove the container, image and worktree afterwards.
+
 ## Cleanup
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-06 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-06-out\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-backup-06 --bind C:\repos\Quotinator\.claude\temp\qt-backup-06
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-06 --delete C:\repos\Quotinator\.claude\temp\qt-backup-06-out
 ```
 
-**Expected:** the `log` command exits `0`, and the container and both directories are gone.
+**Expected:** the container and both directories are gone. After a run that stopped before the end of step 7,
+close its browser session first, with the last command of that step.
