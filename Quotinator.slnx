@@ -541,6 +541,14 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/changed-quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/replace-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/variant.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/changed-quotes.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/manifest.json" />

@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "entityId": "a2222382-0000-4000-8000-000000000002",
+      "existingRecord": { "quoteText": "Original fixture text." },
+      "incomingRecord": { "quoteText": "Third fixture text." },
+      "fields": [ { "field": "quoteText", "resolution": "Replace" } ]
+    }
+  ]
+}

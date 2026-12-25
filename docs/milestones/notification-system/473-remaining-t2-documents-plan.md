@@ -522,6 +522,10 @@ As step 4.
   `Complete`: the step it named for that did not exist. Change: single commands, own files from the first start, no log line, and
   a new step in which a rule that does write is blocked, which is that proof. Second run passed, 54 s. On the canary,
   `1cb25a4d`, step 3 failed with one blocked action, as the document says.
+- **`import/24`**: first run passed; its commands took 63 s, and the run was paused. Change: as `import/23`, a reading of no
+  blocked action before the reseed, and, after its second run passed, a check of both texts and of no ambiguous field, so that
+  the rule is seen to have resolved it. The run with that check passed, 42 s. On the canary, `1cb25a4d`, all three steps passed,
+  as the document says.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 
