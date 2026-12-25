@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 7)
+**Status:** In progress (step 8)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -536,7 +536,7 @@ As step 4.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-25
 
 As step 4.
 
@@ -563,6 +563,8 @@ As step 4.
   77 s. Seven checks, one per quote, then became one check per list, which names the same seven ids and the size of each list;
   the run after that passed, 41 s. On the canary, `85a35412`, all five decisions answered `500`. The document foretold that for
   the four held Adds and not for the applied one in step 3, and now names both.
+- **`api/05`**: first run passed, 62 s, showing one of the five exception lines. Change: single commands, own data. Second run
+  passed, 15 s. The canary, `5774f942`, passed steps 1 and 2 and failed step 3 with no exception line, as the document says.
 
 ### 8. Part 5: `backup/01` to `08`
 

@@ -7,113 +7,81 @@
 
 ## Preconditions
 
-Nothing beyond the Fresh profile. The malformed file this test uploads is one it writes itself.
+Beyond the profile: one container, `qt-api-05`, publishing `18105`, started with `Quotinator__IncludeDefaultSources=false`. It
+imports one [valid file](fixtures/baseline-quotes.json) and one
+[malformed file](../startup-and-degradation/fixtures/malformed-import.json).
 
 ## Determinism
 
-- The exception provoked is one `System.Text.Json` throws for invalid JSON; no non-throwing API detects
-  that, so the throw does not depend on any check-then-throw surviving
-  [#398](https://github.com/DutchJaFO/Quotinator/issues/398).
-- `Quotinator__LogLevel` stays at the profile default. These lines are written at `Error`, and at
-  `fatal` they are legitimately absent.
-- Nothing else in the run provokes an exception, which is what makes the counts around each step
-  readable.
+- **The log is this document's subject**, so it is read for more than a count of exceptions.
+- **The exception provoked is one `System.Text.Json` throws for invalid JSON.** No API reads JSON without throwing, so the throw
+  does not depend on a check-then-throw that [#398](https://github.com/DutchJaFO/Quotinator/issues/398) removes. The malformed
+  upload provokes such a one too, `QuoteImportValidationException`, which this document therefore does not require.
+- **`Quotinator__LogLevel` stays at the profile's default.** These lines are written at `Error`; at `fatal` they are rightly
+  absent.
+- **The valid import comes first and logs nothing**, so what step 3 finds is what the malformed one caused.
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Start, and use the application without provoking anything
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-api-05 --port 18105
+```
+dotnet script scripts/testing/test-env.csx -- create --name qt-api-05 --port 18105 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18105/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\api-surface\fixtures\baseline-quotes.json --duplicate-resolution review --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18105/api/v1/quotes --expect 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-api-05 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: a start, an import and a read that throw nothing log no exception.
 
-**On failure:** stop. Every step below reads this container's log.
+**On failure:** each line names the exception's type and where it was thrown. Every one is a defect to resolve, not noise to
+tolerate.
 
-### 2. Count the exception lines a healthy startup produced
+### 2. Upload a file that cannot be parsed
 
-```powershell
-$before = ([regex]::Matches((docker logs qt-api-05 2>&1 | Out-String), '\[Runtime - Exception\]')).Count
-"before=$before"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18105/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
 ```
 
-**Expected:** `before=0`. A healthy startup throws no exceptions.
+**Expected:** `422`: the file is refused.
 
-**On failure:** a non-zero count names each exception with its type and throw site in the log. Read
-them there; every one is a defect to resolve, not noise to tolerate.
+### 3. The throw is in the log, as an error with an id
 
-### 3. Ask for something that cannot be parsed
-
-```powershell
-Set-Content -Path "$env:TEMP\qt-malformed.json" -Value '{ "quotes": [ { "quote": "unterminated' -Encoding utf8
-dotnet script scripts/testing/http.csx -- --method POST --url "http://localhost:18105/api/v1/import" `
-  --file "$env:TEMP\qt-malformed.json" --duplicate-resolution review --expect 422
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-api-05 --pattern " ERR: .*\[Runtime - Exception\] [0-9a-f]{8} thrown: JsonReaderException" --at-least 1
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-api-05 --pattern "^(?!.* ERR: .*\[Runtime - Exception\] [0-9a-f]{8} ).*\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** `422`: the upload is rejected as invalid JSON.
+**Expected:** both exit `0`: the exception is named, and no exception line lacks the `ERR` level or the id of eight hexadecimal
+digits.
 
-### 4. Read the thrown line
-
-```powershell
-$log = docker logs qt-api-05 2>&1 | Out-String
-$after = ([regex]::Matches($log, '\[Runtime - Exception\]')).Count
-"after=$after"
-($log -split "`n" | Select-String -SimpleMatch '[Runtime - Exception]' | Select-Object -Last 1).Line
-```
-
-**Expected:** `after` is greater than `before`, and the upload's lines are `ERR` lines each carrying an
-8-character hexadecimal id: one naming `JsonReaderException`, `System.Text.Json`'s own subclass of
-`JsonException`, and one or more naming `QuoteImportValidationException`, the check-then-throw #398
-removes. Repeats of that second type share a single id, one exception object, notified once per throw
-and once per rethrow, so count distinct ids rather than lines.
-
-**On failure:** if `after` equals `before`, nothing logged the throw. Confirm the thrown-exception
-handler is subscribed before the host builder is created.
-
-### 5. Confirm an ordinary request logs no exception
-
-```powershell
-(Invoke-RestMethod "http://localhost:18105/api/v1/health").status
-$quiet = ([regex]::Matches((docker logs qt-api-05 2>&1 | Out-String), '\[Runtime - Exception\]')).Count
-"after=$after quiet=$quiet"
-```
-
-**Expected:** `healthy`, and `quiet` equal to `after`: a request that throws nothing adds no line.
+**On failure:** no line at all means nothing logged the throw. Confirm that the handler for thrown exceptions is attached before
+the host is built.
 
 ## Observed effect
 
-A healthy container is silent about exceptions: nothing in a normal startup or an ordinary request
-produces an `[Runtime - Exception]` line, so any line that appears was caused by something a caller
-did.
-
-An upload the application cannot parse answers `422` to the caller and writes `ERR` lines on the way,
-each carrying an id for the throw. The two sides can therefore be matched: a `422` a user reports has
-a logged counterpart with an identifier, rather than being a failure visible only to whoever was
-attached to a debugger at the time.
-
-That pairing is the operator-facing point of this document. Before it, an exception thrown where the
-application actually runs left nothing behind outside Visual Studio, so a report of a rejected upload
-could not be traced at all.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step passed. After the valid import and the read
+the log held no exception line. The malformed upload answered `422` and left one `JsonReaderException` line at `ERR` with its id,
+and no exception line lacked either.
 
 ## Canary
 
-Build the commit before [#397](https://github.com/DutchJaFO/Quotinator/issues/397)'s first code
-change, under a distinct tag, and run steps 2 to 5 against it.
+Build `5774f942`, the commit before [#397](https://github.com/DutchJaFO/Quotinator/issues/397)'s first code change, under a
+distinct tag, and run steps 1 to 3 with that image in place of `quotinator:local`, going on after a failure.
 
-Step 4 must read `after` equal to `before`. That is the defect this document exists for: an exception
-thrown where the application actually runs, and logged nowhere outside Visual Studio.
+Steps 1 and 2 must pass: that build rejected the file as well. Step 3's first command must fail with a count of `0`, which is the
+defect: an exception thrown where the application actually runs, and logged nowhere outside a debugger. Its second command passes
+there, having nothing to look at.
 
-Steps 2 and 5 are expected to pass on that build, and they are the control rather than a second
-assertion. A healthy startup and an ordinary request throw nothing on either build, which is what
-makes step 4's increase attributable to the upload instead of to whatever else the container was
-doing.
+**Where the canary has been run, 2026-12-25.** On `5774f942` steps 1 and 2 passed. Step 3's first command counted `0` and failed;
+its second counted `0` and passed.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-Remove-Item "$env:TEMP\qt-malformed.json"
+```
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-api-05
 ```
+
+**Expected:** the container is gone.
