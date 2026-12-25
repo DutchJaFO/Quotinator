@@ -427,6 +427,10 @@ cleanup included and image builds left out, with other documents running beside 
   Second run passed, 37 s, with the same values: it no longer loads the bundled quotes. No new canary run: what must
   fail on a broken build is step 4, whose checks did not change, and the changed reads each count something that must
   exist beside what must not.
+- **`notif/04`**: first run passed, 124 s. Change: single commands, own data, one container name, `language` and the text
+  of every body asserted, a positive control for the exception count. Its first try after conversion failed at step 1: the
+  document waited for type `information`, and 1.8.3 writes `warning`. Corrected; the next run passed, 32 s, with the same
+  values as the first. Both canaries failed where the document says.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
