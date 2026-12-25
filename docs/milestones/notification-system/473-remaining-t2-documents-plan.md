@@ -509,6 +509,12 @@ As step 4.
 
 **Results.** Image and durations as in step 4.
 
+- **`import/21`**: first run failed at step 4, 71 s. It expected `unchanged` to equal `incoming` for every bundled file; 24
+  rows are counted as `resolvedToExisting` instead, a counter #377 added after the document was written. The counters add up
+  for every file, so the document was out of date and the application is right. Change: single commands, own files, one row
+  removed and repaired in a stopped database, a positive control for the exception count. Second run passed, 64 s beside four
+  others: 41 commands and a restart. On the canaries, `3e9bb19c` lost the local quote and both batches, and `e2693ef7` reported
+  3 quotes as modified, as the document says.
 - **`import/22`**: first run passed, 73 s. Change: single commands, own data instead of the bundled Avatar seasons, a second
   season so that a wrong one would show, a positive control for the exception count. Second run passed, 44 s. On the canary,
   `5870db81`, steps 1 and 5 passed and 2 to 4 failed, as the document says.

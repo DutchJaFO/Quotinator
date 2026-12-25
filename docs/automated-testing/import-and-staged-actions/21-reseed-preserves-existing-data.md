@@ -3,273 +3,164 @@
 **Smoke:** no
 **Environment:** Fresh
 **Deterministic:** yes
-**Traces to:** #372
+**Traces to:** #372, #373
 
 ## Preconditions
 
-**Beyond the profile.** One container of this test's own, `qt-reseed-21`, publishing `19522`, on the
-current build, created with `--env Quotinator__AdminApiKey=t2-372`.
+Beyond the profile: one container, `qt-import-21`, publishing `18621`, on a bind directory, started with
+`Quotinator__IncludeDefaultSources=false`. Its content is this document's own
+[designated file and manifest](fixtures/reseed-preserves/manifest.json) in `{dataDir}/imports/`: three quotes of one character in
+one film, and a person, so 6 items of 4 types.
 
-Reseed's one job is importing the designated files from the two origins. This proves it adds what is
-missing, leaves alone what is already correct, raises a decision where content disagrees, and, the
-part no unit test can settle, that data the operator added themselves survives a reseed.
+Reseed's one job is importing the designated files. This proves it adds what is missing, leaves alone what is already correct,
+and, the part no unit test can settle, that data the operator added themselves survives it.
 
 ## Determinism
 
-**Row counts cannot tell the two behaviours apart, and this is the whole trap.** Every id in this
-project is a hash of normalised content, so a truncate-then-reimport restores byte-identical rows for
-everything the source files describe: same counts, same ids, same links. A test comparing any of them
-passes just as happily against the deletion it exists to catch.
-
-**Only content the files do not describe distinguishes them.** Step 2 writes one quote through the API
-that appears in no bundled file. A reseed that deletes first loses it and cannot bring it back; a
-reseed that only imports never touches it. Every assertion in this document that matters hangs off
-that row, not off a total.
-
-**`Environment: Fresh` is load-bearing.** The counts in step 1 are the baseline every later step is
-measured against, and a reused container starts from an unknown one.
+- **Counts cannot tell the two behaviours apart.** Ids are derived from content, so deleting everything and importing it again
+  restores the same rows, ids and links. A test comparing any of them passes against the deletion it exists to catch.
+- **Only content the designated files do not describe tells them apart.** Step 2 imports
+  [one such quote](fixtures/reseed-preserves/local-quote.json). A reseed that deletes first loses it and cannot bring it back.
+- **Every number asserted is a property of this document's own files.**
+- **The missing row is constructed**, because no endpoint deletes a quote: a soft delete written to the database of the stopped
+  container.
+- **The log is read before the stop, and from the mark set after it.** Stopping the application logs exceptions of its own.
 
 ## Steps
 
-### 1. Seed a fresh container and record the baseline
+### 1. Start with the designated file
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-reseed-21 --port 19522 `
-  --image quotinator:local --env Quotinator__AdminApiKey=t2-372
-
-$headers = @{ "X-Api-Key" = "t2-372" }
-function Get-QuoteCount { (Invoke-RestMethod "http://localhost:19522/api/v1/quotes?page=1&pageSize=1").totalCount }
-function Get-PendingActions {
-  @((Invoke-RestMethod "http://localhost:19522/api/v1/import/actions?pageSize=0" -Headers $headers).items |
-    Where-Object { $_.status -eq 'Pending' })
-}
-
-while ((Get-QuoteCount) -lt 1) { Start-Sleep 2 }
-$baseline = Get-QuoteCount
-"baseline quotes = $baseline"
-"baseline pending actions = $(@(Get-PendingActions).Count)"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-21-data --delete C:\repos\Quotinator\.claude\temp\qt-import-21-out --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\reseed-preserves\manifest.json C:\repos\Quotinator\.claude\temp\qt-import-21-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\reseed-preserves\designated.json C:\repos\Quotinator\.claude\temp\qt-import-21-data\imports\designated.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-21 --port 18621 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-import-21-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/quotes?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\seeded.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\seeded.json --equals totalCount=3
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/import/batches?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\batches-seeded.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\batches-seeded.json --equals totalCount=1
 ```
 
-**Expected:** a non-zero `baseline quotes`. Record the number; later steps compare against it rather
-than against a literal, since bundled content changes over time.
+**Expected:** every command exits `0`: the file's three quotes, and the one batch that loaded them.
 
-### 2. Import a quote that no source file describes
+**On failure:** no quotes means the file was not read or was skipped as a whole, which one entry without a required field is
+enough for. Stop.
 
-**There is no `POST /quotes`**: the v1 API is read-only for quote content, and the first draft of this
-document assumed otherwise. Running it returned `405`, which is what a canary is for. `POST /import` is
-the supported write path, and it suits the fixture better anyway: the quote arrives through the same
-pipeline a reseed uses, so nothing about it is special except that no *designated* file describes it.
+### 2. Import a quote that no designated file describes
 
-```powershell
-$fixture = Join-Path $env:TEMP "qt-reseed-21-local.json"
-@'
-{
-  "quotes": [
-    {
-      "id": "9f3c1d2e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-      "quote": "Locally authored, present in no bundled file.",
-      "originalLanguage": "en",
-      "source": "Quotinator Test Harness",
-      "date": "2026",
-      "character": null,
-      "author": null,
-      "type": "movie",
-      "genres": ["drama"],
-      "translations": {}
-    }
-  ]
-}
-'@ | Set-Content -Path $fixture -Encoding utf8
-
-$localId = "9f3c1d2e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19522/api/v1/import" `
-  --method POST --api-key t2-372 --file $fixture
-"quotes after import = $(Get-QuoteCount)"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18621/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\reseed-preserves\local-quote.json --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\import.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\import.json --equals summary.imported=1 --not-empty batchId
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/quotes?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\imported.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\imported.json --equals totalCount=4
 ```
 
-**Expected:** an `imported: 1` summary, and `quotes after import` one greater than the baseline.
+**Expected:** every command exits `0`: the quote is added to the three.
 
-**Three shape requirements, each found by running this against a real container.** The wrapper object
-(`{ "quotes": [ … ] }`) is required, since a bare array returns `422`. `id`, `genres` and `translations` are
-required by `schemas/source-flat.schema.json` even though the first draft omitted them. And the id is
-stated rather than generated, so later steps can address the quote directly without a search.
+**On failure:** this row is the whole test. Without it every step below passes while proving nothing. Stop.
 
-**`http.csx`, not `Invoke-RestMethod -Form` and not `curl.exe`.** This project's shell is Windows
-PowerShell 5.1, which has no `-Form` parameter: that is PowerShell 7+. The first draft reached for
-`curl.exe`; the suite's own guard rejected it, and rightly, since `scripts/testing/http.csx` exists for
-exactly this gap and keeps every document on one HTTP idiom.
+### 3. Reseed: the local quote survives, and every type is reported as already stored
 
-**This row is the entire test.** If the import shape has changed and this step cannot land a quote,
-stop: every assertion below becomes unfalsifiable, and a run that skips this step passes while proving
-nothing.
-
-### 3. Reseed, and confirm the local quote survives
-
-```powershell
-function Test-LocalQuote {
-  # A statement-form try/catch, not an inline expression: Windows PowerShell 5.1 rejects
-  # `$x = (try { … } catch { … })` outright with "The term 'try' is not recognized".
-  try { Invoke-RestMethod "http://localhost:19522/api/v1/quotes/$localId" | Out-Null; return $true }
-  catch { return $false }
-}
-
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19522/api/v1/admin/database/reseed" | Out-Null
-
-"local quote survived reseed: $(Test-LocalQuote)"
-"quotes after reseed = $(Get-QuoteCount)"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18621/api/v1/admin/database/reseed --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\reseed.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18621/api/v1/quotes/9f3c1d2e-4a5b-4c6d-8e7f-0a1b2c3d4e5f --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\local.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\local.json --equals "quote=Locally authored, present in no designated file."
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/quotes?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\reseeded.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\reseeded.json --equals totalCount=4
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\reseed.json --length-equals reports=1 --equals reports.0.fileName=designated.json --equals reports.0.entityTypes.Quote.incoming=3 --equals reports.0.entityTypes.Quote.unchanged=3 --equals reports.0.entityTypes.Source.incoming=1 --equals reports.0.entityTypes.Source.unchanged=1 --equals reports.0.entityTypes.Character.incoming=1 --equals reports.0.entityTypes.Character.unchanged=1 --equals reports.0.entityTypes.Person.incoming=1 --equals reports.0.entityTypes.Person.unchanged=1 --sum-equals reports.0.entityTypes.*.new=0 --sum-equals reports.0.entityTypes.*.modified=0
 ```
 
-**Expected:** `local quote survived reseed: True`, and `quotes after reseed` still one greater than the
-baseline.
+**Expected:** every command exits `0`: the local quote is still there, the total did not change, and the report names all four
+types the file holds, each with what came in counted as already stored.
 
-**On failure:** if the quote is gone, the reseed is still deleting before it imports, the defect this
-issue exists to remove. The row count alone will look correct in that case, because the bundled content
-is restored identically; only the missing local quote reveals it.
+**On failure:** a `404` for the local quote is the defect of #372: the reseed deletes before it imports. The total alone would
+hide it if the file held that quote too. A report naming only `Quote`, or counting a stored quote as modified, is #373's: it
+claims a write that never happened, and leaves the other types out.
 
-### 4. Confirm a second reseed changes nothing
+### 4. Nothing waits for a decision
 
-```powershell
-$before = Get-QuoteCount
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19522/api/v1/admin/database/reseed" | Out-Null
-"quotes before = $before, after = $(Get-QuoteCount)"
-"pending actions = $(@(Get-PendingActions).Count)"
+```
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/import/actions?status=pending&pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\pending.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\pending.json --equals totalCount=0
 ```
 
-**Expected:** the two counts equal, and no new pending actions.
+**Expected:** both commands exit `0`: nothing disagreed, so nothing needs a person.
 
-**This is what "reseed is just an import" means in practice.** Nothing is missing and nothing disagrees,
-so there is nothing to do. A reseed that reported work here would be re-adding content it had just
-removed.
+### 5. Remove one designated quote, and confirm the reseed repairs only that
 
-**Then confirm the report says so, rather than claiming a rewrite (#373).**
-
-```powershell
-$reports = (Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19522/api/v1/admin/database/reseed").reports
-foreach ($r in $reports) {
-  "$($r.fileName):"
-  $r.entityTypes.PSObject.Properties | ForEach-Object {
-    $c = $_.Value
-    "   $($_.Name)  incoming=$($c.incoming) new=$($c.new) modified=$($c.modified) unchanged=$($c.unchanged)"
-  }
-}
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-21 --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-import-21
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-21 --mark C:\repos\Quotinator\.claude\temp\qt-import-21-out\stop.mark
+dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-import-21-data\quotinatordata.db --sql "UPDATE Quotinator_Quote SET IsDeleted = 1 WHERE Id = '6e4d9a20-5b7f-4c13-8a62-2d1e0b210002'"
+docker start qt-import-21
+dotnet script scripts/testing/http.csx -- --url http://localhost:18621/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18621/api/v1/quotes/6e4d9a20-5b7f-4c13-8a62-2d1e0b210002 --expect 404 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18621/api/v1/admin/database/reseed --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\repair.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\repair.json --equals reports.0.entityTypes.Quote.incoming=3 --equals reports.0.entityTypes.Quote.unchanged=2
+dotnet script scripts/testing/http.csx -- --url http://localhost:18621/api/v1/quotes/6e4d9a20-5b7f-4c13-8a62-2d1e0b210002 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\repaired.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\repaired.json --equals "quote=Second test line owned by the reseed document."
+dotnet script scripts/testing/http.csx -- --url http://localhost:18621/api/v1/quotes/9f3c1d2e-4a5b-4c6d-8e7f-0a1b2c3d4e5f --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18621/api/v1/quotes?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-21-out\repaired-all.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-21-out\repaired-all.json --equals totalCount=4
 ```
 
-**Expected:** every entity type the file contains is listed, not `Quote` alone, with `incoming`
-matching the number that arrived, `unchanged` accounting for them, and `modified` at `0`.
+**Expected:** every command exits `0`: nothing was thrown before the stop, the quote is gone before the reseed and back after
+it, the other two of the file were left as they were, and the local quote is still there.
 
-**Two failures hide here, and the second is the one that costs time.** A quote already stored is
-reported as *modified*, which claims a write that never happened. Every other entity type produces no
-action at all and vanishes from the report entirely, so a reader comparing this against the cold start
-sees seven entity types become one, and goes looking for a bug in entity handling that does not exist.
+### 6. The batches of earlier imports survive
 
-### 5. Remove a bundled quote and confirm the reseed repairs only that
-
-**There is no endpoint that deletes a quote**: `DELETE /quotes/{id}` answers `405`, which this step
-called until #411. The removal is constructed instead: a soft delete written into a copy of the database
-while the container is stopped, the way *Notifications list, dismiss, render, and drive their action*
-constructs rows no producer makes. Read the log first; the stop logs exceptions of its own:
-
-```powershell
-$victim = (Invoke-RestMethod "http://localhost:19522/api/v1/quotes?page=1&pageSize=50").items |
-          Where-Object { $_.id -ne $localId } | Select-Object -First 1
-"thrown=$(@(docker logs qt-reseed-21 2>&1 | Select-String -SimpleMatch '[Runtime - Exception]').Count)"
-
-docker stop -t 15 qt-reseed-21
-docker cp qt-reseed-21:/data/quotinatordata.db .claude/temp/reseed-21.db
-dotnet script scripts/testing/execute-sql.csx -- --db .claude/temp/reseed-21.db `
-  --sql "UPDATE Quotinator_Quote SET IsDeleted = 1 WHERE Id = '$($victim.id)'"
-docker cp .claude/temp/reseed-21.db qt-reseed-21:/data/quotinatordata.db
-docker start qt-reseed-21
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19522/api/v1/health" --wait-for 200 --status
-"quotes after delete = $(Get-QuoteCount)"
-
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19522/api/v1/admin/database/reseed" | Out-Null
-"quotes after repair reseed = $(Get-QuoteCount)"
-"victim back: $((Invoke-RestMethod "http://localhost:19522/api/v1/quotes/$($victim.id)").id -eq $victim.id)"
-"local quote still present: $(Test-LocalQuote)"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18621/api/v1/import/batches/{id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-21-out\batches-seeded.json#items.0.id --out C:\repos\Quotinator\.claude\temp\qt-import-21-out\seed-batch-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-21-out\seed-batch-url.txt --expect 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18621/api/v1/import/batches/{id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-21-out\import.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-21-out\import-batch-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-21-out\import-batch-url.txt --expect 200 --status
 ```
 
-**Expected:** `thrown=0`; `1 row(s) affected`; the count drops by one after the delete and returns to its
-previous value after the reseed; `victim back: True`; and `local quote still present: True`.
+**Expected:** every command exits `0`: the first seed's batch and the local import's are both still served after two reseeds. A
+review alert names the batch it is about, so a reseed that removed batches would leave alerts pointing at nothing.
 
-**Both halves are required.** A reseed that wiped everything and reimported would also land on the
-right total: the local quote is what says the repair was surgical rather than wholesale.
+### 7. Nothing unexpected was thrown
 
-### 6. Confirm import batches survive
-
-```powershell
-$batches = (Invoke-RestMethod "http://localhost:19522/api/v1/import/batches?pageSize=0" -Headers $headers).items
-"batches after three reseeds = $(@($batches).Count)"
-$batches | Select-Object -First 5 | ForEach-Object { "  $($_.id)  type=$($_.type)  status=$($_.status)" }
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-21 --since-mark C:\repos\Quotinator\.claude\temp\qt-import-21-out\stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18621/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-21 --since-mark C:\repos\Quotinator\.claude\temp\qt-import-21-out\stop.mark --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** the batches from the first seed are still listed. A reseed that removed them would
-invalidate every review alert naming one, which is what #303's alerts do.
+**Expected:** every command exits `0`. The malformed upload is the positive control for both zero counts.
 
 ## Observed effect
 
-A reseed is additive from the operator's point of view. A quote imported by hand, described by no
-source file, is still there afterwards and still findable by search, and the import batches recorded by
-earlier seeds are still listed. Nothing an operator put in is lost by asking the application to pick up
-its files again.
-
-Running a reseed twice changes nothing the second time, and no new actions appear awaiting review, so a
-reseed is safe to repeat when its outcome is unclear.
-
-Where a row really is missing, a reseed repairs exactly that row and leaves the count where it was
-before the loss. The per-file report names every entity type the file carried rather than quotes alone,
-so an operator can see which parts of a file were understood.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`. 3 quotes from the file, 4 with the local one, and 4 after
+each reseed. The first reseed reported the file's 3 quotes, 1 source, 1 character and 1 person, all unchanged, and left nothing
+pending. With one quote removed, the second reported 2 quotes unchanged and 1 new. The first seed's batch and the local
+import's were both still served. No exception was logged before the stop or after it, until the malformed upload logged its
+`JsonReaderException`.
 
 ## Canary
 
-Per `docs/testing-policy.md`'s *Red first applies to automated tests, not only unit tests*. Written at
-step 1 of the issue, so `HEAD` was still the pre-work build and no worktree or second image was needed.
+Two builds, one per issue, each under a distinct tag in place of `quotinator:local`, going on after a failure:
 
-Run 2026-09-02 against `quotinator:local` at `3e9bb19c`, in container `qt-reseed-21`:
+- `3e9bb19c`, the commit before [#372](https://github.com/DutchJaFO/Quotinator/issues/372)'s first code change: steps 1 to 6.
+  Steps 1 and 2 must pass. Step 3 must fail on the local quote, which is gone, on the total, and on the report, which counts
+  everything as new. Step 5 fails for the same reasons, and step 6 must fail on both batches.
+- `e2693ef7`, the commit before [#373](https://github.com/DutchJaFO/Quotinator/issues/373)'s first code change: steps 1 to 3.
+  In step 3 the local quote must survive, and only the last command must fail: that report counts the quotes as modified and
+  has nothing to say about the other types.
 
-| Step | Assertion | Pre-work result |
-|---|---|---|
-| 3 | `local quote survived reseed: True` | **fails**: `False`; `799` quotes after the reseed, having been `800` before it, and `0` search hits |
-| 6 | import batches survive | **fails**: `5` before, `4` after |
+Neither build's report has `incoming` or `unchanged`, so those assertions fail on both whatever the reseed did. What tells the
+defects apart is the local quote, the total and the batches on the first, and `modified` on the second.
 
-**Step 4's report assertions, run 2026-09-02 against the post-#372, pre-#373 build.** Both failures
-visible in one output:
+**Where the canary has been run, 2026-12-25.** On `3e9bb19c` steps 1, 2 and 4 passed. After the reseed the local quote answered
+404 and 3 quotes were left; the report counted 6 rows as new; both batches answered 404. On `e2693ef7` steps 1 and 2 passed and
+in step 3 only the last command failed, with 3 quotes reported as modified and no other type named.
 
-```
-quotinator-curated.json:
-   Quote  incoming=0 new=0 modified=13 unchanged=0
-quotinator-series-universe.json:
-   Source  incoming=0 new=0 modified=0 unchanged=0
-NikhilNamal17_popular-movie-quotes.json:
-   Quote  incoming=0 new=0 modified=707 unchanged=0
-vilaboim_movie-quotes.json:
-   Quote  incoming=0 new=0 modified=99 unchanged=0
-```
-
-`quotinator-curated.json` reported seven entity types on its cold start and reports one here: the
-Characters, People, Sources, Conversations, StageDirections and SoundCues all arrived and matched, and
-say nothing. The thirteen quotes that changed nothing are counted as modified. `incoming` and
-`unchanged` read `0` throughout because #373 has not populated them yet.
-
-**Steps 1, 2, 4 and 5 are not expected to fail on the pre-work build.** Step 1 establishes a baseline
-and step 2 creates the fixture. Steps 4 and 5 assert counts, and truncate-and-reimport lands on exactly
-the right totals, which is the whole reason step 3 exists and why its assertion hangs on a row the
-files cannot re-create. A count is not evidence here; the locally authored quote is.
-
-**Two draft defects were found by running it, both of which would have made the document unexecutable
-rather than merely wrong.** `POST /quotes` does not exist, the v1 API being read-only for quote content,
-and `Invoke-RestMethod -Form` is PowerShell 7+, unavailable in this project's 5.1 shell. Neither is
-visible from reading; both surfaced on the first real run, which is the argument for writing the
-document before the code rather than after.
+Remove the containers, images and worktrees afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-reseed-21
-Remove-Item -LiteralPath $fixture
-Get-ChildItem .claude/temp -Filter 'reseed-21.db*' | Remove-Item
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-21 --bind C:\repos\Quotinator\.claude\temp\qt-import-21-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-21-data --delete C:\repos\Quotinator\.claude\temp\qt-import-21-out
+```
+
+**Expected:** the container and both directories are gone.
