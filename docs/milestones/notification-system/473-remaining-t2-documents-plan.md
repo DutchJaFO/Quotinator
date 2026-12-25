@@ -588,6 +588,10 @@ As step 4.
   counted, a positive control. Second run failed at step 3, 29 s: the document allowed only `IOException`, and the refusal itself
   is an exception, handled into the `409`. It is now named and counted. The run after that passed, 48 s. Its canary belongs to
   #502.
+- **`backup/05`**: first run passed, 110 s. Change: own data, the refused Reset's remedy and the backup it later took asserted, no
+  schema numbers, the exceptions counted, a positive control. Second run failed at step 7, 51 s: after a refused removal the
+  application cannot update its notifications on a read-only mount, one `SqliteException` that the document did not allow for. It
+  is now named. The run after that passed, 55 s. No canary run: what the steps detect is unchanged, and step 2 is their control.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 

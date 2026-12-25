@@ -7,9 +7,12 @@
 
 ## Preconditions
 
-A normal seeded run on a writable bind mount. Nothing is sabotaged at the filesystem level until the
-final step: the backups folder is filled to its ceiling with a real file inside `backups/`, which is the same condition an
-installation reaches on its own after enough migrations and resets.
+A normal run on a writable bind mount. The backups folder is filled to its ceiling with a real file inside
+`backups/`, which is the same condition an installation reaches on its own after enough migrations and
+resets. Only the final step restricts the filesystem, by mounting the same data directory read-only.
+
+Both starts use `Quotinator__IncludeDefaultSources=false`: no step depends on what the database holds, so
+it holds no quotes.
 
 This is the one obstacle of the five that an operator can resolve without leaving the application, and
 until #349 there was no way to do it: the remedy named an action with no route. The document exists to
@@ -34,14 +37,20 @@ prove the loop closes.
   and would corrupt a database file. It is then matched against the stored backups by content
   (`TestProbe file --expect-identical-in`), because the stored file's name is a timestamp known only at
   run time.
+- **The read-only container throws, and is expected to.** The application finds out whether a directory
+  can be written by writing a file in it, and that a backup cannot be removed by removing it: each logs an
+  `IOException`. After a removal is asked for, refused or not, it re-checks the backup notifications, and on a read-only mount SQLite
+  cannot open the database to update them: one `SqliteException`, logged once for each method it passes
+  through. Step 7 allows those two types and no other, and the `IOException` lines are what show the log
+  was read. The writable container's log is read in step 6, before the restart removes it.
 
 ## Steps
 
-### 1. Seed a healthy database
+### 1. Create a healthy database
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-05 --delete C:\repos\Quotinator\.claude\temp\qt-backup-05-out --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-05\backups --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-05-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-05 --port 18385 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-05
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-05 --port 18385 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-05 --env Quotinator__IncludeDefaultSources=false
 ```
 
 **Expected:** the environment reports healthy.
@@ -59,8 +68,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 possible with nothing used and the reserve not in use, and the created backup has a name and a non-zero
 size.
 
-**This is the positive control for the whole document.** Everything below asserts a refusal, and a build
-that refused every backup would satisfy all of it without this step.
+**This is the positive control for the refusals.** Steps 3 and 4 assert that a backup is refused, and a
+build that refused every backup would satisfy both without this step.
 
 **On failure:** if create refuses here the environment is not clean, and nothing below is measuring the
 quota.
@@ -84,10 +93,11 @@ and step 4's refusal would be for some other reason.
 
 ```
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18385/api/v1/admin/database/reset --expect 409 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset-refused.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset-refused.json --equals backupObstacle=BudgetExceeded
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset-refused.json --equals backupObstacle=BudgetExceeded --contains "remedies.0=GET /api/v1/admin/backups" --contains "remedies.0=DELETE /api/v1/admin/backups/{name}"
 ```
 
-**Expected:** `409`, and the `json` command exits `0` on `BudgetExceeded`.
+**Expected:** `409`, and the `json` command exits `0`: the obstacle is `BudgetExceeded`, and the first
+remedy names both endpoints.
 
 **The remedy naming the endpoints is the assertion, not decoration.** #348 shipped this text describing an
 action the operator had no way to perform; the point of this step is that it now tells them exactly which
@@ -101,11 +111,13 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 dotnet script scripts/testing/http.csx -- --method DELETE --url http://localhost:18385/api/v1/admin/backups/filler.db --expect 204 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18385/api/v1/admin/backups/status --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\status-after.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\status-after.json --equals canBackUp=true --equals storage.reserveInUse=false
-dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18385/api/v1/admin/database/reset --expect 200 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18385/api/v1/admin/database/reset --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset.json --equals backup.outcome=Succeeded --present backup.name
 ```
 
 **Expected:** the list reports two files, the filler among them; the delete returns `204`; status returns
-to a backup being possible with the reserve not in use; and the reset returns `200`.
+to a backup being possible with the reserve not in use; and the reset returns `200`, naming the backup it
+took.
 
 **This closes the loop the issue was filed for:** the obstacle was reached, the message named a remedy,
 the remedy was performed through the API alone with no filesystem access, and the action that had refused
@@ -115,13 +127,18 @@ now succeeds.
 
 ```
 dotnet script scripts/testing/http.csx -- --url http://localhost:18385/api/v1/admin/backups --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\list-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\list-after.json --length-equals items=2 --equals-json items.0.name=C:\repos\Quotinator\.claude\temp\qt-backup-05-out\reset.json#backup.name
 dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18385/api/v1/admin/backups/{name}/content" --value name=C:\repos\Quotinator\.claude\temp\qt-backup-05-out\list-after.json#items.0.name --out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\content-url.txt
 dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\content-url.txt --expect 200 --save C:\repos\Quotinator\.claude\temp\qt-backup-05-out\downloaded.db
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-identical-in C:\repos\Quotinator\.claude\temp\qt-backup-05-out\downloaded.db C:\repos\Quotinator\.claude\temp\qt-backup-05\backups
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-05 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18385/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-05 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** the download answers `200`, and the `file` command exits `0`, naming the stored backup the
-download is identical to.
+**Expected:** the list holds the two backups, the reset's first; the download answers `200`, and the
+`file` command exits `0`, naming the stored backup the download is identical to. Nothing threw in any step
+so far, until the malformed upload, which is the positive control for that count.
 
 **Two assertions in one.** A match says the download is byte for byte. Reading the *stored* files from the
 host at all says no handle is still held on them: the leak that made an immediate download fail with an
@@ -133,15 +150,23 @@ the status code said.
 ### 7. Confirm a removal the filesystem refuses says so, rather than failing raw
 
 ```
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-05 --port 18385 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-05 --read-only-data --wait-listening
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-05 --port 18385 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-05 --read-only-data --env Quotinator__IncludeDefaultSources=false --wait-listening
 dotnet script scripts/testing/http.csx -- --url http://localhost:18385/api/v1/admin/backups --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\list-read-only.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18385/api/v1/admin/backups/{name}" --value name=C:\repos\Quotinator\.claude\temp\qt-backup-05-out\list-read-only.json#items.0.name --out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\delete-url.txt
 dotnet script scripts/testing/http.csx -- --method DELETE --url-file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\delete-url.txt --expect 409 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-05-out\delete-refused.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-05-out\delete-refused.json --contains "detail=could not be removed" --contains detail=read-only
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-05 --pattern "thrown: (?!IOException|SqliteException)" --exactly 0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-05 --pattern "\[Runtime - Exception\] \S+ not handled" --exactly 0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-05 --pattern "thrown: IOException" --at-least 1
 ```
 
 **Expected:** the listing still answers `200` on the read-only mount, and the removal answers `409` with a
-detail saying the backup exists but could not be removed because the data directory is read-only.
+detail saying the backup exists but could not be removed, and naming a read-only data directory as a
+cause. Nothing but `IOException` and `SqliteException` was thrown in this container, `IOException` at least
+once, and nothing went unhandled.
+
+**On failure:** a type other than those two is something no part of this step should cause. Read it with
+`docker logs qt-backup-05` before the cleanup removes it.
 
 **This is the case the endpoint is most likely to meet in anger:** a read-only mount is what degrades
 startup in the first place, and removing old backups is what the operator is then told to do. The
@@ -150,54 +175,27 @@ remove it.
 
 ## Observed effect
 
-**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time: every step and the cleanup passed. A fresh install reports a backup possible with `0` bytes used against a
-`966,367,641`-byte quota; `create` answers `201` with a 4.7 MB backup. With the 1 GB filler in place the
-status reads `BudgetExceeded`, reserve in use, three remedies, the first naming the list and delete
-endpoints, and a reset answers `409` with the same obstacle. Listing shows both files; deleting the filler
-answers `204`, status recovers, and the reset answers `200`. The downloaded backup, `4,722,688` bytes, is
-identical to the stored backup the reset took, read from the host. On a read-only mount the listing still
-answers and the removal answers `409`, naming the read-only data directory.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup passed.
+A fresh install reports a backup possible with `0` bytes used; `create` answers `201` with a backup of
+`458,752` bytes. With the 1 GB filler in place the status reads `BudgetExceeded`, reserve in use, three
+remedies, the first naming the list and delete endpoints, and a reset answers `409` with the same obstacle
+and remedy. Listing shows both files; deleting the filler answers `204`, status recovers, and the reset
+answers `200`. The downloaded backup, also `458,752` bytes, is identical to the stored backup the reset took,
+read from the host. Nothing was thrown up to there before the malformed upload. On a read-only mount the
+listing still answers and the removal answers `409`, naming the read-only data directory; that container
+logged `7` `thrown: IOException` lines, no type but that and `SqliteException`, and nothing unhandled.
 
-The two stored backups carry different version numbers in their names, `_v30_` from `create` and `_v9_`
-from the reset, for the same database: see the Knowledgebase entry
+The two stored backups carry different version numbers in their names, one from `create` and one from the
+reset, for the same database: see the Knowledgebase entry
 [*Two backups of the same database show different version numbers*](../../knowledgebase/two-backups-of-one-database-show-different-versions.md).
 
-**Measured 2026-08-29** against `quotinator:local`, before #348's reserve, when step 3 filled to 95% and
-the operating quota refused a backup. Step 3 has filled to the ceiling since.
-
-The loop closes exactly as intended. A fresh install reports `canBackUp=True` with `used=0` against a
-`966,367,641`-byte quota beneath a `1,073,741,824`-byte ceiling; `create` writes a real 4.5 MB backup and
-names it. Filling to 95% flips status to `canBackUp=False`/`BudgetExceeded` with `reserveInUse=True`, and
-a reset then answers `409` with the same obstacle. Listing, deleting the filler, and re-checking status
-restores `canBackUp=True`, and the reset returns `200`. The downloaded backup's SHA-256 matches the
-container's own hash of the stored file.
-
-**This pass found three defects in this document and one in the application.**
-
-The document named the wrong admin key, used `$_.ErrorDetails.Message` (null in Windows PowerShell 5.1,
-so the obstacle read as empty), and worked around a locked backup file by hashing inside the container,
-attributing the lock to the host filesystem. That third one was wrong twice over: the lock was ours, and
-calling it a host property hid a real defect for a day. See the T1 note below.
-
-**Re-run 2026-08-29, after the handle leak was fixed.** Creating a backup and downloading it immediately
-now returns `200`, and the stored file is readable from the host, which it was not before, so step 6
-hashes it directly rather than reaching into the container.
-
-**A second application defect was found in T1, which this T2 pass had missed entirely.** Downloading a
-backup created moments earlier answered an unhandled `500`: `Microsoft.Data.Sqlite` pools connections by
-default, so the destination connection that writes a backup returned to the pool on disposal and kept
-its file handle open for the life of the process. Every backup this application had ever written stayed
-locked. It is invisible on Unix (a retained handle blocks neither a second open nor an unlink), which
-is exactly why running this document in a Linux container could not catch it, and why the workaround
-above looked like a host quirk instead of evidence. The destination connection now opts out of pooling.
-
-The other application defect is step 7's subject, and it was not in the plan. `DELETE` against a read-only data
-directory answered an **unhandled `500`**: `File.Delete` threw, nothing caught it. That is precisely the
-defect class #348 was filed to remove, reintroduced one endpoint over, on the single path an operator is
-most likely to take: the read-only mount that degraded their startup is the same one that refuses the
-removal they were just told to perform. The writer now reports a typed outcome instead of throwing, and
-the endpoint answers `409` naming the condition and its remedy.
+**The first pass, on 2026-08-29, found two application defects, both fixed since.** `DELETE` against a
+read-only data directory answered an unhandled `500`, because `File.Delete` threw and nothing caught it:
+that is step 7's subject. And downloading a backup created moments earlier answered an unhandled `500`,
+found in T1: `Microsoft.Data.Sqlite` pools connections by default, so the connection that wrote a backup
+kept its file open for the life of the process. That one is invisible inside a Linux container, where an
+open handle blocks neither a second open nor an unlink, which is why step 6 reads the stored files from
+the host.
 
 ## Canary
 
