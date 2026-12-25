@@ -203,6 +203,9 @@ What happens when no endpoint returns the value depends on whether the test alre
   finished without delaying the *Notification system* milestone. It is replaced where an endpoint already returns
   the value. Where none does, an issue for that endpoint is filed in another milestone, and until it lands the step
   asserts what it reads and names the issue.
+- **Such a read may stay for good where the database was left by an older build that has no endpoint for the value**
+  (developer decision, 2026-12-25), because no endpoint can be added to a build that already exists. The step asserts
+  what it reads, like any other, and names that build instead of an issue.
 
 ### A document is executed exactly as written
 

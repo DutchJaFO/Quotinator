@@ -1,0 +1,505 @@
+# #473: Run and convert the remaining 60 T2 documents
+
+**Status:** Planning
+**GitHub issue:** #473
+**Tiers required:** T1, T2
+**Depends on:** none. Blocks #501.
+
+---
+
+## Next action
+
+**Three drafts need the developer's approval; then execute this plan from step 1.** No question is open. The drafts
+are issue A, issue B and the corrected title and body of #473.
+
+### Decisions, 2026-12-25
+
+| Subject | Decision |
+|---|---|
+| Missing endpoints | Issues A and B go to v1.9.0, as the README's rule on database reads requires |
+| #473's own text | Its title and body are corrected as drafted |
+| `import/31` | It stays on the awaiting list until #400. Requirement 8, which becomes 11 in the corrected body, says so |
+| `notif/03` | #473 asserts all its reads. Those in steps 2 and 3, of databases that older builds left, stay for good; the README has the exception. Only step 5's read waits for issue A |
+| The old guard | The new guard replaces `EveryAutomatedTestingCodeBlock_IsPowerShell` and keeps its other checks |
+| `notif/11` | It is split. The four seeding variants become `notif/17`, so the total is 61 |
+| First runs | Every document gets one, as it stands. Earlier recorded runs do not replace it |
+
+---
+
+## What this changes
+
+The issue covers it. 60 documents are left, in eight parts, and become 61 when `notif/11` is split. 39 carry
+PowerShell. The other 21 already use single commands and are checked against the rules added since they were measured.
+
+`import/`, `notif/`, `id/`, `api/` and `db/` below stand for the full category folder names.
+
+### What the issue says that is no longer true
+
+Checked against `1507c303`, 2026-12-24.
+
+| The issue says | Today |
+|---|---|
+| 60 documents carry PowerShell blocks, 423 blocks | 39 of the 60 do, 256 blocks. #503, #490 and others converted the rest |
+| None of the 60 can be run as written; none is run until it is fixed | Each is run as written first, then converted and run again: README, *A document is reviewed every time it is used, and run before it is converted* |
+| The suite has three rules these documents predate | The README also requires reading an endpoint before the database, one browser session per test, and reading the log only for unhandled exceptions |
+| Item 4 lets a log line stay with a reason | Only unhandled exceptions are read from the log. Reads already in the suite wait for #506 and #525 |
+| *Observed effects awaiting measurement* becomes empty | `import/31` is on that list and belongs to #400, so it stays |
+| The title and table call all 60 documents still to convert | 60 to run, 39 to convert, 21 to check |
+
+Still true: the 60 document names, the background on #327, and that the milestone-close run needs this.
+
+---
+
+## Cross-check against the authoritative sources
+
+- **ADR 010**: every conversion moves shell logic into TestProbe or a `.csx`; step 2 adds what is missing.
+- **ADR 022**: `api/05` and `import/28` have logged exceptions as their subject and keep reading the log.
+- **ADR 029**: a failing step blocks. #503's decision I excepts, for this milestone, `db/02` step 7 (#404) and
+  `import/16` step 3 and `import/17` step 2 (#347). The steps after them do not run and are recorded so.
+- **ADR 012 and ADR 024**: identity comparisons are tested in both casings with a non-match; `import/29` tests a
+  content comparison and stays case-sensitive.
+- **`docs/testing-policy.md`**: a changed tool means the documents using it are executed again: step 12.
+- **Schemas**: new fixtures follow `schemas/`; the import file format is unchanged.
+
+### Tooling
+
+Existing tools cover most needs: TestProbe `json`, `file`, `log`, `url` and `wait-field`, and `http.csx`,
+`capture-page.csx`, `dismiss-notifications.csx`, `conflict-rule.csx`, `corrupt-csv-cell.csx` and `execute-sql.csx`.
+Five needs have none:
+
+| Need | Used by | Addition |
+|---|---|---|
+| An id is lowercase when its value is unknown | `id/04` | TestProbe `json --lower-case <path>` |
+| A value differs from one in another response | `notif/08` | TestProbe `json --not-equals-json <path>=<file>#<path>` |
+| A text has a number of lines | `notif/04` | TestProbe `json --line-count <path>=<n>` |
+| A saved JSON file with one value changed | `import/13` | TestProbe `json-set --file --set <path>=<value> --out` |
+| A request with an `Accept-Language` header | `notif/04`, `08` | `http.csx --accept-language <value>` |
+
+A path into a field that holds JSON as text, such as `metadata`, already works, `*` in a sum included.
+
+`notif/12` needs a reseed slow enough to observe. Its first run gives the duration; a committed fixture is used if
+one of reasonable size is slow enough, otherwise a `.csx` generates it.
+
+### Database reads
+
+A search that joined continued lines first found 41 reads in 14 of the 60 documents. Every field named below was read
+in the endpoint and its response model. No conversion adds a read.
+
+| Document | Step: value read | Endpoint and field that return it |
+|---|---|---|
+| `backup/06` | 1, 2, 5, 6, 7: genre rows, none or some | `GET /quotes/{id}` `genres`, on the document's own quote |
+| `backup/07` | 1: version the release recorded | `GET /version` `database.schemaVersion` on the 1.8.3 container, before it is destroyed |
+| `backup/07` | 5: version recorded after a refused migration | **None**: issue B |
+| `db/01` | 9: captured files, converter, options, batch links | `GET /import/file-resources` `origin`, `homeDirectoryKey`, `fileName`, `converter`, `converterOptions`, `linkedBatchCount` |
+| `import/05` | 8, 9: batches live and removed, oldest live batch | `GET /import/batches` `totalCount` and `items` (newest first, removed ones left out); `GET /import/batches/{id}` `404` for a removed one |
+| `import/07` | 8: text and completeness | `GET /masterdata/stagedirections/{id}` and `/soundcues/{id}` `text`, `completenessStatus` |
+| `import/09` | 2, 4, 6: character-to-source links, characters of one name | `GET /masterdata/characters` `name`, `sources` |
+| `import/10` | 3 to 6: title, type, date | `GET /masterdata/sources` `title`, `type`, `date` |
+| `import/15` | 3: merged fields | `GET /import/actions` `mergedFields` |
+| `import/22` | 6: a source's season | `GET /masterdata/sources` `season`, with `/masterdata/seasons` `number`, `title`, `subtitle` |
+| `notif/02` | 3, 7: title, kind, payload | `GET /notifications` `title`, `metadataKind`, `metadata` |
+| `notif/02` | 3, 4: the version that wrote it, version history | **None**: issue A. `appVersionId` is an id nothing resolves |
+| `notif/03` | 2, 3: whether the version table and its `Application` column exist, and the recorded version | **None**, and none can be added: 1.8.3 and `e94e9c82` already exist. The reads stay |
+| `notif/03` | 5: version history | **None**: issue A |
+| `notif/05` | 3, 4: version history | **None**: issue A |
+| `notif/06` | 1: data schema version of an old build | Not needed: step 2, read after a restart of that build, shows the rows it has not backfilled |
+| `notif/06` | 2, 3: title and payload | `GET /notifications` `title`, `metadataKind`, `metadata`; the old build returns all three |
+| `notif/09` | 2: announcement present, translations absent | 1.8.3's `GET /notifications` `message`, and no `language` field, read before the container is destroyed |
+| `notif/09` | 6: announcement kept, translations stored | `GET /notifications?lang=` `body`, `language`, `isTranslated`, for `en`, `nl` and `de` |
+
+Reads that stay go through `DbInspector --json-out` and a TestProbe `json` assertion, so #501's guard passes them,
+and the step names its issue, or the older build it reads.
+
+`execute-sql.csx` writes stay where no endpoint can produce the state: `backup/06`, `import/21`, `import/27`,
+`notif/02`, `06`, `13` and `14`.
+
+### Missing endpoints
+
+No open issue covers these. #525 reports the migrations one start applied, and #512 moves content counts.
+
+**A. Report the application version history through an endpoint.** The database records every application version
+that has run against it, and each notification names the one that wrote it as `appVersionId`, but no endpoint
+returns the records or resolves that id. An endpoint lists each one's id, application, version and sequence
+number, oldest first. `notif/02`, `03` step 5 and `05` read the current build's table until it exists.
+
+**B. Report the recorded schema versions while the database is degraded.** `/version` leaves out the schema version
+on a degraded start and never reports the data-side version, so an operator told that a migration was refused
+cannot see which version the database is at. An endpoint reports both recorded versions, read from the database,
+in the healthy and the degraded state. #428, which `backup/07` names for the missing block, withholds counts on
+purpose and does not cover this. `backup/07` step 5 reads the table until it exists.
+
+---
+
+## The documents
+
+*Waits* lists the issues of this milestone with an open T2 whose own scope includes the document, from their
+Verification tables, #503's audit and each document's `Traces to`.
+**#411 is left out because its scope is every document.** #457's
+scope is #490's documents, per its step 15.
+
+Every PowerShell document also needs, where it lacks them: single commands, committed fixtures, its own data with
+`Quotinator__IncludeDefaultSources=false`, the malformed-upload control beside its exception count, and a measured
+*Observed effect*. *Needs* lists what comes on top.
+
+### Part 1: upgrades from 1.8.3, step 4
+
+| Document | Waits | Needs |
+|---|---|---|
+| `notif/02` | #312 | PowerShell. Reads: see above. No migration log lines |
+| `notif/03` | #304, #305, #312, #457, #490 | Assert the four reads with the commands in step 4. Own data |
+| `notif/04` | #312, #413 | PowerShell. Line count, `Accept-Language`, wait for the announcement. No migration number |
+| `notif/05` | #312 | PowerShell. Assert its reads. Its *Canary* names a pin the document no longer has |
+| `notif/06` | #312 | PowerShell. Commit the SQL fixture. No schema numbers |
+| `notif/09` | #319, #457, #490 | Replace four reads. Wait for 1.8.3's announcement before reading it, and read it before the container is destroyed. Own data, exception control |
+
+### Part 2: notifications, step 5
+
+| Document | Waits | Needs |
+|---|---|---|
+| `notif/08` | #319 | PowerShell. `Accept-Language`, differing text, language in both casings |
+| `notif/10` | #304 | PowerShell. Port `18510`, the standard key, no count of 799 |
+| `notif/11` | #302, #372, #373, #377 | PowerShell. Keeps steps 1 to 6 and 8: how the confirmations behave. Port `18511`, the standard key, own files instead of bundled names |
+| `notif/17`, new | #302 | Step 7 of `notif/11`: which files are found in the four seeding variants. Port `18517`; see step 5 |
+| `notif/12` | #367 | PowerShell. Port `18512`, slow own data, both browser scripts as page scripts, no log count |
+
+### Part 3: reseeding, step 6
+
+| Document | Waits | Needs |
+|---|---|---|
+| `import/21` | #372, #373 | PowerShell. Port `18621`, the standard key, a bind directory instead of copying the database |
+| `import/22` | #375 | PowerShell. Own season file; drop step 6 |
+| `import/23`, `import/24` | #382 | PowerShell. Imports folder in place before the first start; no log read |
+| `import/25`, `import/26` | #376 | PowerShell. As above; no count of bundled files |
+
+### Part 4: review and exceptions, step 7
+
+| Document | Waits | Needs |
+|---|---|---|
+| `import/04` | #389 | PowerShell. Own conflict fixture |
+| `import/27` | #369 | PowerShell. Two manual browser steps as page scripts |
+| `import/28` | #370 | PowerShell. Commit the generated fixtures |
+| `import/29` | #409 | PowerShell. Commit the generated fixtures |
+| `import/30` | #410 | PowerShell. Commit the imports folder |
+| `api/05` | #397 | PowerShell. The log is its subject |
+
+### Part 5: backups, step 8
+
+None carries PowerShell. All need their own data and the exception control.
+
+| Document | Waits | Needs besides |
+|---|---|---|
+| `backup/01`, `backup/02` | #348, #457, #482, #490 | Nothing |
+| `backup/03` | #348, #457, #482, #490 | Nothing; its canary belongs to #502 |
+| `backup/04` | #339, #348, #457, #482, #490 | Nothing; its canary belongs to #502 |
+| `backup/05` | #348 | No schema numbers in *Observed effect* |
+| `backup/06` | #348 | Replace six reads |
+| `backup/07` | #348, #457, #490 | Replace one read; the other names issue B |
+| `backup/08` | #348 | Nothing |
+
+### Part 6: the other documents without PowerShell, and `id/02`, step 9
+
+After this part #411 is the only issue still waiting.
+
+| Document | Waits | Needs |
+|---|---|---|
+| `import/16` | #339, #348, #420 | Bundled content is its subject. Exception control |
+| `import/17` | #339, #348 | As `import/16` |
+| `import/20` | #389 | Exception control. Port `18620` |
+| `id/02` | #339 | PowerShell. An id that matches nothing |
+| `db/02` | #305 | Own data, exception control |
+| `api/06` | none | Own data |
+| `db/01` | none | Bundled files are its subject. Replace one read; exception control |
+| `import/11` | none | Own data, exception control |
+| `notif/13` | none | Port `18513` |
+| `notif/14` | #377, #457, #490 | Own data, so no bundled counts; the standard key |
+| `notif/15` | none | Own data, exception control |
+| `notif/16` | none | Own data: a fixture in a bind directory, since step 1 needs a quote count above zero. Exception control. Its cleanup must not remove the shared 1.8.3 image; #525 owns its log read |
+
+### Part 7: import workflow, step 10
+
+No issue but #411 waits. All eight carry PowerShell.
+
+| Document | Needs |
+|---|---|
+| `import/02`, `import/03` | Own conflict fixture. `import/03` has never been measured |
+| `import/05` | Replace three reads. It says no batch listing exists; one does |
+| `import/06` | Assert what it prints |
+| `import/07` | Replace two reads. Remove a loop that decides nothing |
+| `import/08` | Remove a loop that decides nothing |
+| `import/09` | Replace four reads |
+| `import/10` | Replace four reads. Own file with a dated source and an entry without a date |
+
+### Part 8: rules, casing and API surface, step 11
+
+No issue but #411 waits. All ten carry PowerShell.
+
+| Document | Needs |
+|---|---|
+| `import/12` | Own character with a fixed id |
+| `import/13` | `json-set` for the exported decision |
+| `import/15` | A rule file in its own imports folder, instead of editing a bundled one and building the image three times. Replace one read |
+| `import/18` | Own rule and alias files, so its alias check can fail |
+| `api/03` | An accented fixture and a query that matches nothing; no image build |
+| `api/04` | Own quote. Read each operation by its path. No log tags |
+| `id/01`, `id/03` | Uppercase-id fixtures. Read the conversation back instead of counting log lines |
+| `id/04` | `--lower-case` |
+| `id/05` | One fixture with every entity type, and an id that matches nothing |
+
+### What can run at the same time
+
+Every document has its own container and volume, so documents of any part can run together, except:
+
+- **`api/03` and `import/15` as written** build `quotinator:local`. Each runs alone, and the image is built again
+  from the unchanged source afterwards.
+- **`notif/16` as written** removes the 1.8.3 image that `notif/02` to `06`, `notif/09` and `backup/07` use. It runs
+  when none of them does, nor `db/04` and `startup-and-degradation/12` in step 12.
+- **`notif/11` as written** uses `notif/14`'s port `19514`. They run apart.
+
+Agents run the documents, one agent per document, each command in order and exactly as written. Conversions touch
+separate files, except the README, `Quotinator.slnx` and the tools: only the executing session edits those.
+
+**The tools are built and started once before any agent starts.** Measured 2026-12-25, eight processes at a time:
+
+| State of the tool | Result |
+|---|---|
+| `dotnet run --project tools/Quotinator.Tools.TestProbe`, already built | 48 runs, none failed |
+| The same, with a source file changed since the build | 24 runs, 1 failed: `CS2012`, the output file was in use |
+| A `.csx` script never run before | 8 runs, 8 failed; at least 6 because its project file was in use |
+| The same script, once it had run | 8 runs, no conflict |
+
+Each tool's build records the commit it was built from, so a commit makes every build out of date as well. Before
+each round of agents, and again after any commit or tool change, the executing session runs these alone:
+
+```
+dotnet build tools/Quotinator.Tools.TestProbe
+dotnet build tools/Quotinator.Tools.DbInspector
+```
+
+It also starts each script in `scripts/testing/` that the round uses once, without arguments: the script prints its
+usage and is compiled. While agents run, nobody commits or changes a tool. The documents' own commands stay as
+they are. A `CS2012` or a file in use is an environment failure, and the document is run again from its first step.
+
+### Documents that need more than a minute
+
+No duration has been recorded; each first run records one. These are expected to exceed it:
+
+| Document | Why |
+|---|---|
+| `notif/03`, `notif/06` | Build an image of an older commit. The build stays outside the measured time |
+| `backup/06`, `backup/07`, `backup/08`, `import/20`, `db/01`, `db/02`, `notif/13`, `notif/14` | 47 to 75 commands each, many of them page reads or restarts |
+| `notif/11` as written | Five containers; the split removes four |
+| `notif/17` | Four containers, one after another |
+| `notif/12` | The reseed has to be slow enough to observe, then is interrupted by a restart |
+| `import/15` as written | Three image builds; the conversion removes them |
+
+A document over a minute after conversion is reported with its time and its cause, not split without the
+developer's answer.
+
+---
+
+## Steps
+
+### 1. File the issues and correct #473
+
+**Status:** ⬜ Not started. The drafts are written, 2026-12-25, and wait for approval.
+
+Once each draft is approved, file issues A and B in v1.9.0, and put their numbers in this plan. Correct #473's title
+and body, and its title in `overview.md`. The README exception for `notif/03` is already written, with this plan.
+
+### 2. Add the tool options
+
+**Status:** ⬜ Not started
+
+The five additions under *Tooling*. Signatures first, then tests in `tests/Quotinator.Tools.TestProbe.Tests`, each
+option with a case that holds, one that must fail and one on a missing path, seen red before the code is written.
+`http.csx` has no test project: `notif/08` proves its option, by asking for two languages. Add each C# file touched
+in steps 2 and 3 to the IDE0008 and IDE0090 lists in `.editorconfig`. Update TestProbe's README. Commit.
+
+### 3. Replace the PowerShell guard
+
+**Status:** ⬜ Not started
+
+`RepositoryStructureTests.NoAutomatedTestingDocument_CarriesAPowerShellBlock` replaces
+`EveryAutomatedTestingCodeBlock_IsPowerShell`, and reads the index as the old one does. Its rule in
+`AutomatedTestingSuite` replaces `CodeBlocksThatAreNotPowerShell`. Tests in `AutomatedTestingSuiteTests`, on
+supplied documents:
+
+| Case | Result |
+|---|---|
+| A `powershell`, `pwsh` or `ps1` fence, in any casing | reported |
+| A `bash`, `sh`, `shell` or `zsh` fence | reported |
+| A Unix command in any fence, unlabelled ones included | reported |
+| A filtered `.Count` without `@(...)`, in any fence | reported |
+| A fence that is never closed | reported |
+| An unlabelled fence of single commands | passes |
+| A Unix form inside a `sh -c` command | passes |
+| A Unix command named in prose | passes |
+| An empty document set | reported |
+
+The messages name the suite's own tools as the replacement, no longer a PowerShell form. The rule's tests are red
+first, then green. The live test is red and names 39 documents. Both are committed here: the live test stays red on
+the feature branch until step 11.
+
+### 4. Part 1: `notif/02` to `06`, `notif/09`
+
+**Status:** ⬜ Not started
+
+Build `quotinator:local` and the solution once, before the first run. No later step changes `src/`, so the image
+holds for every part; record its commit.
+
+For each document, in this and every following part:
+
+1. Run it exactly as written. Record every step's result and the duration.
+2. Settle each failure's cause: document, application or environment. A PowerShell document's first run is never
+   its T2 result.
+3. Convert it, or correct what its *Needs* names.
+4. Run it again. Explain every difference from the first run.
+5. Where the conversion changed what the document detects, run its canary, or record why its positive control is
+   enough.
+6. Write the *Observed effect* with its date, remove its row from the README's awaiting list, and run the guard
+   tests, of which only step 3's live half may be red.
+
+A defect in the application is drafted as an issue with a Knowledgebase entry. Its step keeps asserting the correct
+result, in a step of its own, and ADR 029 decides what it blocks.
+
+The part is committed when all its documents have passed. The commit names them, and this step records one line per
+document: first run, change, second run, duration.
+
+**`notif/03`'s reads.** The container is stopped before each read, after its exception count. These commands were
+tried on 2026-12-24 for #501 against a hand-made database, where every altered value failed. A query meant to fail
+cannot be asserted through `--json-out`, so the two missing-schema reads count what exists instead.
+
+Step 2, the database 1.8.3 left; `NotificationTable=1` is the positive control:
+
+```
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'System_Notification') AS NotificationTable, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'System_AppVersion') AS VersionTable" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\released-schema.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\released-schema.json --equals 0.NotificationTable=1 --equals 0.VersionTable=0
+```
+
+Step 3, the database `e94e9c82` left; `VersionColumn=1` is the positive control:
+
+```
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Version FROM System_AppVersion" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json --equals-xml 0.Version=C:\repos\Quotinator\.claude\temp\wt-pre-312\Directory.Build.props#Version --absent 1
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT (SELECT COUNT(*) FROM pragma_table_info('System_AppVersion') WHERE name = 'Version') AS VersionColumn, (SELECT COUNT(*) FROM pragma_table_info('System_AppVersion') WHERE name = 'Application') AS ApplicationColumn" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-columns.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-columns.json --equals 0.VersionColumn=1 --equals 0.ApplicationColumn=0
+```
+
+Step 5, the current build's database, after its `/version` commands. This step names issue A:
+
+```
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Application, Version, SequenceNumber, Application IS NULL AS NoApplication FROM System_AppVersion ORDER BY SequenceNumber" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json --equals 0.Application=Quotinator.Api --equals 0.Version=1.8.3 --equals 0.SequenceNumber=0 --equals 1.NoApplication=1 --equals-json 1.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json#0.Version --equals 1.SequenceNumber=1 --equals 2.Application=Quotinator.Api --equals-json 2.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version.json#version --equals 2.SequenceNumber=2 --absent 3
+```
+
+### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
+
+**Status:** ⬜ Not started
+
+As step 4. `notif/11` gets its first run whole, before the split. Every check it makes then goes to one document:
+
+| `notif/11` today | Goes to |
+|---|---|
+| Steps 1 to 6: a cold start and a reseed confirm each file, the counts add up and include `resolvedToExisting`, other types than quotes are counted, a second reseed adds nothing, a dismissal lets it confirm again, and the reseed's own dismissal leaves confirmations alone | `notif/11` |
+| Step 7: the four variants, each dismissed before its reseed, with no exception before the stop | `notif/17` |
+| Step 7, no files: no confirmation, and `/health` still healthy | `notif/17` |
+| Step 7, bundled and user files: one file name twice, told apart by `origin`, both with the same entity types | `notif/17` |
+| Step 8: the startup popup shows the confirmations after a restart, and none once dismissed | `notif/11` |
+
+`notif/17` runs the variants one after another as `qt-notif-17` on `18517`, each on a new bind directory of its
+own, holding the user file where the variant has one. It compares the variants with each other instead of with step 2's count: bundled files alone give more than
+zero confirmations, all of bundled origin, and with one user file added there is exactly one more, of user origin.
+So no number of bundled files is written down. Number `17` and port `18517` are free, checked 2026-12-25.
+
+In the same commit: `notif/17` in the README's index, `Quotinator.slnx`, and the port the scheme gives it. The
+README's port table lists ranges, `1850x` for this category; it gains `1851x`, which `15` and `16` already use.
+Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must fail.
+
+### 6. Part 3: `import/21` to `26`
+
+**Status:** ⬜ Not started
+
+As step 4.
+
+### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
+
+**Status:** ⬜ Not started
+
+As step 4.
+
+### 8. Part 5: `backup/01` to `08`
+
+**Status:** ⬜ Not started
+
+As step 4.
+
+### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
+
+**Status:** ⬜ Not started
+
+As step 4.
+
+### 10. Part 7: `import/02`, `03`, `import/05` to `10`
+
+**Status:** ⬜ Not started
+
+As step 4.
+
+### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
+
+**Status:** ⬜ Not started
+
+As step 4. The live guard is then green. Correct the README: the PowerShell deviation is gone, and the awaiting list
+holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; point it at the new one.
+
+### 12. Run what the tool changes touched, and the smoke set
+
+**Status:** ⬜ Not started
+
+Every document outside the 61 that uses TestProbe or `http.csx` runs once more on the image from step 4. That is at
+most 32 documents and includes the 21 smoke documents. #503's decision I names the steps expected to fail.
+
+### 13. Build, unit tests and T1
+
+**Status:** ⬜ Not started
+
+The full build and test run on Windows and on Linux, then the developer's own start for T1.
+
+### 14. Hand over
+
+**Status:** ⬜ Not started
+
+- Give each issue under *Waits* the documents that now pass, so its T2 can cite this record. #302's plan, row 29,
+  names step 7 of `notif/11`, which is now `notif/17`.
+- **#501's plan must be revised before it is executed.** Its guard was to start red on `notif/03`, and its steps 2 to
+  7 convert that document. #473 has done the conversion, so the guard needs another red proof, and what is left of
+  the document's part is the proof against altered databases.
+- Then `docs/workflow/checklist.md`, *Waiting for release*.
+
+---
+
+## Verification
+
+| # | Status | Requirement | Method | Verification |
+|---|--------|-------------|--------|--------------|
+| 1 | ❌ | Each document step is a single command, and shared logic is a tested tool option | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock` passes; the TestProbe tests for its four additions pass, seen red in step 2; `notif/08` passes with `--accept-language` |
+| 2 | ❌ | Each document supplies its own data and asserts nothing about bundled content | Live | `rg --files-without-match "IncludeDefaultSources=false" docs/automated-testing` lists, of the 61, only `db/01`, `import/16` and `import/17`, whose subject is bundled content |
+| 3 | ❌ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
+| 4 | ❌ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue |
+| 5 | ❌ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
+| 6 | ❌ | Each of the 60 was run as it stood, and each of the 61 was run after its last change, with exceptions counted beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
+| 7 | ❌ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
+| 8 | ❌ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
+| 9 | ❌ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
+| 10 | ❌ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
+| 11 | ❌ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
+| 12 | ❌ | Every expected test started red | Live | Step 2 and step 3 record the red runs; each document's first run is in steps 4 to 11 |
+| 13 | ❌ | No regression in the documents that use a changed tool | Live | Step 12's record |
+| 14 | ❌ | T2 passes: the smoke set and all 61 documents | Live | Rows 6 and 13 |
+| 15 | ❌ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
+| 16 | ❌ | T1: the application starts | Live | Step 13, the developer's own start |
+| 17 | ❌ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
+| 18 | ❌ | The findings are in the closing comment | Live | `gh issue view 473 --comments` shows this table |
