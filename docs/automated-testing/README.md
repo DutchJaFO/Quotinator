@@ -1229,7 +1229,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**30 of 92 documents describe their effect without having measured it.** Each row below names the
+**29 of 92 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1267,7 +1267,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md](import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md) | The refusal body, and the text stored after taking the incoming value |
 | [import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md](import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md) | The held reason each Add reports, and each refusal body |
 | [import-and-staged-actions/31-bundled-files-match-their-converters.md](import-and-staged-actions/31-bundled-files-match-their-converters.md) | Each bundled file compared with what its converter produces, once #400 gives the step a command |
-| [notifications-and-changelog/08-notification-text-resolves-per-language.md](notifications-and-changelog/08-notification-text-resolves-per-language.md) | The text each language returns for the same notification |
 | [notifications-and-changelog/11-clean-reseed-confirmation.md](notifications-and-changelog/11-clean-reseed-confirmation.md) | The confirmation count per file, and the breakdown's own totals against its parts |
 | [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |---
 

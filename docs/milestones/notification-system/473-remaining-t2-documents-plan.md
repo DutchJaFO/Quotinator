@@ -458,7 +458,7 @@ cleanup included and image builds left out, with other documents running beside 
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4. `notif/11` gets its first run whole, before the split. Every check it makes then goes to one document:
 
@@ -478,6 +478,12 @@ So no number of bundled files is written down. Number `17` and port `18517` are 
 In the same commit: `notif/17` in the README's index, `Quotinator.slnx`, and the port the scheme gives it. The
 README's port table lists ranges, `1850x` for this category; it gains `1851x`, which `15` and `16` already use.
 Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must fail.
+
+**Results.** Image and durations as in step 4.
+
+- **`notif/08`**: first run passed, 58 s. Change: single commands, own data, title and body compared with the translation
+  files, a positive control for the exception count. Second run passed, 35.5 s. The canary failed in steps 2 to 5, as the
+  document says, and in 6 and 7; the document now says what 7 must do.
 
 ### 6. Part 3: `import/21` to `26`
 
