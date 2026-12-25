@@ -11,6 +11,9 @@
 or a bind mount, so the space available to a backup is a property of the test rather than of whatever the
 host happens to have free. The ceiling is deliberately roomy: the test seeds into it normally, then fills
 the space it does not want, computing that from what it measures rather than from a figure written here.
+The container starts with `Quotinator__IncludeDefaultSources=false`, so every quote it holds is one this
+document imports: the sentinel, and a file of 1,000 that
+[`slow-import.csx`](../../../scripts/testing/slow-import.csx) writes to give the database its size.
 
 **The room is measured on the volume itself.** Until #490 the application measured the root file system
 of the container rather than the volume mounted at `/data`, about a terabyte free, so no pre-flight could
@@ -22,9 +25,9 @@ backup is refused.
 
 ## Determinism
 
-- **No size is calibrated against the dataset.** The condition is that the volume has less room than the
+- **The room is measured, not calibrated.** The condition is that the volume has less room than the
   copy needs, and the test establishes it by measuring: it reads the free space and the database's own
-  size, then writes a filler leaving half the database's size free. Whatever the dataset grows to, the
+  size, then writes a filler leaving half the database's size free. Whatever the database's size, the
   free space left is always half of what a copy costs. The tmpfs ceiling is only "comfortably larger than
   a seed", not a calibrated value, and nothing below asserts a byte count.
 - **This replaces two figures that went stale twice** (2026-09-28). The ceiling had been calibrated so a
@@ -33,27 +36,32 @@ backup is refused.
   space swung by megabytes with the size of the write-ahead log, reading 3,352 KB and 3,272 KB on two
   successive runs of the same image. Each drift was caught only by a reader noticing a stale number, which
   is exactly what a derived value removes.
-- **A copy costs what the database costs**, so leaving half of it free is a whole copy short. It is also
-  comfortably more than the backups folder and the backup file itself need to be created, which must
-  succeed for the copy to be the thing that fails.
+- **A copy costs what the database costs**, so leaving half of it free is half a copy short.
+- **The half left free must still hold a new, empty database.** A Reset builds one beside the old file
+  before replacing it, so step 6's Reset needs that room even without a backup. The 1,000 imported quotes
+  make the database many times the size of an empty one; with the sentinel alone, half the database was
+  224 KB, and that Reset answered `500` on SQLite's *database or disk is full*, leaving the old database
+  as it was (2026-12-25).
 - **tmpfs, not a bind mount.** A bind mount inherits the host filesystem's free space, which no test can
   control; filling a real disk to provoke this would be both slow and hostile to the machine running it.
 - **The data does not survive the container**, which is acceptable here only because this test never
-  restarts: it seeds, attempts one reset, and asserts. A scenario needing its database across a restart
-  must not use this flag.
+  restarts. A scenario needing its database across a restart must not use this flag.
 - **The test's own quote is read before and after.** The failure this guards against reported success
   while destroying data, so "it refused" is not enough on its own: the data has to still be there. The
-  [sentinel quote](../startup-and-degradation/fixtures/sentinel-quote.json) is this document's own, so
+  [sentinel quote](../startup-and-degradation/fixtures/sentinel-quote.json) is in no bundled file, so
   nothing here depends on what the bundled sources hold.
 - **The fill is [`fill-volume.csx`](../../../scripts/testing/fill-volume.csx)**, which reads the free space
   and the database's size inside the container, writes the filler, and reads the free space again, so the
   derivation above is one command, and it fails when the fill did not take.
+- **The container is not stopped before the log is read.** Stopping logs exceptions of its own.
 
 ## Explicitly not covered here
 
 - **A disk that fills after the pre-flight passed** (`DiskFilledDuringBackup`): this filler can no longer
   provoke it, because the pre-flight now sees the same limit the copy meets. Provoking it needs another
   writer filling the volume during the copy, which no step here controls.
+- **A volume with too little room for even an empty database.** What a Reset confirmed with
+  `allowNoBackup=true` answers there is not asserted by any document.
 
 ## Steps
 
@@ -61,19 +69,18 @@ backup is refused.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-03-out --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-03-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-03 --port 18383 --image quotinator:local --tmpfs-data 64m
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-03 --port 18383 --image quotinator:local --tmpfs-data 64m --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/slow-import.csx -- --out C:\repos\Quotinator\.claude\temp\qt-backup-03-out\large.json --quotes 1000
+dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/import --method POST --file C:\repos\Quotinator\.claude\temp\qt-backup-03-out\large.json --expect 200 --status --timeout 120
 dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/import --method POST --file docs/automated-testing/startup-and-degradation/fixtures/sentinel-quote.json --expect 200 --status
 dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/quotes/5e7a1c3d-9b2f-4e6a-8d0c-b1f2a3e4c5d6 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-03-out\sentinel-before.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-03-out\sentinel-before.json --equals source="Quotinator Test Harness"
 ```
 
-**Expected:** the environment reports healthy, the import answers `200`, and the `json` command exits `0`:
-the sentinel is stored and readable by its id.
+**Expected:** the environment reports healthy, both imports and the quote answer `200`, and the `json`
+command exits `0`: the sentinel is stored and readable by its id.
 
-**The ceiling is not calibrated against the dataset**, only comfortably larger than a seed, so growth in
-the bundled content cannot silently make this step fail or the next one stop testing anything.
-
-**On failure:** a seed that cannot complete is not this test's subject. If it ever outgrows the ceiling,
+**On failure:** a start that cannot complete is not this test's subject. If it ever outgrows the ceiling,
 raise it: no assertion below depends on its value.
 
 ### 2. Leave less room than a copy needs, measured rather than assumed
@@ -85,7 +92,7 @@ dotnet script scripts/testing/fill-volume.csx -- --container qt-backup-03 --file
 **Expected:** the command exits `0`, printing `roomForACopy=False`.
 
 **Nothing here is a figure this document chose.** A copy costs what the database costs, so leaving half
-of that free is always a whole copy short, whatever the dataset has grown to. The two sizes printed are
+of that free is always half a copy short, whatever the database has grown to. The two sizes printed are
 evidence, not the gate: the gate is `roomForACopy`.
 
 **On failure:** exit code `1` with `roomForACopy=True` means the fill did not take, and the backup below
@@ -114,8 +121,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 
 **Expected:** `200`, and the `json` command exits `0`: the sentinel is unchanged.
 
-**On failure:** a `404` means the reset ran despite refusing: the database was destroyed and the only
-restore point is a truncated fragment. This assertion is the substantive one; step 3's status code alone
+**On failure:** a `404` means the reset ran despite refusing: the database was destroyed, with no restore
+point. This assertion is the substantive one; step 3's status code alone
 would not catch it.
 
 ### 5. Give it room back, and confirm a reset then works
@@ -137,17 +144,18 @@ left the size of the mount as another difference, and this step exists to rule e
 
 **The positive control, and the remedy.** Steps 3 and 4 assert a refusal and untouched data; both would
 hold against a build that refused every reset. Removing the filler must make the same call succeed, which
-is also what proves step 3's stated remedy, *"free disk space and retry"*, is real advice.
+is also what proves the refusal's first remedy, to free disk space on the volume, is real advice.
 
 **On failure:** a `409` with the filler gone means the refusal is not caused by the space at all, and this
 document's whole premise is wrong. Investigate rather than giving it more room until it passes.
 
 ### 6. Fill it again, and confirm a Reset proceeds without a backup once the operator confirms
 
-The sentinel is stored again and the volume filled again, measured against the rebuilt database, so the
+Both files are imported again and the volume filled again, measured against the rebuilt database, so the
 Reset has something to remove and again no room for a backup.
 
 ```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/import --method POST --file C:\repos\Quotinator\.claude\temp\qt-backup-03-out\large.json --expect 200 --status --timeout 120
 dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/import --method POST --file docs/automated-testing/startup-and-degradation/fixtures/sentinel-quote.json --expect 200 --status
 dotnet script scripts/testing/fill-volume.csx -- --container qt-backup-03 --file /data/quotinatordata.db
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18383/api/v1/admin/database/reset --expect 409 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-03-out\reset-refilled.json
@@ -157,7 +165,7 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 dotnet script scripts/testing/http.csx -- --url http://localhost:18383/api/v1/quotes/5e7a1c3d-9b2f-4e6a-8d0c-b1f2a3e4c5d6 --expect 404 --status
 ```
 
-**Expected:** the import answers `200`; the fill exits `0` with `roomForACopy=False`; the Reset without
+**Expected:** both imports answer `200`; the fill exits `0` with `roomForACopy=False`; the Reset without
 the override answers `409` on `InsufficientDiskSpace`, naming `allowNoBackup` among its remedies; with it,
 the Reset answers `200` with no quotes, `backup.outcome = Skipped` naming `InsufficientDiskSpace`, and no
 backup name; and the sentinel answers `404`.
@@ -168,22 +176,37 @@ repeated here, against the database this step refilled around, so the override i
 between the `409` and the `200`.
 
 **On failure:** a `409` with the override means the confirmation does not reach a Reset that has no room.
+A `500` with it means the room left does not hold a new, empty database: see Determinism.
 `backup.outcome = Succeeded` means a backup was written to a volume this step had just shown to be full,
 so the fill did not hold. `SetAside` naming the Storage layer means the check stopped for want of room
 again, the defect #490 removed when it moved the check into memory. A sentinel answering `200` means the
 Reset reported success and replaced nothing.
 
+### 7. None of it threw
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-03 --pattern "\[Runtime - Exception\]" --exactly 0
+docker exec qt-backup-03 rm /data/filler.bin
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18383/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-03 --pattern "thrown: JsonReaderException" --at-least 1
+```
+
+**Expected:** every command exits `0`: both refusals are outcomes, not exceptions. The malformed upload is
+the positive control for the zero count, sent with the filler gone so that a full volume cannot be what
+refuses it.
+
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `272fa048`: 21 commands, all as expected.
-Both fills left 2,284 KB against a 4,572 KB database (`roomForACopy=False`). The Reset answered `409` on
-`InsufficientDiskSpace` both times, the second naming `allowNoBackup` among its remedies, and the sentinel
-was still there after the first. With the filler removed the same container's Reset answered `200`,
-`backup.outcome = Succeeded`, and the sentinel answered `404`. With the override the refilled Reset
-answered `200`, `quotes = 0`, `backup.outcome = Skipped` naming `InsufficientDiskSpace` and no backup
-name, and the sentinel answered `404`.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup
+passed. The fills left 4,092 KB against an 8,184 KB database, and 4,076 KB against 8,156 KB
+(`roomForACopy=False`). The Reset answered `409` on `InsufficientDiskSpace` both times, the second naming
+`allowNoBackup` among its remedies, and the sentinel was still there after the first. With the filler
+removed the same container's Reset answered `200`, `backup.outcome = Succeeded`, and the sentinel answered
+`404`. With the override the refilled Reset answered `200`, `quotes = 0`, `backup.outcome = Skipped`
+naming `InsufficientDiskSpace` and no backup name, and the sentinel answered `404`. Nothing threw, and the
+malformed upload logged `1` `JsonReaderException`.
 
-**The run before this one failed step 6**, on `2fd67742`: the Reset with the override answered `409`.
+**On `2fd67742`, 2026-11-17, step 6 failed**: the Reset with the override answered `409`.
 The pre-flight refused only when no space at all was free, so with some room but less than the database
 it said a backup could be taken, the override never applied, and the backup attempt, which weighs the
 room against the database's size, refused. Step 3's `409` had come from the attempt, not the pre-flight.
@@ -202,18 +225,9 @@ So the operator would have been told their reset worked, with their data gone an
 an unusable fragment. That is strictly worse than the unhandled `500` #348 set out to remove, because it
 looks like success.
 
-**After the fix**, the same call answers:
-
-> `409 Conflict`, `backupObstacle: DiskFilledDuringBackup`
-> *"The volume ran out of space partway through writing the backup, after the pre-flight check had
-> passed."*
-> Remedies: free disk space and retry; remove the partially written backup file if one was left behind.
-
-and the quote count is unchanged: 799 before, 799 after.
-
-Since #482 a failed copy deletes the file it was writing, so no fragment is left and the second remedy
-reads *"Removing old backups reclaims some of that space"* instead. The status, the obstacle and the
-unchanged quote count are what this document asserts, and #482 moves none of them.
+**After #348's fix** the same call answered `409` with `backupObstacle: DiskFilledDuringBackup`, the quotes
+unchanged. Since #482 a failed copy also deletes the file it was writing, so no fragment is left, and since
+#490 the pre-flight refuses first, with the obstacle step 3 asserts.
 
 ## Canary
 

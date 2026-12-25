@@ -581,6 +581,9 @@ As step 4.
   control. Second run passed, 41 s. The canary, `69800a23`, then failed its control in step 3: the container was killed, which
   left almost nothing in the main file, so half of it was an empty database and not a damaged one. The container is now stopped
   cleanly first. The run after that passed, 43 s, and on the canary step 4's Reset answered `409`, as the document says.
+- **`backup/03`**: first run passed, 29 s. Change: own data, a positive control for the exception count. Second run failed at step
+  6: with one quote the database was so small that half of it left too little room to build a new one. That was the document's
+  data, now `1,000` written quotes. The run after that passed, 42 s. Its canary belongs to #502.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
