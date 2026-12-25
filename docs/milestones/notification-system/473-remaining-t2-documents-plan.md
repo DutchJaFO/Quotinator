@@ -442,6 +442,12 @@ cleanup included and image builds left out, with other documents running beside 
   in a committed fixture, the starting state read from `GET /notifications` instead of the schema version, no log line about
   migrations. Second run passed, 43 s, with the same values. No separate canary: the build before the backfill is part of
   every run, and step 3 asserts that the field step 4 requires is absent there.
+- **`notif/09`**: first run passed, 158 s. Change: own data; the four database reads replaced by `GET /notifications` on both
+  builds, so none is left; every title and body compared with its translation file; a positive control for the exception
+  counts. It also claimed that the English text survives the upgrade unchanged, which two migrations contradict; it now
+  claims that the row stays the same one. Its first try after conversion failed at step 4: a comparison read the first
+  notification in the reference file instead of the announcement. Corrected; the next run passed, 36 s, with the same titles,
+  languages and counts as the first. The canary failed in step 3, as the document says.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
