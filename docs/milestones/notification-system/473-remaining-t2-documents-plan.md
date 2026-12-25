@@ -577,6 +577,10 @@ As step 4.
 - **`backup/01`**: first run passed, 107 s. Change: own data, a damaged file longer than the header the check reads, the reason
   asserted, a positive control for the exception counts. Second run passed, 38 s; it then also asserted the check's finding, and
   the run after that passed, 40 s. On the canary, `69800a23`, step 4's Reset answered `409`, as the document says.
+- **`backup/02`**: first run passed, 106 s. Change: own data, the failed layer asserted, the handled exceptions counted, a positive
+  control. Second run passed, 41 s. The canary, `69800a23`, then failed its control in step 3: the container was killed, which
+  left almost nothing in the main file, so half of it was an empty database and not a damaged one. The container is now stopped
+  cleanly first. The run after that passed, 43 s, and on the canary step 4's Reset answered `409`, as the document says.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 

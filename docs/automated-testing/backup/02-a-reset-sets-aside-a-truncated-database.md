@@ -7,9 +7,10 @@
 
 ## Preconditions
 
-**Beyond the profile.** A real, fully seeded database is cut to half its length while the container is
-stopped: a genuine SQLite file with a valid header and missing pages, which is what an interrupted
-write or a filled disk actually leaves behind.
+**Beyond the profile.** A database the application created is cut to half its length while no container
+runs: a genuine SQLite file with a valid header and missing pages, which is what an interrupted
+write or a filled disk actually leaves behind. Both starts use `Quotinator__IncludeDefaultSources=false`:
+no step depends on what the database holds, so it holds no quotes.
 
 **Why this is its own document rather than a second case inside
 [`01`](01-a-reset-sets-aside-a-database-it-cannot-read.md)** (developer decision, 2026-08-27): a
@@ -20,27 +21,32 @@ still reads, so only a check that reads every page tells it apart from a healthy
 
 ## Determinism
 
-- **Half the file, not a fixed byte count.** The bundled dataset's size moves between releases; a
-  literal length would silently stop truncating anything once it grew past it.
-- **The WAL sidecars are deleted.** A surviving `-wal` can carry enough recent pages for SQLite to open
-  the database anyway, which would make the outcome depend on how recently the seed checkpointed.
-- **The container is removed before the file is touched.** `destroy` is `docker rm -f`, a kill rather
-  than a clean stop, so the sidecars can survive it, which is why the bullet above deletes them rather
-  than relying on a checkpoint.
+- **Half the file, not a fixed byte count.** The database's size moves between releases; a literal length
+  would silently stop truncating anything once the file became shorter than it.
+- **The container is stopped cleanly before it is removed**, with `docker stop`. SQLite then folds the
+  `-wal` into the main file and removes it, so the file that is cut is the whole database. `destroy` alone
+  is `docker rm -f`, a kill: on `quotinator:canary-482` it left a main file of one 4,096-byte page with
+  everything else in the `-wal`, and half of that page is no longer a damaged database but an empty one
+  (2026-12-25).
+- **The cut is refused while a `-wal` is there**, for the same reason: what it holds would be lost, or
+  would let SQLite open the database anyway.
 - **A copy of the truncated file is kept outside the data directory**, so step 5 can recognise the
   set-aside file by its content; its name carries a timestamp no step can predict.
 - **The second start waits for *listening*, then polls `status`**, since degrading is the expected outcome
   and the startup wait page answers `503` too.
-- **Nothing here reads what the database holds.** The fault is the file being cut short, so step 1
-  asserts only that a healthy database exists, never a count, which would depend on the bundled sources.
+- **The damaged file throws, and is expected to.** SQLite reports missing pages by failing, so each check
+  of the file logs one handled `SqliteException`: the second start's, and the first Reset's. Step 8
+  counts those two and allows nothing else.
+- **The log is read before the container is removed**, in step 2 for the first one and in step 8 for the
+  second. Removing a container removes its log.
 
 ## Steps
 
-### 1. Seed a healthy database
+### 1. Create a healthy database
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-02 --delete C:\repos\Quotinator\.claude\temp\qt-backup-02-out --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-02 --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-02-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-02 --port 18382 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-02
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-02 --port 18382 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-02 --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url http://localhost:18382/api/v1/health --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-02-out\health-seeded.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-02-out\health-seeded.json --equals status=healthy
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-file C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db
@@ -48,31 +54,35 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-file C:\r
 
 **Expected:** every command exits `0`: the application reports `healthy`, and `quotinatordata.db` is a file.
 
-**On failure:** a fresh seed that cannot reach healthy is not this test's subject. Stop.
+**On failure:** a fresh start that cannot reach healthy is not this test's subject. Stop.
 
-### 2. Stop the container and cut the database in half
+### 2. Stop and remove the container, and cut the database in half
 
 ```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-02 --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-backup-02
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-backup-02 --bind C:\repos\Quotinator\.claude\temp\qt-backup-02
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --truncate-half C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db --delete C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db-wal --delete C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db-shm --copy C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db C:\repos\Quotinator\.claude\temp\qt-backup-02-out\original.db
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-absent C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db-wal --truncate-half C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db --copy C:\repos\Quotinator\.claude\temp\qt-backup-02\quotinatordata.db C:\repos\Quotinator\.claude\temp\qt-backup-02-out\original.db
 ```
 
-**Expected:** the `file` command exits `0`, reporting the new length as half the old one, both megabytes
-rather than bytes.
+**Expected:** nothing threw in the first container, the `docker stop` prints its name, and the `file`
+command exits `0`: no `-wal` is left, and the length is printed before and after the cut. The sizes are
+evidence, not the gate: step 3 fails if the cut did not take.
 
-**On failure:** a file-in-use error means the container did not stop. Re-run `destroy` and retry.
+**On failure:** a `-wal` present means the stop was not clean, and the main file is not the whole database.
+Start again from step 1.
 
 ### 3. Start the current build and confirm it degrades
 
 ```
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-02 --port 18382 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-02 --wait-listening
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-02 --port 18382 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-02 --env Quotinator__IncludeDefaultSources=false --wait-listening
 dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18382/api/v1/health --field status --in unhealthy,healthy --out C:\repos\Quotinator\.claude\temp\qt-backup-02-out\health.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-02-out\health.json --equals status=unhealthy
 ```
 
 **Expected:** the `json` command exits `0` on `status = unhealthy`.
 
-**On failure:** `healthy` means the truncation did not take. Re-run from step 2.
+**On failure:** `healthy` means the truncation did not take. Re-run from step 1.
 
 ### 4. Reset, and confirm the application recovers
 
@@ -105,16 +115,22 @@ backup. Restoring that would put the damaged database back.
 
 ```
 dotnet script scripts/testing/http.csx -- --url http://localhost:18382/api/v1/notifications --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-02-out\notifications.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-02-out\notifications.json --where items:metadataKind=unreadabledatabasesetaside --length-equals items=1 --contains items.0.body=unreadable
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-02-out\notifications.json --where items:metadataKind=unreadabledatabasesetaside --length-equals items=1 --contains items.0.body="Pages layer was Failed"
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-backup-02-out\notifications.json "to the .{1,8}unreadable.{1,8} folder inside the backups folder"
 ```
 
-**Expected:** exactly one notification of that kind, whose text names the `unreadable` folder.
+**Expected:** exactly one notification of that kind, saying that the check's Pages layer failed, and that
+the file is in the `unreadable` folder. The folder is matched with the words around it, because the file's
+own name holds *unreadable* too.
+
+**On failure:** another layer means the file was refused for something other than its missing pages. No
+notification means the operator was not told what was set aside.
 
 ### 7. Reset the now-healthy database, the positive control
 
 ```
 dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18382/api/v1/admin/database/reset --expect 200 --status
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-02\backups "*.db" 1 --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-02\backups\unreadable "*.db" 1
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-02\backups "*.db" 1 --expect-match-count C:\repos\Quotinator\.claude\temp\qt-backup-02\backups\unreadable "*.db" 1 --expect-identical-in C:\repos\Quotinator\.claude\temp\qt-backup-02-out\original.db C:\repos\Quotinator\.claude\temp\qt-backup-02\backups\unreadable
 dotnet script scripts/testing/http.csx -- --url http://localhost:18382/api/v1/health --expect 200 --status
 ```
 
@@ -124,28 +140,53 @@ the file step 5 found, and `/health` stays `200`.
 **The positive control.** A readable database is backed up and never set aside, so steps 4 to 6 are about
 the truncation and nothing else.
 
+### 8. Only the damaged file threw
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-02 --pattern "\[Runtime - Exception\] \S+ handled: SqliteException" --exactly 2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-02 --pattern "thrown: (?!SqliteException)" --exactly 0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-02 --pattern "\[Runtime - Exception\] \S+ not handled" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18382/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-02 --pattern "thrown: (?!SqliteException)" --at-least 1
+```
+
+**Expected:** every command exits `0`: the two checks of the damaged file each handled one
+`SqliteException`, no other type was thrown and nothing went unhandled. The malformed upload is the
+positive control: the pattern that found nothing finds its exception.
+
+**On failure:** a count prints a number only. Read the types with `docker logs qt-backup-02` before the
+cleanup removes them.
+
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, the database truncated from
-4,718,592 to 2,359,296 bytes.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`, the database truncated from
+458,752 to 229,376 bytes: every step and the cleanup passed.
 
 The start degrades to `unhealthy`, and the Reset answers `200` with `/health` back at `200`. The truncated
-file is moved to `backups/unreadable/quotinatordata_unreadable_20261117T054251246Z.db`, byte-identical to the
+file is moved to `backups/unreadable/quotinatordata_unreadable_20261225T223019388Z.db`, byte-identical to the
 truncated original, with no backup of it in `backups/`. The notification has the same title as in
 [`01`](01-a-reset-sets-aside-a-database-it-cannot-read.md), naming this file, and its body says the check's
 Pages layer was Failed: a truncated file is told apart from a readable one by the same check, not by a
 second path, and the notification names the layer that showed it.
 
-The control Reset of the rebuilt database took its own backup, `quotinatordata_v9_20261117T054256283Z.db`,
-and left the set-aside file where it was.
+The control Reset of the rebuilt database took its own backup and left the set-aside file where it was. The
+log held two handled `SqliteException`s, *database disk image is malformed*, both from the Pages layer: one
+at the start and one at the first Reset. Nothing else was thrown before the malformed upload.
+
 ## Canary
 
 Build `69800a23`, the commit before #482's first commit, as `quotinator:canary-482`, shared with `backup/01`,
 and run steps 1 to 4. Steps 1 to 3 are the control and read the same on both builds: the file is half its
-original length and the start degrades. Step 4 must answer `409` with obstacle `SourceUnreadable`.
+original length and the start degrades. Step 4's Reset must answer `409`, and its `/health` `503`. The step
+prints status codes only; the obstacle behind the `409` is `SourceUnreadable`, read in the 2026-11-09 run
+below.
 
-**Run 2026-11-09** against `69800a23`: steps 1 to 3 passed, and step 4 answered `409` with
-`backupObstacle=SourceUnreadable`.
+**Where the canary has been run, 2026-12-25.** Against `69800a23`, on the converted steps: steps 1 to 3
+passed, the cut being from 458,752 to 229,376 bytes there too, and step 4's Reset answered `409` and
+`/health` `503`.
+
+**Run 2026-11-09** against `69800a23`, with bundled content: steps 1 to 3 passed, and step 4 answered `409`
+with `backupObstacle=SourceUnreadable`.
 
 Remove the container, image and worktree afterwards.
 
