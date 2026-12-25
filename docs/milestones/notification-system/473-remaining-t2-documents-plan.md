@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 8)
+**Status:** In progress (step 9)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -568,7 +568,7 @@ As step 4.
 
 ### 8. Part 5: `backup/01` to `08`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-25
 
 As step 4.
 
@@ -601,6 +601,10 @@ As step 4.
   through `/version`, which counts at startup only. It now reads the quote. The run after that passed, 97 s: four starts and two
   browser sessions. #348's canary, `4cfe1006`, passed step 1 and failed 2, 3 and 5, as the document says. #490's was not run: the
   checks it is for are unchanged.
+- **`backup/08`**: first run passed, 166 s. Three of its explanations claimed more than the steps show. Change: own data, those
+  texts, a positive control. Second run passed, 93 s: some 65 commands, a restart and a browser session. The canary, `4cfe1006`,
+  passed steps 1 and 2 and failed 3 to 6. The document said `reserveInUse` means nothing there; the build reports it, and refuses
+  at the quota instead. The text is corrected.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
