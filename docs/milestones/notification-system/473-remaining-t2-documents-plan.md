@@ -484,6 +484,9 @@ Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must 
 - **`notif/08`**: first run passed, 58 s. Change: single commands, own data, title and body compared with the translation
   files, a positive control for the exception count. Second run passed, 35.5 s. The canary failed in steps 2 to 5, as the
   document says, and in 6 and 7; the document now says what 7 must do.
+- **`notif/10`**: first run passed, 104 s, on 795 bundled quotes. Change: single commands, own data (the reset document's
+  file), a positive control for the exception count, and a title that names what the document shows. Second run passed,
+  38.4 s. On the canary, `46577c38`, steps 1 and 3 passed and 2, 4 and 5 failed, as the document says.
 
 ### 6. Part 3: `import/21` to `26`
 
