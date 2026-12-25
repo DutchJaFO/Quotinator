@@ -1,0 +1,6 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "quotes.json", "name": "test/complete-row-unchanged", "ruleFile": "rules.json" }
+  ]
+}

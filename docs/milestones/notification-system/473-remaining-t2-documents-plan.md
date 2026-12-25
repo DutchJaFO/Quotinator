@@ -518,6 +518,10 @@ As step 4.
 - **`import/22`**: first run passed, 73 s. Change: single commands, own data instead of the bundled Avatar seasons, a second
   season so that a wrong one would show, a positive control for the exception count. Second run passed, 44 s. On the canary,
   `5870db81`, steps 1 and 5 passed and 2 to 4 failed, as the document says.
+- **`import/23`**: first run passed; its commands took 61 s, and the run was paused. It never showed that the row was
+  `Complete`: the step it named for that did not exist. Change: single commands, own files from the first start, no log line, and
+  a new step in which a rule that does write is blocked, which is that proof. Second run passed, 54 s. On the canary,
+  `1cb25a4d`, step 3 failed with one blocked action, as the document says.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 

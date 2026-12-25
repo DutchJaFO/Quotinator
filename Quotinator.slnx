@@ -527,6 +527,7 @@
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/running-action/manifest.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep-and-complete.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
@@ -539,6 +540,14 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/changed-quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/replace-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/variant.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/designated.json" />
