@@ -1,0 +1,18 @@
+{
+  "quotes": [
+    { "id": "4b8e2c60-9d15-4a37-8f04-5c2a1d220001", "quote": "A test line spoken in the Xyzzyseason harbour.", "originalLanguage": "en", "source": "Xyzzyseason Second Episode", "date": "2026-02-14", "character": "Xyzzyseason Pilot", "type": "tv", "genres": ["adventure"], "translations": {} }
+  ],
+  "universe": [
+    { "name": "Xyzzyseason Universe" }
+  ],
+  "series": [
+    { "name": "Xyzzyseason Show", "universeName": "Xyzzyseason Universe" }
+  ],
+  "seasons": [
+    { "number": 1, "seriesName": "Xyzzyseason Show", "title": "Part One", "subtitle": "Low Tide" },
+    { "number": 2, "seriesName": "Xyzzyseason Show", "title": "Part Two", "subtitle": "High Tide" }
+  ],
+  "sources": [
+    { "title": "Xyzzyseason Second Episode", "type": "tv", "date": "2026-02-14", "seriesName": "Xyzzyseason Show", "seasonNumber": 2 }
+  ]
+}

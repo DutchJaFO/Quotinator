@@ -554,6 +554,11 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule-rules.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/season/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/season-content.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/standalone-special.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/">
     <File Path="docs/automated-testing/import-and-staged-actions/01-staged-action-review-workflow.md" />
     <File Path="docs/automated-testing/import-and-staged-actions/02-two-phase-decide-apply-reversal.md" />

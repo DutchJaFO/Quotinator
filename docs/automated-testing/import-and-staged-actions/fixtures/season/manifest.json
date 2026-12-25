@@ -1,0 +1,6 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "season-content.json", "name": "test/season" }
+  ]
+}

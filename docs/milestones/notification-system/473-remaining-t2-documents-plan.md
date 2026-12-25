@@ -503,9 +503,15 @@ Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must 
 
 ### 6. Part 3: `import/21` to `26`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4.
+
+**Results.** Image and durations as in step 4.
+
+- **`import/22`**: first run passed, 73 s. Change: single commands, own data instead of the bundled Avatar seasons, a second
+  season so that a wrong one would show, a positive control for the exception count. Second run passed, 44 s. On the canary,
+  `5870db81`, steps 1 and 5 passed and 2 to 4 failed, as the document says.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 

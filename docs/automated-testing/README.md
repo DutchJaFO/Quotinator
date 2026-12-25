@@ -1229,7 +1229,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**27 of 93 documents describe their effect without having measured it.** Each row below names the
+**26 of 93 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1257,7 +1257,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) | The id stored for the explicit-uppercase Add, and the Source matched through a differently-cased title |
 | [import-and-staged-actions/13-bulk-decide-via-file-export-import.md](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | The round trip's own row counts in both wire formats, and the malformed row's report |
 | [import-and-staged-actions/21-reseed-preserves-existing-data.md](import-and-staged-actions/21-reseed-preserves-existing-data.md) | The quote count either side of each reseed, and the surviving batch list |
-| [import-and-staged-actions/22-season-attached-quote-served-through-the-api.md](import-and-staged-actions/22-season-attached-quote-served-through-the-api.md) | The Season reference as served by the list, by `GET /{id}`, and by search |
 | [import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md](import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md) | The action state and stored text after the reseed that writes nothing |
 | [import-and-staged-actions/24-complete-row-still-blocks-a-real-write.md](import-and-staged-actions/24-complete-row-still-blocks-a-real-write.md) | The blocked action count and the stored text after the `Replace` rule |
 | [import-and-staged-actions/25-an-already-reported-conflict-does-not-accumulate.md](import-and-staged-actions/25-an-already-reported-conflict-does-not-accumulate.md) | The unresolved count across the three seeds, and the `AlreadyReported` total |
