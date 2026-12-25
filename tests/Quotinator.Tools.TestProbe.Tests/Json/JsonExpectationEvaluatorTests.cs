@@ -157,6 +157,70 @@ public sealed class JsonExpectationEvaluatorTests
         => JsonExpectationEvaluator.Evaluate(json, [new JsonExpectation(kind, path, value)]);
 
     [TestMethod]
+    public void NotEqualTo_DifferentValue_Holds()
+        => Assert.IsTrue(Evaluate(JsonExpectationKind.NotEqualTo, "status", "healthy").Holds);
+
+    [TestMethod]
+    public void NotEqualTo_SameValue_FailsSayingSo()
+        => Assert.AreEqual("status: expected a value other than 'unhealthy', got: status = unhealthy", Evaluate(JsonExpectationKind.NotEqualTo, "status", "unhealthy").Failures.Single());
+
+    [TestMethod]
+    public void NotEqualTo_MissingField_Fails()
+        => Assert.IsFalse(Evaluate(JsonExpectationKind.NotEqualTo, "absent", "healthy").Holds);
+
+    private const string Ids = """{"id":"ab12-cd34","upper":"AB12-cd34","digits":"1234","ids":["ab12","cd34"],"mixed":["ab12","CD34"],"none":[],"nothing":null}""";
+
+    [TestMethod]
+    [DataRow("id")]
+    [DataRow("ids.*", DisplayName = "every element of an array")]
+    public void LowerCase_LowerCaseText_Holds(string path)
+        => Assert.IsTrue(Lower(path).Holds);
+
+    [TestMethod]
+    [DataRow("upper", DisplayName = "one upper-case letter")]
+    [DataRow("mixed.*", DisplayName = "one element of several")]
+    [DataRow("digits", DisplayName = "no letter to tell the casing by")]
+    [DataRow("nothing", DisplayName = "null")]
+    [DataRow("none.*", DisplayName = "an array with nothing in it")]
+    [DataRow("ids", DisplayName = "an array rather than its elements")]
+    [DataRow("absent", DisplayName = "a missing path")]
+    public void LowerCase_AnythingElse_FailsNamingThePath(string path)
+        => Assert.StartsWith($"{path}: expected", Lower(path).Failures.Single());
+
+    [TestMethod]
+    public void LowerCase_ObservesEveryValueItRead()
+        => Assert.AreEqual("mixed.* = ab12, CD34", Lower("mixed.*").Observations[0]);
+
+    private static ExpectationResult Lower(string path)
+        => JsonExpectationEvaluator.Evaluate(Ids, [new JsonExpectation(JsonExpectationKind.LowerCase, path, null)]);
+
+    private const string Texts = """{"four":"one\ntwo\n\nfour","windows":"one\r\ntwo","one":"one","empty":"","number":4}""";
+
+    [TestMethod]
+    [DataRow("four", "4", DisplayName = "a blank line counts")]
+    [DataRow("windows", "2")]
+    [DataRow("one", "1")]
+    [DataRow("empty", "0", DisplayName = "empty text has no line")]
+    public void LineCount_TextOfThatManyLines_Holds(string path, string count)
+        => Assert.IsTrue(CountLines(path, count).Holds);
+
+    [TestMethod]
+    [DataRow("four", "3")]
+    [DataRow("one", "4")]
+    [DataRow("empty", "1")]
+    [DataRow("number", "1", DisplayName = "not text")]
+    [DataRow("absent", "1", DisplayName = "a missing path")]
+    public void LineCount_AnythingElse_Fails(string path, string count)
+        => Assert.IsFalse(CountLines(path, count).Holds);
+
+    [TestMethod]
+    public void LineCount_ObservesTheCountRatherThanTheText()
+        => Assert.AreEqual("four has 4 lines", CountLines("four", "4").Observations[0]);
+
+    private static ExpectationResult CountLines(string path, string count)
+        => JsonExpectationEvaluator.Evaluate(Texts, [new JsonExpectation(JsonExpectationKind.LineCount, path, count)]);
+
+    [TestMethod]
     public void Contains_StringContainingText_Holds()
         => Assert.IsTrue(Evaluate(JsonExpectationKind.Contains, "reason", "lock").Holds);
 

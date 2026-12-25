@@ -40,6 +40,19 @@ internal static class JsonExpectationEvaluator
 
             foreach (JsonExpectation expectation in expectations)
             {
+                if (expectation.Kind == JsonExpectationKind.LowerCase)
+                {
+                    string observed = ReadCasing(document.RootElement, expectation.Path, out bool isLowerCase);
+                    observations.Add(observed);
+
+                    if (!isLowerCase)
+                    {
+                        failures.Add($"{expectation.Path}: expected {Describe(expectation)}, got: {observed}");
+                    }
+
+                    continue;
+                }
+
                 if (expectation.Kind is JsonExpectationKind.SumEqualTo or JsonExpectationKind.SumGreaterThan)
                 {
                     string observed = ReadSum(document.RootElement, expectation.Path, out decimal? sum);
@@ -97,6 +110,36 @@ internal static class JsonExpectationEvaluator
         return string.Create(CultureInfo.InvariantCulture, $"{path} sums to {sum} over {values.Count} values");
     }
 
+    /// <summary>
+    /// Reads every value <paramref name="path"/> reaches and says what was read.
+    /// <paramref name="isLowerCase"/> is false when the path is absent somewhere or reaches nothing: neither
+    /// says anything about casing.
+    /// </summary>
+    private static string ReadCasing(JsonElement root, string path, out bool isLowerCase)
+    {
+        isLowerCase = false;
+        IReadOnlyList<JsonElement>? values = JsonPathReader.ReadEvery(root, path);
+
+        if (values is null)
+        {
+            return $"{path} is absent from at least one element";
+        }
+
+        if (values.Count == 0)
+        {
+            return $"{path} reaches no value";
+        }
+
+        isLowerCase = values.All(IsLowerCaseText);
+        return $"{path} = {string.Join(", ", values.Select(JsonPathReader.Render))}";
+    }
+
+    private static bool IsLowerCaseText(JsonElement value)
+        => value.ValueKind == JsonValueKind.String
+            && value.GetString() is string text
+            && text.Any(char.IsLetter)
+            && text == text.ToLowerInvariant();
+
     private static bool SumHolds(JsonExpectation expectation, decimal? sum)
         => sum is decimal total
             && decimal.TryParse(expectation.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal expected)
@@ -117,6 +160,8 @@ internal static class JsonExpectationEvaluator
         bool holds = expectation.Kind switch
         {
             JsonExpectationKind.EqualTo => JsonPathReader.Render(value) == expectation.Value,
+            JsonExpectationKind.NotEqualTo => JsonPathReader.Render(value) != expectation.Value,
+            JsonExpectationKind.LineCount => LineCountText(value) == expectation.Value,
             JsonExpectationKind.Contains => Contains(value, expectation.Value ?? string.Empty),
             JsonExpectationKind.Present => true,
             JsonExpectationKind.NotEmpty => IsNotEmpty(value),
@@ -138,6 +183,11 @@ internal static class JsonExpectationEvaluator
             return DistinctText(value, FieldOf(expectation)) is string distinct
                 ? $"{expectation.Path} has {distinct} distinct values"
                 : $"{expectation.Path}: not an array whose every element carries the field";
+        }
+
+        if (expectation.Kind == JsonExpectationKind.LineCount && LineCountText(value) is string lines)
+        {
+            return $"{expectation.Path} has {lines} lines";
         }
 
         return expectation.Kind is JsonExpectationKind.LengthEqualToField or JsonExpectationKind.LengthEquals && LengthText(value) is string length
@@ -187,6 +237,18 @@ internal static class JsonExpectationEvaluator
     private static string? LengthText(JsonElement value)
         => value.ValueKind == JsonValueKind.Array ? value.GetArrayLength().ToString(CultureInfo.InvariantCulture) : null;
 
+    /// <summary>How many lines the text has; null when the value is not text.</summary>
+    private static string? LineCountText(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String || value.GetString() is not string text)
+        {
+            return null;
+        }
+
+        int lines = text.Length == 0 ? 0 : text.Count(character => character == '\n') + 1;
+        return lines.ToString(CultureInfo.InvariantCulture);
+    }
+
     private static bool Contains(JsonElement value, string text) => value.ValueKind switch
     {
         JsonValueKind.String => (value.GetString() ?? string.Empty).Contains(text, StringComparison.Ordinal),
@@ -210,6 +272,9 @@ internal static class JsonExpectationEvaluator
     private static string Describe(JsonExpectation expectation) => expectation.Kind switch
     {
         JsonExpectationKind.EqualTo => $"'{expectation.Value}'",
+        JsonExpectationKind.NotEqualTo => $"a value other than '{expectation.Value}'",
+        JsonExpectationKind.LowerCase => "lower-case text holding at least one letter",
+        JsonExpectationKind.LineCount => $"text of {expectation.Value} lines",
         JsonExpectationKind.GreaterThan => $"a number greater than {expectation.Value}",
         JsonExpectationKind.Contains => $"to contain '{expectation.Value}'",
         JsonExpectationKind.Present => "to be present",

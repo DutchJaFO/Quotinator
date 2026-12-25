@@ -48,4 +48,17 @@ internal enum JsonExpectationKind
 
     /// <summary>The same sum is greater than the expected number (<c>--sum-greater-than</c>).</summary>
     SumGreaterThan,
+
+    /// <summary>The field exists and its value is not the expected text (<c>--not-equals-json</c>).</summary>
+    NotEqualTo,
+
+    /// <summary>
+    /// Every value the path reaches is text holding at least one letter and no upper-case one
+    /// (<c>--lower-case</c>). Text without a letter does not hold: it reads the same in either casing, so it
+    /// proves nothing about casing.
+    /// </summary>
+    LowerCase,
+
+    /// <summary>The field is text of exactly the expected number of lines (<c>--line-count</c>).</summary>
+    LineCount,
 }

@@ -38,6 +38,9 @@
 //                         finds nothing, so a document asserting on the HTML a browser would get has
 //                         to say so. Found by #327's full run, where startup-and-degradation/03
 //                         expected the HTML wait page from a request that could never ask for it
+//   --accept-language <value>
+//                         Value for the Accept-Language header, which decides the language of an error
+//                         message or notification text. None is sent without it
 //   --file   <path>       Upload this file as the multipart "file" field
 //   --duplicate-resolution <mode>
 //                         Adds the import "settings" multipart field as
@@ -223,6 +226,9 @@ HttpRequestMessage Build()
 
     if (Value("--accept") is string accept)
         built.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
+
+    if (Value("--accept-language") is string acceptLanguage)
+        built.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
 
     if (!string.IsNullOrEmpty(cookieHeader))
         built.Headers.Add("Cookie", cookieHeader);

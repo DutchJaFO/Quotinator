@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** Planning
+**Status:** In progress (step 3)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute this plan from step 2.** No question is open.
+**Execute this plan from step 3.** No question is open.
 
 ### Decisions, 2026-12-25
 
@@ -304,12 +304,20 @@ has the exception for `notif/03`.
 
 ### 2. Add the tool options
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-25
 
 The five additions under *Tooling*. Signatures first, then tests in `tests/Quotinator.Tools.TestProbe.Tests`, each
 option with a case that holds, one that must fail and one on a missing path, seen red before the code is written.
 `http.csx` has no test project: `notif/08` proves its option, by asking for two languages. Add each C# file touched
 in steps 2 and 3 to the IDE0008 and IDE0090 lists in `.editorconfig`. Update TestProbe's README. Commit.
+
+Red run: 46 failed, all of them the new tests, 245 passed. An earlier run had only 33 red, because an unknown kind
+already evaluated to "does not hold", which the must-fail cases accept; the signature then threw for the new kinds.
+Green run: 291 passed.
+
+`json-set` also adds a property its object lacks, and says so: the API leaves an empty field out, so an exported row
+without a decision has no `decision` to replace. `--lower-case` takes a `*` path and refuses text without a letter,
+which proves nothing about casing. `--accept-language` is not proven until `notif/08` runs in step 5.
 
 ### 3. Replace the PowerShell guard
 

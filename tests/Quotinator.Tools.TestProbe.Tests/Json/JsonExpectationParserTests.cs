@@ -113,6 +113,67 @@ public sealed class JsonExpectationParserTests
     }
 
     [TestMethod]
+    public void Parse_LowerCase_ReadsPathWithoutValue()
+    {
+        IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(["--lower-case", "ids.*"], out _);
+
+        Assert.AreEqual(new JsonExpectation(JsonExpectationKind.LowerCase, "ids.*", null), parsed.Single());
+    }
+
+    [TestMethod]
+    public void Parse_LineCount_ReadsPathAndNumber()
+    {
+        IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(["--line-count", "items.0.body=4"], out _);
+
+        Assert.AreEqual(new JsonExpectation(JsonExpectationKind.LineCount, "items.0.body", "4"), parsed.Single());
+    }
+
+    [TestMethod]
+    public void Parse_LineCountWithoutANumber_IsAnError()
+    {
+        _ = JsonExpectationParser.Parse(["--line-count", "items.0.body=many"], out IReadOnlyList<string> errors);
+
+        Assert.AreEqual("--line-count needs a number after '=', got 'many'", errors.Single());
+    }
+
+    [TestMethod]
+    public void Parse_NotEqualsJson_ReadsTheValueFromTheOtherFile()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "testprobe-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(file, """{"items":[{"body":"English"}]}""");
+
+        try
+        {
+            IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(["--not-equals-json", $"items.0.body={file}#items.0.body"], out _);
+
+            Assert.AreEqual(new JsonExpectation(JsonExpectationKind.NotEqualTo, "items.0.body", "English"), parsed.Single());
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>A value that cannot be read is not a value that differs.</summary>
+    [TestMethod]
+    public void Parse_NotEqualsJsonPathMissingFromTheOtherFile_IsAnError()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "testprobe-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(file, """{"items":[]}""");
+
+        try
+        {
+            _ = JsonExpectationParser.Parse(["--not-equals-json", $"items.0.body={file}#items.0.body"], out IReadOnlyList<string> errors);
+
+            Assert.AreEqual($"--not-equals-json: '{file}' has no value at 'items.0.body'", errors.Single());
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
     public void Parse_SeveralOptions_ReturnsOneExpectationEach()
     {
         IReadOnlyList<JsonExpectation> parsed = JsonExpectationParser.Parse(
