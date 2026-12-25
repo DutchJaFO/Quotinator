@@ -509,6 +509,7 @@
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/constructed-notifications.sql" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/whats-new-before-release-state.sql" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/conflicting-layout.json" />

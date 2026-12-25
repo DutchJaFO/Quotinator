@@ -436,6 +436,12 @@ cleanup included and image builds left out, with other documents running beside 
   the `Directory.Build.props` pin the document no longer had. Its first try after conversion failed at step 1 on the same
   wrong type as `notif/04`. Corrected; the next run passed, 43 s, with the same values as the first. The canary failed in
   steps 2 and 3, as the document says.
+- **`notif/06`**: first run failed at step 3, 160 s with the image build, which its fence did not let be timed apart. The step
+  searched the log for `pending "Data" migration(s)`. The cause is the document: since `2e8dc97b` (#371) the phase is logged
+  as an enum, without quote marks. The backfill itself read as expected. Change: single commands, own data, the three rows
+  in a committed fixture, the starting state read from `GET /notifications` instead of the schema version, no log line about
+  migrations. Second run passed, 43 s, with the same values. No separate canary: the build before the backfill is part of
+  every run, and step 3 asserts that the field step 4 requires is absent there.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
