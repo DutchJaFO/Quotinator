@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 3)
+**Status:** In progress (step 4)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute this plan from step 3.** No question is open.
+**Execute this plan from step 4.** No question is open.
 
 ### Decisions, 2026-12-25
 
@@ -321,7 +321,7 @@ which proves nothing about casing. `--accept-language` is not proven until `noti
 
 ### 3. Replace the PowerShell guard
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done, 2026-12-25
 
 `RepositoryStructureTests.NoAutomatedTestingDocument_CarriesAPowerShellBlock` replaces
 `EveryAutomatedTestingCodeBlock_IsPowerShell`, and reads the index as the old one does. Its rule in
@@ -334,6 +334,10 @@ supplied documents:
 | A `bash`, `sh`, `shell` or `zsh` fence | reported |
 | A Unix command in any fence, unlabelled ones included | reported |
 | A filtered `.Count` without `@(...)`, in any fence | reported |
+| A PowerShell variable, cmdlet, .NET type literal or backtick continuation, in any fence | reported |
+| A loop, condition or other script block, and a pipe, `;`, `&&` or redirect, in any fence but `js` and `markdown` | reported |
+| The same signs inside a quoted argument, a Docker template, a placeholder, a header or a value spelled like a cmdlet | passes |
+| A page script's own loop in a `js` fence, and the template's `yes \| no` in a `markdown` one | passes |
 | A fence that is never closed | reported |
 | An unlabelled fence of single commands | passes |
 | A Unix form inside a `sh -c` command | passes |
@@ -343,6 +347,20 @@ supplied documents:
 The messages name the suite's own tools as the replacement, no longer a PowerShell form. The rule's tests are red
 first, then green. The live test is red and names 39 documents. Both are committed here: the live test stays red on
 the feature branch until step 11.
+
+The rule is `AutomatedTestingSuite.CodeBlocksThatCarryAShell`. Red run: 26 failed, 25 for the rule and the live test.
+Then the 25 passed, and the live test failed naming 39 documents. It was the only failure in the full suite on
+Windows: 5,507 of 5,508 passed.
+
+The old rule skipped a whole fence that held a `sh -c`. The new one skips only that line, so a Unix command beside it
+is reported. No document splits a `sh -c` command over lines.
+
+**PowerShell in a fence that names no shell** was reported only for a filtered `.Count`, so deleting the labels would
+have turned the guard green. The four PowerShell rows above close that (developer decision, 2026-12-25). Red run: 59 of
+63 failed, all 37 new cases among them; the 4 that passed never reach the new code. Then all 62 rule tests passed,
+and the live test failed on the same 39 documents. All 39 are reported for their shell logic alone, on 13 lines or
+more each, so losing its labels does not get one past the guard. A variable inside double quotes is reported, since
+PowerShell expands it there.
 
 ### 4. Part 1: `notif/02` to `06`, `notif/09`
 
@@ -499,7 +517,7 @@ The full build and test run on Windows and on Linux, then the developer's own st
 | 8 | ❌ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
 | 9 | ❌ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
 | 10 | ❌ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
-| 11 | ❌ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
+| 11 | ✅ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
 | 12 | ❌ | Every expected test started red | Live | Step 2 and step 3 record the red runs; each document's first run is in steps 4 to 11 |
 | 13 | ❌ | No regression in the documents that use a changed tool | Live | Step 12's record |
 | 14 | ❌ | T2 passes: the smoke set and all 61 documents | Live | Rows 6 and 13 |
