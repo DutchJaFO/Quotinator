@@ -7,140 +7,129 @@
 
 ## Preconditions
 
-A staged batch holding both an action awaiting a decision and a plan-time no-op: step 2 produces one by
-previewing the shared conflict fixture under `review`.
+Beyond the profile: one container, `qt-import-04`, publishing `18604`, started with `Quotinator__IncludeDefaultSources=false`, so
+the one quote this document imports is the only content. Step 2 previews a second version of
+[that quote](fixtures/review-quote.json) with [another text](fixtures/review-quote-conflict.json).
 
 ## Determinism
 
-- **The batch comes from the shared conflict fixture, not from the curated file.** This test used to
-  preview `data/sources/quotinator-curated.json`, which a fresh container has already seeded. Since the
-  planner began recording content that is already stored as an `Unchanged` no-op (#373), that preview
-  stages every action `Applied` and nothing awaiting a decision, measured 2026-09-10 as 37 actions, all
-  `Unchanged`, and a discard that answered `422`. `scripts/testing/stage-import-conflict.csx` writes a
-  file re-stating a bundled quote's id with different text, the fixture
-  [`20-pending-review-alert.md`](20-pending-review-alert.md) uses for the same reason; previewed here, it
-  stages that quote as a `Pending` `Modify` and its already-stored source as an `Unchanged` no-op.
-- **`review` policy is required here**, unlike
-  [`03-batch-id-mode-alias.md`](03-batch-id-mode-alias.md): without it the conflicting text is resolved on
-  the spot and nothing awaits a decision.
-- **The batch must hold both kinds, and step 3 stops if it does not.** The pending action is what gives
-  discard something to mark. The no-op is what separates this build from one that stamps every row
-  `Discarded`, and from one that refuses the whole batch as already applied (#389). A batch holding only
-  one kind cannot tell those apart.
-- **Each action is followed by its own `id` from before to after**, and every listing is scoped to that
-  specific `batchId`, so other batches in the database cannot affect the result, and one row cannot pass
-  for another.
-- **The count matters as much as the status**: "every awaiting action shows `Discarded`" is satisfied
-  vacuously by an empty list, so a discard that hard-deleted the rows, or a `batchId` filter matching
-  nothing, would otherwise read as a pass.
-- **The quote count is compared before and after rather than asserted as a value.** Creation is
-  deferred to apply time, so a discarded batch never touched the domain tables at all, and that claim
-  needs a domain read to mean anything. Comparing the count keeps it true whatever the dataset holds.
+- **The batch holds both kinds of action, and step 2 stops if it does not.** The changed quote awaits a decision, which gives the
+  discard something to mark. Its film is stored already, so it is staged as an `Unchanged` no-op, which is what separates this
+  build from one that stamps every row `Discarded` and from one that refuses the whole batch as already applied (#389).
+- **`review` is required.** Under another policy the changed text is resolved on the spot and nothing awaits a decision.
+- **Each action is followed by its own `id` from before to after**, and every listing is scoped to the batch, so one row cannot
+  pass for another, and a discard that deleted the rows cannot pass as one that marked them.
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Start, and store the quote
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-04 --port 18604
-$base = "http://localhost:18604/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-04-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-04 --port 18604 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18604/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-quote.json --duplicate-resolution newest-wins --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18604/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-before.json --equals-json quote=C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-quote.json#quotes.0.quote
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: the quote is stored.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** stop. Without a stored quote the preview has nothing to disagree with.
 
-### 2. Stage a batch by previewing the conflict fixture under `review`
+### 2. Preview the changed text under `review`
 
-```powershell
-$fixture = Join-Path $env:TEMP "qt-import-04-fixture"
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports $fixture
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import/preview" `
-              --file (Join-Path $fixture "conflicting.json") --duplicate-resolution review `
-            | ConvertFrom-Json).batchId
-$batchId
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18604/api/v1/import/preview --file C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-quote-conflict.json --duplicate-resolution review --expect 202 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\preview.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18604/api/v1/import/actions?batchId={batchId}&pageSize=0" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-04-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-url.txt
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18604/api/v1/import/actions?batchId={batchId}&entityType=Quote&pageSize=0" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-04-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-url.txt
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18604/api/v1/import/actions?batchId={batchId}&entityType=Source&pageSize=0" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-04-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-before.json --equals totalCount=2
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-before.json --equals totalCount=1 --equals items.0.actionType=Modify --equals items.0.status=Pending --equals items.0.entityId=a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-before.json --equals totalCount=1 --equals items.0.actionType=Unchanged --equals items.0.status=Applied
 ```
 
-**Expected:** the response carries a `batchId`: the readings below are scoped to it.
+**Expected:** every command exits `0`: the batch holds two actions, the quote's awaiting a decision and the film's a no-op.
 
-The fixture's `manifest.json` plays no part here: the file is posted directly, and its policy comes from
-`--duplicate-resolution`.
+**On failure:** without the one the discard has nothing to mark, and without the other a correct discard cannot be told from one
+that stamps every row. Either is a staging problem, not a discard result. Stop.
 
-### 3. Record what the batch staged and what the domain holds, before discarding
+### 3. Discard the batch
 
-```powershell
-$before   = @((Invoke-RestMethod "$base/import/actions?batchId=$batchId&pageSize=0").items)
-$awaiting = @($before | Where-Object { $_.status -ne 'Applied' })
-$noOps    = @($before | Where-Object { $_.status -eq 'Applied' })
-$before | ForEach-Object { "$($_.entityType) $($_.actionType) $($_.status)" }
-$quotesBefore = (Invoke-RestMethod "$base/version").database.quotes
-"actions=$($before.Count) awaiting=$($awaiting.Count) noOps=$($noOps.Count) quotes=$quotesBefore"
 ```
-
-**Expected:** `awaiting` and `noOps` both at least `1`, measured as `Quote Modify Pending` and
-`Source Unchanged Applied`, plus the quote count recorded for comparison.
-
-**On failure:** `awaiting=0` means discard has nothing to mark, and `noOps=0` means the batch can no
-longer tell a correct discard from one that stamps every row. Either way, stop: this is a staging
-problem, not a discard result.
-
-### 4. Discard the batch
-
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/discard?batchId=$batchId" --expect 204 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18604/api/v1/import/actions/discard?batchId={batchId}" --value batchId=C:\repos\Quotinator\.claude\temp\qt-import-04-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-04-out\discard-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\discard-url.txt --expect 204 --status
 ```
 
 **Expected:** `204`.
 
-### 5. Read both again
+**On failure:** `422` is what #389 corrected: the no-op made the batch read as already applied.
 
-```powershell
-$after  = @((Invoke-RestMethod "$base/import/actions?batchId=$batchId&pageSize=0").items)
-$status = @{}
-$after | ForEach-Object { $status[$_.id] = $_.status }
-$quotesAfter = (Invoke-RestMethod "$base/version").database.quotes
+### 4. Only the action awaiting a decision was discarded
 
-"actions=$($after.Count) sameCount=$($after.Count -eq $before.Count)"
-"awaiting now Discarded = $(@($awaiting | Where-Object { $status[$_.id] -eq 'Discarded' }).Count) of $($awaiting.Count)"
-"no-ops still Applied   = $(@($noOps | Where-Object { $status[$_.id] -eq 'Applied' }).Count) of $($noOps.Count)"
-"quotes=$quotesAfter unchanged=$($quotesAfter -eq $quotesBefore)"
+```
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\actions-after.json --equals totalCount=2
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-after.json --equals totalCount=1 --equals items.0.status=Discarded --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-action-before.json#items.0.id
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-url.txt --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-after.json --equals totalCount=1 --equals items.0.status=Applied --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-import-04-out\source-action-before.json#items.0.id
 ```
 
-**Expected:** `sameCount=True`; every awaiting action now `Discarded` and every no-op still `Applied`,
-each reading `N of N` with the counts from step 3; and `unchanged=True`: nothing was deleted, and the
-domain tables were never touched.
+**Expected:** every command exits `0`: the same two rows, the quote's now `Discarded` and the film's still `Applied`.
 
-A no-op is left as recorded because nothing was ever written for it, so a discard has nothing of it to
-undo. Stamping it `Discarded` would record the rejection of a change that never existed.
+A no-op is left as recorded because nothing was ever written for it, so a discard has nothing of it to undo. Stamping it
+`Discarded` would record the rejection of a change that never existed.
+
+### 5. The stored text was not touched
+
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18604/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-after.json --equals-json quote=C:\repos\Quotinator\.claude\temp\qt-import-04-out\quote-before.json#quote
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18604/api/v1/quotes?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-04-out\quotes.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-04-out\quotes.json --equals totalCount=1
+```
+
+**Expected:** every command exits `0`: the one quote is still there with its first text.
+
+### 6. Nothing unexpected was thrown
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-04 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18604/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-04 --pattern "thrown: JsonReaderException" --at-least 1
+```
+
+**Expected:** every command exits `0`. The malformed upload is the positive control for the zero count.
 
 ## Observed effect
 
-Not yet established as a captured record.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step passed. The preview answered `202` and staged
+two actions: the quote's, `Modify` and `Pending`, and the film's, `Unchanged` and `Applied`. The discard answered `204`. The same
+two actions were still there, the quote's now `Discarded` and the film's still `Applied`, and the one stored quote kept its first
+text. The log held no exception line until the malformed upload, which left one.
 
 ## Canary
 
-Per `docs/testing-policy.md`'s *Red first applies to automated tests, not only unit tests*. Run against
-the #369 image this issue started from, tagged `quotinator:canary389`, in a container of its own
-(`qt-import-04-canary389`, `18605`), 2026-09-10:
+Build `ca3aefae`, the commit before [#389](https://github.com/DutchJaFO/Quotinator/issues/389)'s first code change, under a
+distinct tag, and run steps 1 to 5 with that image in place of `quotinator:local`, going on after a failure.
 
-| Step | Assertion | Pre-work result |
-|---|---|---|
-| 3 | `awaiting` and `noOps` both at least `1` | passes: `Quote Modify Pending`, `Source Unchanged Applied`; staging is not what #389 changes |
-| 4 | `204` | **fails**: `422`; the no-op made the batch read as already applied |
-| 5 | `sameCount=True` | passes: a refused discard deletes nothing |
-| 5 | awaiting now `Discarded`, `1 of 1` | **fails**: `0 of 1`; the pending action was left `Pending` |
-| 5 | no-ops still `Applied`, `1 of 1` | passes: nothing touched it, on either build |
-| 5 | `unchanged=True` | passes: the control; discard never writes a domain row |
+Step 3 must fail with `422`, because the no-op made the batch read as already applied, and step 4 must fail with the quote's
+action still `Pending`. Steps 1, 2 and 5 must pass: staging is not what #389 changed, and a refused discard writes nothing.
 
-The document as it stood before this rewrite could not have served as a canary: previewing the curated
-file stages nothing but no-ops, so it failed on the fixed build too. Container and fixture directory
-removed afterwards.
+**Where the canary has been run, 2026-12-25.** On `ca3aefae` steps 1, 2 and 5 passed. Step 3 answered `422`, and in step 4 the
+quote's action was still `Pending` and the film's still `Applied`. The run prints the status alone, so the reason given above for
+the `422` comes from the code and not from this run.
+
+Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-04
-Remove-Item -Recurse -Force (Join-Path $env:TEMP "qt-import-04-fixture")
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-04
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-04-out
+```
+
+**Expected:** the container and the directory are gone.

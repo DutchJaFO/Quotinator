@@ -1229,7 +1229,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**21 of 93 documents describe their effect without having measured it.** Each row below names the
+**20 of 93 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1249,7 +1249,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [identity-and-casing/05-generic-repository-select-list-wrapping.md](identity-and-casing/05-generic-repository-select-list-wrapping.md) | The `items` and `checked` counts per generic-repository-backed endpoint |
 | [import-and-staged-actions/02-two-phase-decide-apply-reversal.md](import-and-staged-actions/02-two-phase-decide-apply-reversal.md) | The preview's own count, and the rows the reversal restores |
 | [import-and-staged-actions/03-batch-id-mode-alias.md](import-and-staged-actions/03-batch-id-mode-alias.md) | The staged state before the apply and after it |
-| [import-and-staged-actions/04-discard.md](import-and-staged-actions/04-discard.md) | The action states either side of the discard, and the refusal body when it is refused |
 | [import-and-staged-actions/05-reverse-and-resurrection.md](import-and-staged-actions/05-reverse-and-resurrection.md) | The `IsDeleted` flag either side of the resurrection |
 | [import-and-staged-actions/07-stagedirection-soundcue-modify.md](import-and-staged-actions/07-stagedirection-soundcue-modify.md) | The stored `text` after each of the three imports |
 | [import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md](import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md) | The stored `dateOfBirth` after each import, and the `IsDeleted` flip |

@@ -536,9 +536,16 @@ As step 4.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4.
+
+**Results.** Image and durations as in step 4.
+
+- **`import/04`**: first run passed, 63 s, 59 s of them the first start on the bundled files. Its claim that the actions are
+  followed by their id was not shown by what it read. Change: single commands, own data, each action compared with itself by id.
+  Second run passed, 54 s beside other documents. On the canary, `ca3aefae`, step 3 answered `422` and step 4 found the quote's
+  action still `Pending`, as the document says.
 
 ### 8. Part 5: `backup/01` to `08`
 
