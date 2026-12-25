@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 5)
+**Status:** In progress (step 6)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -458,7 +458,7 @@ cleanup included and image builds left out, with other documents running beside 
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-25
 
 As step 4. `notif/11` gets its first run whole, before the split. Every check it makes then goes to one document:
 
@@ -495,6 +495,11 @@ Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must 
 - **`notif/17`**: new, from step 7 of `notif/11`, whose first run is its own. Its first run passed, over a minute: 197 s of
   commands, 141 s of them the first starts of the two variants that load the bundled files, which are its subject. The canary
   failed in steps 4, 6 and 8 and passed in the others, as the document says.
+- **`notif/12`**: first run passed, 106 s. Change: single commands, own data, a file written at the size each run needs, the
+  page read in the command that starts the run, the reseeds counted in import batches, a positive control for the exception
+  counts. Second run passed, still over a minute: 112 s beside other documents, since a reseed has to last long enough to
+  be read (12.5 s) and to be interrupted (19 s for the stop). The canary failed in step 2, as the document says. It ran twice:
+  the first time nothing showed that a reseed had been under way, so its section gained a read of the batches.
 
 ### 6. Part 3: `import/21` to `26`
 
