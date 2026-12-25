@@ -557,6 +557,11 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/rules.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/variant.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/sources.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/designated.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/local-quote.json" />

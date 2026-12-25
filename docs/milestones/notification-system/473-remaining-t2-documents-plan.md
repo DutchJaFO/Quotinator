@@ -526,6 +526,10 @@ As step 4.
   blocked action before the reseed, and, after its second run passed, a check of both texts and of no ambiguous field, so that
   the rule is seen to have resolved it. The run with that check passed, 42 s. On the canary, `1cb25a4d`, all three steps passed,
   as the document says.
+- **`import/25`**: first run failed at step 3, 59 s: it waits for a log line it quotes with a colon where the application
+  writes a dash. Change: single commands, own files from the first start, the reseed's own answer instead of the log line, a
+  positive control for the exception count. Second run passed, 46 s. On the canary, `100a5cc2`, steps 2 and 3 failed with two and
+  then three pending actions, as the document says.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 
