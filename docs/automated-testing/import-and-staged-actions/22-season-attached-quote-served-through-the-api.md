@@ -26,6 +26,11 @@ was green.
 - **The special is the control.** It is of the same type and has no season, so a response that attached a season to every
   source would be noticed.
 
+## Explicitly not covered here
+
+**That the bundled Avatar seasons are the right ones.** This document is about how a season is loaded and served, not about
+what the bundled file says.
+
 ## Steps
 
 ### 1. Start with this document's own content
@@ -99,11 +104,6 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-impo
 ```
 
 **Expected:** every command exits `0`. The malformed upload is the positive control for the zero count.
-
-## Explicitly not covered here
-
-**That the bundled Avatar seasons are the right ones.** This document is about how a season is loaded and served, not about
-what the bundled file says.
 
 ## Observed effect
 

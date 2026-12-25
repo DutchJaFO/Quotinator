@@ -24,6 +24,11 @@ boot and carries translations of its own, so the subject exists without an impor
 - **The text itself is compared with the translation file it comes from**, and in step 4 it must also differ from the English
   one. `language` and `isTranslated` can read correctly while the text fell through to the original.
 
+## Explicitly not covered here
+
+**That a page shows the text in the reader's language.** The pages ask for it in the interface's own language; every reading
+here is of the API.
+
 ## Steps
 
 ### 1. Start a fresh container
@@ -126,11 +131,6 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-noti
 ```
 
 **Expected:** every command exits `0`. The malformed upload is the positive control for the zero count.
-
-## Explicitly not covered here
-
-**That a page shows the text in the reader's language.** The pages ask for it in the interface's own language; every reading
-here is of the API.
 
 ## Observed effect
 
