@@ -364,7 +364,7 @@ PowerShell expands it there.
 
 ### 4. Part 1: `notif/02` to `06`, `notif/09`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 Build `quotinator:local` and the solution once, before the first run. No later step changes `src/`, so the image
 holds for every part; record its commit.
@@ -416,6 +416,17 @@ docker stop -t 15 qt-notif-03
 dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Application, Version, SequenceNumber, Application IS NULL AS NoApplication FROM System_AppVersion ORDER BY SequenceNumber" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json --equals 0.Application=Quotinator.Api --equals 0.Version=1.8.3 --equals 0.SequenceNumber=0 --equals 1.NoApplication=1 --equals-json 1.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json#0.Version --equals 1.SequenceNumber=1 --equals 2.Application=Quotinator.Api --equals-json 2.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version.json#version --equals 2.SequenceNumber=2 --absent 3
 ```
+
+**Each document is committed as soon as it is complete**, in a commit of its own (developer decision, 2026-12-25),
+between two rounds of runs, since nobody commits while one is under way.
+
+**Results.** `quotinator:local` was built from `9cabd092`. A duration is the sum of the document's own commands,
+cleanup included and image builds left out, with other documents running beside it.
+
+- **`notif/03`**: first run passed, 132 s. Change: own data; the four reads asserted, each with the container stopped.
+  Second run passed, 37 s, with the same values: it no longer loads the bundled quotes. No new canary run: what must
+  fail on a broken build is step 4, whose checks did not change, and the changed reads each count something that must
+  exist beside what must not.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 

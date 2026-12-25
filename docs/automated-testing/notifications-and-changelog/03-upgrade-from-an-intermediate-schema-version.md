@@ -16,6 +16,8 @@ publishing `18503`):
    from its own tree as `quotinator:pre-312`, the same way a canary is built;
 3. this build upgrades it from there.
 
+All three run with `Quotinator__IncludeDefaultSources=false`, since nothing here is about quotes.
+
 **Nothing in the database is written by hand.** The intermediate build applies its own migrations and
 records its own version, so the state this document upgrades from is one a real database has held, not a
 copy of one written to look like it.
@@ -36,18 +38,22 @@ be built, so any of them can be reproduced this way.
 
 - **Each stage proves the state it leaves before the next one starts.** Step 2 shows the released database
   has no `System_AppVersion`. Step 3 shows the intermediate one has the table and lacks the `Application`
-  column, by reading that column and getting the incident's own error. A run that reached the current
-  build from any other state would be testing a different upgrade, and these reads are what rule it out.
+  column. Each read counts something that must exist beside what must not, so a count of zero is not a
+  read that looked in the wrong place. A run that reached the current build from any other state would be
+  testing a different upgrade, and these reads are what rule it out.
 - **The intermediate build is a fixed commit, built from its own tree.** Its own `docker/Dockerfile` is
   used: today's names `Directory.Packages.props`, which that tree does not have.
 - **The current build's start waits for *listening*, then polls `status` for either outcome**, so a start
   that degrades is read rather than waited out.
 - **No migration count or version number is asserted.** The states are proven by what each stage's schema
   can and cannot answer.
-- **DbInspector reads the bind directory from the host** (`Mode=ReadOnly`, by design), so nothing writes
-  to the database but the three builds.
+- **The database is read only while the container is stopped**, with DbInspector from the host
+  (`Mode=ReadOnly`, by design), so nothing writes to it but the three builds. Steps 2 and 3 read what an older
+  build left, which no endpoint of that build describes. Step 5 reads the version history, which no endpoint
+  returns until [#549](https://github.com/DutchJaFO/Quotinator/issues/549).
 - **The zero exception count is given a positive control in the same run**: the malformed upload in step 4
-  shows the channel recording an exception it expects.
+  shows the channel recording an exception it expects. Only the current build is counted: the two older ones
+  predate that log line.
 
 ## Explicitly not covered here
 
@@ -73,12 +79,14 @@ repeat.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-03-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-03-out --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-03-data --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-03-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-03 --port 18503 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Version FROM System_AppVersion"
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-03 --port 18503 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data --env Quotinator__IncludeDefaultSources=false
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'System_Notification') AS NotificationTable, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'System_AppVersion') AS VersionTable" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\released-schema.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\released-schema.json --equals 0.NotificationTable=1 --equals 0.VersionTable=0
 ```
 
-**Expected:** the release reaches healthy, and DbInspector exits `1` with `no such table:
-System_AppVersion`: the released schema predates the table entirely.
+**Expected:** every command exits `0`: the release reaches healthy, and its database has `System_Notification`,
+the positive control, but no `System_AppVersion`: the released schema predates that table entirely.
 
 **On failure:** a table that exists means the directory was not new, or the image is not the release.
 Stop.
@@ -86,21 +94,27 @@ Stop.
 ### 3. Upgrade it with the intermediate build
 
 ```
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-03 --port 18503 --image quotinator:pre-312 --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Version FROM System_AppVersion"
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Application FROM System_AppVersion"
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-03 --port 18503 --image quotinator:pre-312 --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data --env Quotinator__IncludeDefaultSources=false
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Version FROM System_AppVersion" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json --equals-xml 0.Version=C:\repos\Quotinator\.claude\temp\wt-pre-312\Directory.Build.props#Version --absent 1
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT (SELECT COUNT(*) FROM pragma_table_info('System_AppVersion') WHERE name = 'Version') AS VersionColumn, (SELECT COUNT(*) FROM pragma_table_info('System_AppVersion') WHERE name = 'Application') AS ApplicationColumn" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-columns.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-columns.json --equals 0.VersionColumn=1 --equals 0.ApplicationColumn=0
 ```
 
-**Expected:** the intermediate build reaches healthy; the first read lists one row, the version it recorded
-for itself; the second exits `1` with `no such column: Application`.
+**Expected:** every command exits `0`: the intermediate build reaches healthy; the table holds one row, the
+version that build recorded for itself; and it has the `Version` column, the positive control, but no
+`Application` column.
 
-**That error is the state this document exists for**: the table startup reads, without the column a later
-migration adds. A second read that succeeds means the intermediate build is not the one named above. Stop.
+**That missing column is the state this document exists for**: the table startup reads, without the column a
+later migration adds.
+
+**On failure:** an `Application` column that exists means the intermediate build is not the one named above. Stop.
 
 ### 4. Start the current build against that intermediate state
 
 ```
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-03 --port 18503 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data --wait-listening
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-03 --port 18503 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-03-data --env Quotinator__IncludeDefaultSources=false --wait-listening
 dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url http://localhost:18503/api/v1/health --field status --in unhealthy,healthy --out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\health.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\health.json --equals status=healthy
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-03 --pattern "\[Runtime - Exception\]" --exactly 0
@@ -113,7 +127,7 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-noti
 ```
 
 **Expected:** every command exits `0`. `/health` reads `healthy`; no exception has been logged; the
-integrity check reports both databases intact, with no difference and no extra object; the
+integrity check reports both databases intact, with no difference; the
 notifications list holds a `migrationapplied` notification, so the migrations ran; and the malformed upload
 answers `422` with its `JsonReaderException` logged, which is the positive control for the zero count.
 
@@ -129,18 +143,20 @@ path does not finish correctly: the integrity endpoint lists what differs.
 ### 5. Read the version history
 
 ```
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Application, Version, SequenceNumber FROM System_AppVersion ORDER BY SequenceNumber"
 dotnet script scripts/testing/http.csx -- --url http://localhost:18503/api/v1/version --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version.json --equals-xml version=Directory.Build.props#Version
+docker stop -t 15 qt-notif-03
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-03-data\quotinatordata.db --sql "SELECT Application, Version, SequenceNumber, Application IS NULL AS NoApplication FROM System_AppVersion ORDER BY SequenceNumber" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version-history.json --equals 0.Application=Quotinator.Api --equals 0.Version=1.8.3 --equals 0.SequenceNumber=0 --equals 1.NoApplication=1 --equals-json 1.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\intermediate-version.json#0.Version --equals 1.SequenceNumber=1 --equals 2.Application=Quotinator.Api --equals-json 2.Version=C:\repos\Quotinator\.claude\temp\qt-notif-03-out\version.json#version --equals 2.SequenceNumber=2 --absent 3
 ```
 
-**Expected:** three rows, in this order, and the `json` command exits `0`, printing the running version:
+**Expected:** every command exits `0`: exactly three rows, in this order:
 
 | Application | Version | SequenceNumber | Written by |
 |---|---|---|---|
 | `Quotinator.Api` | `1.8.3` | `0` | the provenance migration, deliberately below the minimum |
 | *(NULL)* | the version step 3 read | `1` | the intermediate build, before the `Application` column existed |
-| `Quotinator.Api` | the version the `json` command printed | `2` | the running build, appended |
+| `Quotinator.Api` | the version `/version` returned | `2` | the running build, appended |
 
 The intermediate build's row survives with its `Application` still `NULL`, and the current version is
 **appended** rather than replacing it.
@@ -155,16 +171,18 @@ start (see `docs/workflow/checklist.md`'s *Version during development*). While t
 `RecordCurrentAsync` found the migration's own `Quotinator.Api | 1.8.3` row and appended nothing, so the
 running build never appeared.
 
+This read stays until #549 returns the history.
+
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, with `quotinator:pre-312` built
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`, with `quotinator:pre-312` built
 from `e94e9c82`.
 
 | Stage | Reading |
 |---|---|
-| Released `1.8.3` | Healthy; `System_AppVersion` does not exist |
-| Intermediate build | Healthy; one row, `1.8.3`; reading `Application` fails with `no such column: Application` |
-| Current build | `healthy`; no `no such column` and no exception logged; both databases intact, no difference; `migrationapplied` notifications present; the malformed upload `422`, its `JsonReaderException` logged |
+| Released `1.8.3` | Healthy; `System_Notification` exists, `System_AppVersion` does not |
+| Intermediate build | Healthy; one row, `1.8.3`; the `Version` column exists, `Application` does not |
+| Current build | `healthy`; no exception logged; both databases intact, no difference; `migrationapplied` notifications present; the malformed upload `422`, its `JsonReaderException` logged |
 | Version history | `Quotinator.Api 1.8.3 0`, `NULL 1.8.3 1`, `Quotinator.Api 1.9.0-alpha 2` |
 
 ## Canary
@@ -179,8 +197,9 @@ cannot answer, so a step 4 that passes did so from the state that broke.
 
 Remove the container, image and worktree afterwards.
 
-**Where the canary has been run, 2026-11-08.** Against `719568d1` (`a15f3168^`), as `quotinator:canary-03`:
-steps 2 and 3 read as in every run, `no such table` and then `no such column: Application`. In step 4 the
+**Where the canary has been run, 2026-11-08.** Against `719568d1` (`a15f3168^`), as `quotinator:canary-03`.
+Steps 2 and 3 then read the missing table and column by querying them, and got `no such table` and
+`no such column: Application`; they now count what exists instead. In step 4 the
 container never answered: `reenter --wait-listening` gave up, `wait-field` read nothing, `docker inspect`
 read `false` with exit code `139`, and the log held one `no such column` line.
 
