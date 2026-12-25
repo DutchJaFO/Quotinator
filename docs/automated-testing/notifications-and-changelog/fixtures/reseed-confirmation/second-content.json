@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "5d2b8f10-4c7e-4a91-8e36-1f0a11300201",
+      "quote": "First test line, worded differently by the second file.",
+      "originalLanguage": "en",
+      "source": "Xyzzyconfirm Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": ["drama"],
+      "translations": {}
+    }
+  ]
+}

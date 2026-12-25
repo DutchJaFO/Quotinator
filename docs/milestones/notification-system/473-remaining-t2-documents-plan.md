@@ -487,6 +487,14 @@ Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must 
 - **`notif/10`**: first run passed, 104 s, on 795 bundled quotes. Change: single commands, own data (the reset document's
   file), a positive control for the exception count, and a title that names what the document shows. Second run passed,
   38.4 s. On the canary, `46577c38`, steps 1 and 3 passed and 2, 4 and 5 failed, as the document says.
+- **`notif/11`**: first run, whole: steps 1 to 7 passed, step 8's popup too but not the two readings it compares with, 178 s.
+  Change: split as in the table above, single commands, own data, every count per file asserted, a positive control for the
+  exception counts. After conversion it failed twice through the document, on TestProbe options used wrongly, at step 1 and
+  at step 7. The next run passed; it includes a pause between two commands, so no duration is claimed for it. The canary
+  failed in steps 1 and 2, as the document says, and also on the quote's character, which the document now names.
+- **`notif/17`**: new, from step 7 of `notif/11`, whose first run is its own. Its first run passed, over a minute: 197 s of
+  commands, 141 s of them the first starts of the two variants that load the bundled files, which are its subject. The canary
+  failed in steps 4, 6 and 8 and passed in the others, as the document says.
 
 ### 6. Part 3: `import/21` to `26`
 
@@ -571,5 +579,5 @@ The full build and test run on Windows and on Linux, then the developer's own st
 | 14 | ❌ | T2 passes: the smoke set and all 61 documents | Live | Rows 6 and 13 |
 | 15 | ❌ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
 | 16 | ❌ | T1: the application starts | Live | Step 13, the developer's own start |
-| 17 | ❌ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
+| 17 | ✅ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
 | 18 | ❌ | The findings are in the closing comment | Live | `gh issue view 473 --comments` shows this table |

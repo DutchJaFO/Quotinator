@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "first-content.json", "name": "test/reseed-confirmation-first" },
+    { "file": "second-content.json", "name": "test/reseed-confirmation-second", "ruleFile": "second-content-rules.json" }
+  ]
+}

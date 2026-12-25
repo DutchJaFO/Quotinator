@@ -506,6 +506,7 @@
     <File Path="docs/automated-testing/notifications-and-changelog/14-every-kind-renders-what-its-layout-promises.md" />
     <File Path="docs/automated-testing/notifications-and-changelog/15-a-created-database-says-so.md" />
     <File Path="docs/automated-testing/notifications-and-changelog/16-each-applied-migration-says-what-it-did.md" />
+    <File Path="docs/automated-testing/notifications-and-changelog/17-each-seeding-variant-confirms-the-files-it-found.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/constructed-notifications.sql" />
@@ -515,6 +516,12 @@
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/conflicting-layout.json" />
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/manifest.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/">
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/first-content.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/manifest.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/second-content-rules.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/second-content.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
@@ -652,6 +659,7 @@
     <File Path="scripts/testing/page-scripts/overshoot-modal-cancel.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal-confirm.js" />
     <File Path="scripts/testing/page-scripts/overshoot-reset-control.js" />
+    <File Path="scripts/testing/page-scripts/reseed-confirmations-by-origin.js" />
     <File Path="scripts/testing/page-scripts/reserve-caution.js" />
     <File Path="scripts/testing/page-scripts/review-take-incoming.js" />
   </Folder>

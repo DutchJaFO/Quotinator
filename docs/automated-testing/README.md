@@ -993,7 +993,7 @@ central allocation table has to be maintained:
 | `identity-and-casing/` | `1820x` |
 | `database-lifecycle/` | `1830x` |
 | `startup-and-degradation/` | `1840x` |
-| `notifications-and-changelog/` | `1850x` |
+| `notifications-and-changelog/` | `1850x`, `1851x` |
 | `import-and-staged-actions/` | `186xx` |
 
 So `api-surface/02` publishes `18102:8080` and `import-and-staged-actions/14` publishes `18614:8080`.
@@ -1229,7 +1229,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**29 of 92 documents describe their effect without having measured it.** Each row below names the
+**28 of 93 documents describe their effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1267,7 +1267,6 @@ asserts what it should; what is missing is a reading an entry can quote.
 | [import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md](import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md) | The refusal body, and the text stored after taking the incoming value |
 | [import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md](import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md) | The held reason each Add reports, and each refusal body |
 | [import-and-staged-actions/31-bundled-files-match-their-converters.md](import-and-staged-actions/31-bundled-files-match-their-converters.md) | Each bundled file compared with what its converter produces, once #400 gives the step a command |
-| [notifications-and-changelog/11-clean-reseed-confirmation.md](notifications-and-changelog/11-clean-reseed-confirmation.md) | The confirmation count per file, and the breakdown's own totals against its parts |
 | [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |---
 
 ## Where things live
@@ -1393,6 +1392,7 @@ different question in each.
 | 14 | [Every notification kind is produced by its own trigger and renders what its layout promises](notifications-and-changelog/14-every-kind-renders-what-its-layout-promises.md) | no |
 | 15 | [A database created from scratch says so, and a routine restart does not say it again](notifications-and-changelog/15-a-created-database-says-so.md) | no |
 | 16 | [Each applied migration says what it did, one notification per migration](notifications-and-changelog/16-each-applied-migration-says-what-it-did.md) | no |
+| 17 | [A reseed confirms the files its configuration gives it, in each of the four seeding variants](notifications-and-changelog/17-each-seeding-variant-confirms-the-files-it-found.md) | no |
 
 ### `import-and-staged-actions/`
 
