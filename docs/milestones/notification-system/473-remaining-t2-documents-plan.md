@@ -554,6 +554,9 @@ As step 4.
 - **`import/28`**: first run passed, 15 s. Change: single commands, own data, the three conflicts counted on every surface, a
   positive control for the exception count. Second run passed, 42 s. The canary, `ef561186`, passed steps 1 to 3 and failed step
   4 with 8 exception lines, all `UnresolvedFieldConflictException`, as the document says.
+- **`import/29`**: first run passed, 15 s. It claimed the stored text without a step that read it. Change: single commands, own
+  data, that step, a positive control for the exception count. Second run passed, 56 s. On the canary, `b08c69c6`, the case-only
+  quote had no field to decide and was decided with `204`, while the control was refused, as the document says.
 
 ### 8. Part 5: `backup/01` to `08`
 

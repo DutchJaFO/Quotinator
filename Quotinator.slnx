@@ -530,6 +530,7 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep-and-complete.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-nothing.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-replace.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
   </Folder>
@@ -541,6 +542,10 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/case-only.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/stored.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/changed-quotes.json" />
