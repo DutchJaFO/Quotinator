@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 4)
+**Status:** In progress (step 5)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,7 +9,7 @@
 
 ## Next action
 
-**Execute this plan from step 4.** No question is open.
+**Execute this plan from step 5.** No question is open.
 
 ### Decisions, 2026-12-25
 
@@ -364,7 +364,7 @@ PowerShell expands it there.
 
 ### 4. Part 1: `notif/02` to `06`, `notif/09`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-25
 
 Build `quotinator:local` and the solution once, before the first run. No later step changes `src/`, so the image
 holds for every part; record its commit.
@@ -448,6 +448,13 @@ cleanup included and image builds left out, with other documents running beside 
   claims that the row stays the same one. Its first try after conversion failed at step 4: a comparison read the first
   notification in the reference file instead of the announcement. Corrected; the next run passed, 36 s, with the same titles,
   languages and counts as the first. The canary failed in step 3, as the document says.
+- **`notif/02`**: first run failed at step 2, 126 s up to there, on the same quote marks as `notif/06`: the document's fault.
+  Change: single commands, own data, one container name, title, kind and payload read from `GET /notifications`, the
+  text-only row in a committed fixture, no log line about migrations, a positive control for the exception counts. After
+  conversion it failed twice through the document: at step 1 on the same wrong type as `notif/04`, and at step 3 on a
+  pattern that expected `\u0022` where the response has `\"`, which its own control caught. The next run passed, but its two
+  attribution queries would have dropped a notification without an attribution; they now keep it. The final run passed,
+  56 s, the closest of the six to a minute. The canary failed in steps 2 and 3, as the document says.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
