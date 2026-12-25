@@ -595,6 +595,12 @@ As step 4.
 - **`backup/06`**: first run passed, 219 s. Change: `200` quotes of its own, the six genre reads through `GET /quotes?genre=`, a
   positive control. Second run passed, 155 s: three starts, three browser sessions and three reseeds through the page. The canary,
   `4cfe1006`, passed step 1 and failed steps 2 to 4 as the document's table says; the table now describes the present setup.
+- **`backup/07`**: first run passed, 171 s. Change: one quote of its own, imported into 1.8.3 and found again after the migration,
+  the first version read from the API, the remaining read naming #550, a positive control. The exception count on 1.8.3 is gone:
+  that release has no such log line, so it could not fail. Second run failed at step 1, 13 s: the document counted the quote
+  through `/version`, which counts at startup only. It now reads the quote. The run after that passed, 97 s: four starts and two
+  browser sessions. #348's canary, `4cfe1006`, passed step 1 and failed 2, 3 and 5, as the document says. #490's was not run: the
+  checks it is for are unchanged.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
