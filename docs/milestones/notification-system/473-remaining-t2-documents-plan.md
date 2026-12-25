@@ -431,6 +431,11 @@ cleanup included and image builds left out, with other documents running beside 
   of every body asserted, a positive control for the exception count. Its first try after conversion failed at step 1: the
   document waited for type `information`, and 1.8.3 writes `warning`. Corrected; the next run passed, 32 s, with the same
   values as the first. Both canaries failed where the document says.
+- **`notif/05`**: first run passed, 193 s. Change: single commands, own data, every version row asserted, the released and
+  running versions compared before anything rests on it, a positive control for the exception counts, and a *Canary* without
+  the `Directory.Build.props` pin the document no longer had. Its first try after conversion failed at step 1 on the same
+  wrong type as `notif/04`. Corrected; the next run passed, 43 s, with the same values as the first. The canary failed in
+  steps 2 and 3, as the document says.
 
 ### 5. Part 2: `notif/08`, `notif/10` to `12`, `notif/17`
 
