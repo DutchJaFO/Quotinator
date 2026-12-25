@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 6)
+**Status:** In progress (step 7)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -503,7 +503,7 @@ Both documents are run against `notif/11`'s canary, `aed54b2d`, where each must 
 
 ### 6. Part 3: `import/21` to `26`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-25
 
 As step 4.
 
@@ -530,6 +530,9 @@ As step 4.
   writes a dash. Change: single commands, own files from the first start, the reseed's own answer instead of the log line, a
   positive control for the exception count. Second run passed, 46 s. On the canary, `100a5cc2`, steps 2 and 3 failed with two and
   then three pending actions, as the document says.
+- **`import/26`**: first run failed at step 3, 60 s, on the same log line as `import/25`. Change: as `import/25`, with each
+  film's own action read by its title. Second run passed, 32 s. On the canary, `100a5cc2`, steps 1 and 2 passed and step 3
+  failed with the first film's action there twice, as the document says.
 
 ### 7. Part 4: `import/04`, `import/27` to `30`, `api/05`
 

@@ -5,202 +5,102 @@
 **Deterministic:** yes
 **Traces to:** #376
 
-**Pairs with [`25`](25-an-already-reported-conflict-does-not-accumulate.md)**, which asserts the other
-half: an already-reported conflict must not stage a duplicate. This document is the regression guard
-for that suppression: it must be **green on both the pre-fix and post-fix images**, because a fix that
-simply stopped staging unresolved actions would pass `25` perfectly and hide every new conflict.
+**Pairs with [`25`](25-an-already-reported-conflict-does-not-accumulate.md)**, which asserts the other half: an already-reported
+conflict must not be staged again. A fix that stopped staging altogether would pass `25` and hide every new conflict.
 
 ## Preconditions
 
-#376 makes the planner consult, before staging `Pending`/`Blocked`/`Stale`, whether the entity already
-carries one. The risk that check introduces is over-reach: a conflict this pass is genuinely seeing for
-the first time must still reach the review queue.
+Beyond the profile: one container, `qt-import-26`, publishing `18626`, on a bind directory, started with
+`Quotinator__IncludeDefaultSources=false` and `Quotinator__AutoPurgeUserImportActions=false`. Its content is this document's own
+[files and manifest](fixtures/new-conflict/manifest.json) in `{dataDir}/imports/`: one quote from each of two films without a
+date, and a declaration of the first film with one. Step 2 replaces that declaration with one of both films.
 
-Beyond the Fresh profile: **nothing.** This test brings its own files, dropped into
-`{dataDir}/imports/`, and asserts only against its own two Source ids.
-
-**Why the user-imports folder rather than `POST /import`**: see
-[`25`](25-an-already-reported-conflict-does-not-accumulate.md)'s own note. The reasoning is identical
-and is not repeated here.
+Since #376 the planner looks, before it stages an action for review, whether the entity already has one. The risk in that is
+over-reach: a conflict it sees for the first time must still reach the review queue.
 
 ## Determinism
 
-- **Two titles, not one.** The first disagrees from the cold start and is therefore already reported by
-  the time the second appears. Without the first, the test cannot distinguish "new conflicts are still
-  staged" from "no suppression happened at all".
-- **Count distinct entities, not rows.** On a pre-fix image the already-known conflict duplicates as
-  well, so the row count is `3` where the post-fix count is `2`. A row-count assertion therefore cannot
-  be green on both images: it would be measuring the accumulation rather than this document's own
-  question. Distinct entity ids is `2` on both.
-- **`Quotinator__AutoPurgeUserImportActions=false` is mandatory**, for the same reason as
-  [`25`](25-an-already-reported-conflict-does-not-accumulate.md).
-- **The container must be restarted after the files are copied in, and then reseeded**, the same two
-  requirements as [`25`](25-an-already-reported-conflict-does-not-accumulate.md), for the same reason:
-  the restart makes the user-imports batch exist, and only an explicit reseed actually reads it, since
-  startup seeding runs against an empty database alone. Step 3 asserts the file count.
+- **Two films, not one.** The first film's conflict is already reported when the second's appears. Without it, "a new conflict is
+  staged" could not be told from "nothing is ever suppressed".
+- **Each film is looked for by its own title**, so an old build that duplicates the first film's action does not change the
+  answer about the second.
+- **The two films are the only sources in the database.**
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Start with this document's own content: only the first film conflicts
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-26 --port 18626 `
-  --env Quotinator__AutoPurgeUserImportActions=false
-$key  = @{'X-Api-Key' = 'smoketest'}
-$base = "http://localhost:18626/api/v1"
-$temp = "$PWD\.claude\temp"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-26-data --delete C:\repos\Quotinator\.claude\temp\qt-import-26-out --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\new-conflict\manifest.json C:\repos\Quotinator\.claude\temp\qt-import-26-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\new-conflict\quotes.json C:\repos\Quotinator\.claude\temp\qt-import-26-data\imports\quotes.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\new-conflict\sources.json C:\repos\Quotinator\.claude\temp\qt-import-26-data\imports\sources.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-26 --port 18626 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-import-26-data --env Quotinator__IncludeDefaultSources=false --env Quotinator__AutoPurgeUserImportActions=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18626/api/v1/masterdata/sources?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-26-out\sources.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-26-out\sources.json --equals totalCount=2 --absent items.0.date --absent items.1.date
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18626/api/v1/import/actions?entityType=Source&status=pending&pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-26-out\first.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-26-out\first.json --equals totalCount=1 --equals "items.0.incomingFields.title=Xyzzynew First Film" --equals items.0.incomingFields.date=1991
 ```
 
-**Expected:** the app reports healthy.
+**Expected:** every command exits `0`: both films are stored without a date, and the first, the only one declared with one,
+awaits review.
 
-**On failure:** stop rather than running the rest against an app that never became healthy.
+**On failure:** without that one conflict the step below cannot tell a new one from a repeated one. Stop.
 
-### 2. Write the fixture: two titles, one declared
+### 2. Declare the second film too, and reseed
 
-```powershell
-New-Item -ItemType Directory -Force "$temp\376b-imports" | Out-Null
-
-$manifest = @'
-{
-  "duplicateResolution": { "default": "review" },
-  "files": [
-    { "file": "376b-a-quotes.json",  "name": "quotinator/376b-quotes" },
-    { "file": "376b-b-sources.json", "name": "quotinator/376b-sources" }
-  ]
-}
-'@
-$quotes = @'
-{
-  "quotes": [
-    { "id":"b1111376-0000-4000-8000-000000000001", "quote":"Quotinator 376b first line.",  "originalLanguage":"en", "source":"Quotinator 376b First Film",  "date":null, "character":null, "author":null, "type":"movie", "genres":[], "translations":{} },
-    { "id":"b1111376-0000-4000-8000-000000000002", "quote":"Quotinator 376b second line.", "originalLanguage":"en", "source":"Quotinator 376b Second Film", "date":null, "character":null, "author":null, "type":"movie", "genres":[], "translations":{} }
-  ]
-}
-'@
-$sourcesOne = @'
-{
-  "quotes": [],
-  "sources": [
-    { "title": "Quotinator 376b First Film", "type": "movie", "date": "1991" }
-  ]
-}
-'@
-[IO.File]::WriteAllText("$temp\376b-imports\manifest.json",        $manifest,   [Text.UTF8Encoding]::new($false))
-[IO.File]::WriteAllText("$temp\376b-imports\376b-a-quotes.json",   $quotes,     [Text.UTF8Encoding]::new($false))
-[IO.File]::WriteAllText("$temp\376b-imports\376b-b-sources.json",  $sourcesOne, [Text.UTF8Encoding]::new($false))
-
-docker exec qt-import-26 sh -c "mkdir -p /data/imports"
-docker cp "$temp\376b-imports\manifest.json"       qt-import-26:/data/imports/
-docker cp "$temp\376b-imports\376b-a-quotes.json"  qt-import-26:/data/imports/
-docker cp "$temp\376b-imports\376b-b-sources.json" qt-import-26:/data/imports/
-docker restart qt-import-26 | Out-Null
-dotnet script scripts/testing/http.csx -- --url "$base/health" --wait-for 200 --status
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\new-conflict\both-sources.json C:\repos\Quotinator\.claude\temp\qt-import-26-data\imports\sources.json
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18626/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18626/api/v1/import/actions?entityType=Source&status=pending&pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-import-26-out\second.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-26-out\second.json --where "items:incomingFields.title=Xyzzynew Second Film" --length-equals items=1 --equals items.0.actionType=Modify --equals items.0.incomingFields.date=1992
 ```
 
-**Expected:** the container restarts and answers health with `200`.
+**Expected:** every command exits `0`: the second film's conflict is new, and it awaits review.
 
-**Wait for health before step 3.** `docker restart` returns when the process starts, not when it
-answers; a reseed sent straight after it fails with the connection closed, measured 2026-09-22, as in
-its pair *An already-reported conflict does not stage a duplicate on every reseed*.
+**On failure:** none for the second film means the check over-reaches and hides a conflict nobody has seen, which `25` would not
+notice.
 
-### 3. Reseed, then confirm the fixture was picked up and capture both Source ids
+### 3. The first film's conflict was not staged again
 
-```powershell
-Invoke-RestMethod -Method Post -Uri "$base/admin/database/reseed" -Headers $key | Out-Null
-docker logs qt-import-26 2>&1 | Select-String 'file\(s\) processed' | Select-Object -Last 1
-$all    = (Invoke-RestMethod "$base/masterdata/sources?pageSize=0").items
-$first  = $all | Where-Object { $_.title -eq 'Quotinator 376b First Film'  }
-$second = $all | Where-Object { $_.title -eq 'Quotinator 376b Second Film' }
-"first=$($first.id) second=$($second.id)"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-26-out\second.json --equals totalCount=2 --where "items:incomingFields.title=Xyzzynew First Film" --length-equals items=1
 ```
 
-**Expected:** `seeding complete: 7 file(s) processed`, and both Sources exist.
+**Expected:** it exits `0`: the same reseed suppressed the one conflict and staged the other.
 
-**On failure:** `5 file(s) processed` means the user-imports batch was not seen: either the restart in
-step 2 or the reseed above did not happen. Stop.
+### 4. Nothing unexpected was thrown
 
-### 4. Confirm exactly one conflict is outstanding
-
-```powershell
-function DistinctUnresolved {
-  (((Invoke-RestMethod "$base/import/actions?pageSize=0").items |
-     Where-Object { $_.entityType -eq 'Source' -and
-                    $_.entityId -in @($first.id, $second.id) -and
-                    $_.status -in @('Pending','Blocked','Stale') }) |
-   Select-Object -ExpandProperty entityId -Unique).Count
-}
-DistinctUnresolved
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-26 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18626/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-26 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** `1`, since only the first title has been declared with a date, so only it disagrees.
-
-### 5. Declare the second title too, and reseed
-
-```powershell
-$sourcesBoth = @'
-{
-  "quotes": [],
-  "sources": [
-    { "title": "Quotinator 376b First Film",  "type": "movie", "date": "1991" },
-    { "title": "Quotinator 376b Second Film", "type": "movie", "date": "1992" }
-  ]
-}
-'@
-[IO.File]::WriteAllText("$temp\376b-imports\376b-b-sources.json", $sourcesBoth, [Text.UTF8Encoding]::new($false))
-docker cp "$temp\376b-imports\376b-b-sources.json" qt-import-26:/data/imports/
-
-Invoke-RestMethod -Method Post -Uri "$base/admin/database/reseed" -Headers $key | Out-Null
-DistinctUnresolved
-```
-
-**Expected:** `2`. The first title's conflict was already reported and is not staged again; the second
-is new and must reach the review queue.
-
-**Measured on both images**, which is what makes this a regression guard: `1 → 2` distinct on each.
-The underlying *row* counts differ, `1 → 3` pre-fix against `1 → 2` post-fix, which is the difference
-`25` exists to catch and precisely why this document counts entities instead.
-
-**On failure:** `1` means the check is over-reaching and suppressing a conflict nobody has seen, the
-failure mode this document exists to catch, and one that `25` would not notice.
+**Expected:** every command exits `0`. The malformed upload is the positive control for the zero count.
 
 ## Observed effect
 
-A conflict nobody has seen before is staged, even on a reseed that also re-encounters conflicts it has
-already reported. The operator's review queue therefore still gains the row that needs a decision,
-rather than being suppressed along with the familiar ones.
-
-Declaring the second title and reseeding settles it, and the outstanding count falls accordingly. So
-the queue tracks outstanding work in both directions: it does not grow for a conflict already
-reported, and it does not stay quiet about one that is new.
-
-That is what makes the queue trustworthy as a to-do list. A guard tuned only to stop duplicates would
-leave an operator believing there was nothing to decide.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`. One pending action after the start, for the first film
+with the date 1991. After the second film was declared and reseeded there were two: that same row, and a `Modify` for the second
+film with the date 1992. No exception was logged until the malformed upload logged its `JsonReaderException`.
 
 ## Canary
 
-**This document is the control for its sibling**
-[`25-an-already-reported-conflict-does-not-accumulate.md`](25-an-already-reported-conflict-does-not-accumulate.md),
-and the two are only evidence together. Document 25 requires an already-reported conflict not to be
-staged again; this one requires a conflict seen for the first time still to be staged. A check that
-suppressed everything passes 25 and fails here, which is the over-reach step 4's `On failure:` note
-names.
+Build `100a5cc2`, the commit before [#376](https://github.com/DutchJaFO/Quotinator/issues/376)'s first code change, under a
+distinct tag, and run steps 1 to 3 with that image in place of `quotinator:local`, going on after a failure.
 
-For the pre-fix form, build the commit before
-[#376](https://github.com/DutchJaFO/Quotinator/issues/376)'s first code change, under a distinct tag,
-and run steps 3 to 5 against it. The underlying row counts read `1` to `3` there against `1` to `2`
-here, which is what document 25 exists to catch and exactly why this document counts entities rather
-than rows.
+**Steps 1 and 2 must pass**: that build staged every conflict, a new one included. Step 3 must fail with three pending actions,
+two of them the first film's. So step 2 is a guard against over-reach that holds on both builds, and step 3 is what shows
+that suppression was at work beside it.
 
-So run both, in either order, in containers of their own. Running this one alone cannot distinguish a
-correct check from one that stages every conflict on every reseed.
+**Where the canary has been run, 2026-12-25.** On `100a5cc2` steps 1 and 2 passed and step 3 failed with three pending actions:
+the first film's twice, once from the start and once from the reseed, and the second film's once.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-26
-Remove-Item -Recurse -Force "$temp\376b-imports"
+```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-26 --bind C:\repos\Quotinator\.claude\temp\qt-import-26-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-26-data --delete C:\repos\Quotinator\.claude\temp\qt-import-26-out
 ```
 
-**Expected:** the container and its volume are gone.
+**Expected:** the container and both directories are gone.

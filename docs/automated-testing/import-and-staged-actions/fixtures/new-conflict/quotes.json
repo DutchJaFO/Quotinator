@@ -1,0 +1,6 @@
+{
+  "quotes": [
+    { "id": "b1111376-0000-4000-8000-000000000001", "quote": "First test line owned by the new-conflict document.", "originalLanguage": "en", "source": "Xyzzynew First Film", "date": null, "character": null, "author": null, "type": "movie", "genres": [], "translations": {} },
+    { "id": "b1111376-0000-4000-8000-000000000002", "quote": "Second test line owned by the new-conflict document.", "originalLanguage": "en", "source": "Xyzzynew Second Film", "date": null, "character": null, "author": null, "type": "movie", "genres": [], "translations": {} }
+  ]
+}
