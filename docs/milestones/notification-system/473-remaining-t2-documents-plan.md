@@ -636,6 +636,9 @@ As step 4.
 - **`import/11`**: first run passed, 70 s. Nothing showed that the applied batch held anything to write. Change: own data, a batch
   that changes the stored quote, its text read before and after the apply. Second run passed, 25 s. It counts no exceptions, so it
   got no control for them. No canary run: the refusals it detects are unchanged.
+- **`import/20`**: first run passed, 94 s. Change: ports `18620` and `19620`, the alerts read between the two reseeds, a positive
+  control. Second run passed, 82 s: some 65 commands, two containers, a restart and a browser session. No canary run: what the
+  steps detect is unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
