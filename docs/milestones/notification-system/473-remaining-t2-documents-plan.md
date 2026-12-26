@@ -618,6 +618,7 @@ As step 4.
   Second run passed, 17 s. On the canary, `457ac624`, the import answered `500`: that build cannot store the genre of a quote
   whose id is in uppercase. The document's quote now has no genre. The run after that passed, 15 s; the canary stored the quote and
   failed step 2 with `404` and step 3's id check, as the document says.
+- **`api/06`**: first run passed, 150 s. Change: own data. Second run passed, 31 s. Its control is inside the run.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
