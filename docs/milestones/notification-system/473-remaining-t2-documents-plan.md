@@ -198,7 +198,7 @@ After this part #411 is the only issue still waiting.
 
 | Document | Waits | Needs |
 |---|---|---|
-| `import/16` | #339, #348, #420 | Bundled content is its subject. Exception control |
+| `import/16` | #339, #348, #420 | Bundled content is its subject. No exception control: it counts no exceptions, and the README allows no new log read |
 | `import/17` | #339, #348 | As `import/16` |
 | `import/20` | #389 | Exception control. Port `18620` |
 | `id/02` | #339 | PowerShell. An id that matches nothing |
@@ -627,6 +627,9 @@ As step 4.
   run failed at step 1, 13 s: the document took `newest-wins` for the default policy, which is review. A manifest now states it.
   The run after that passed steps 1 to 6 and failed step 7 the same way, 64 s, pausing at a usage limit. Steps 8 to 10 did not
   run. No canary run: what the steps detect is unchanged, and the purge half has its control inside the run.
+- **`import/16`**: first run passed steps 1 and 2 and failed step 3 on the missing evaluation line, 72 s: #347, which #503's
+  decision I excepts. No command needed changing, so that run stands. It counts no exceptions, so it got no control for them.
+  `import/33` is its control.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
@@ -676,7 +679,7 @@ The full build and test run on Windows and on Linux, then the developer's own st
 | 3 | ❌ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
 | 4 | ❌ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue |
 | 5 | ❌ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
-| 6 | ❌ | Each of the 60 was run as it stood, and each of the 61 was run after its last change, with exceptions counted beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
+| 6 | ❌ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
 | 7 | ❌ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
 | 8 | ❌ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
 | 9 | ❌ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |

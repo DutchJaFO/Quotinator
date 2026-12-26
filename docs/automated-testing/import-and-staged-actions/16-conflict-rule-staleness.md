@@ -101,7 +101,7 @@ situation does not occur*, cause 3. In every case, stop.
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local`, a `4d2f0471` build: `5` seed batches and `795` quotes.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: `5` seed batches and `795` quotes.
 The reseed's response carried `5` file reports, whose pending, stale, modified and blocked counts each added
 up to `0` over `21` entity types; the stale list was empty. The log held `0` evaluation lines, so step 3
 failed there: the #347 gap.
