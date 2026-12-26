@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 9)
+**Status:** In progress (step 10)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -608,7 +608,7 @@ As step 4.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-26
 
 As step 4.
 
@@ -648,12 +648,17 @@ As step 4.
 - **`notif/13`**: first run passed, 106 s. Change: ports `18513` and `19513`, two sentences about the dialog's height corrected. Second
   run passed, 100 s: some 55 commands, two containers, two restarts and page readings. No canary run: what the steps detect is
   unchanged.
+- **`notif/14`**: first run passed, 237 s. Change: two files of its own instead of the bundled content, port `18514`, the standard
+  key. Second run passed, 135 s: some 70 commands, four further starts, a Reset and four browser sessions. No canary run: what the
+  steps detect is unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4.
+
+**Results.** Image and durations as in step 4.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
