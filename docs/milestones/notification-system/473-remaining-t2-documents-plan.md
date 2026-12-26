@@ -633,6 +633,9 @@ As step 4.
 - **`import/17`**: first run passed step 1 and failed step 2 on the missing evaluation line, 71 s: #347 again, excepted. Step 3 did
   not run. No command needed changing, so that run stands. Its *Canary* said a build before #153 reports false staleness; #153
   added the check, so that build reports none. The text is corrected, and `import/34` is its control.
+- **`import/11`**: first run passed, 70 s. Nothing showed that the applied batch held anything to write. Change: own data, a batch
+  that changes the stored quote, its text read before and after the apply. Second run passed, 25 s. It counts no exceptions, so it
+  got no control for them. No canary run: the refusals it detects are unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 

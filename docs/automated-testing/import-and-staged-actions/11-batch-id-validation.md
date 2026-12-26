@@ -7,15 +7,15 @@
 
 ## Preconditions
 
-Nothing beyond the Fresh profile.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so the only
+quote in it is this test's own, from [`review-quote.json`](fixtures/review-quote.json).
 
 ## Determinism
 
-- The happy path is re-run afterwards, so a fix that returns `422` unconditionally cannot pass.
-- **The batch for the happy path is staged by this document**, via a preview of the suite's conflict
-  fixture, the same way [`03-batch-id-mode-alias.md`](03-batch-id-mode-alias.md) obtains one, so the
-  apply has a decided action to write. Borrowing a batch from another test would make this unrunnable
-  alone. Until #411 it previewed the curated file, which since #373 stages only already-applied no-ops.
+- The happy path follows the refusals, so a fix that returns `422` unconditionally cannot pass.
+- **The batch for the happy path is staged by this document**: it stores one quote, then previews
+  [the same quote with another text](fixtures/review-quote-conflict.json) under `newest-wins`, which stages a
+  decided change. Step 4 reads the quote back, so the apply is seen to have written it.
 - **The `detail` is asserted to name `batchId`.** The numeric-parameters message names the numeric
   parameters and not `batchId`, so a `detail` naming `batchId` can only be the right message.
 
@@ -25,10 +25,12 @@ Nothing beyond the Fresh profile.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-11-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-11 --port 18611
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-11 --port 18611 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\stored.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\stored.json --equals summary.imported=1
 ```
 
-**Expected:** every command exits `0`: the health poll returns, so the container is up.
+**Expected:** every command exits `0`: the container is up, and its one quote is stored.
 
 **On failure:** every step below calls this container. Stop.
 
@@ -54,34 +56,39 @@ Stop: do not run step 3.
 ### 3. Stage a batch for the happy path, this document's own
 
 ```
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports C:\repos\Quotinator\.claude\temp\qt-import-11-out\fixture
-dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/preview --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\fixture\conflicting.json --duplicate-resolution skip --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18611/api/v1/import/preview --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json --not-empty batchId
 dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18611/api/v1/import/actions/apply?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-11-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply-url.txt
+dotnet script scripts/testing/http.csx -- --url http://localhost:18611/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\quote-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\quote-before.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json#quotes.0.quote
 ```
 
-**Expected:** every command exits `0`: the preview answers `200` with a non-empty `batchId`, and the apply
-URL carries it.
+**Expected:** every command exits `0`: the preview answers `200` with a non-empty `batchId`, the apply URL
+carries it, and the quote still has its first text.
 
-**On failure:** with no `batchId` there is nothing for step 4 to apply. Stop.
+**On failure:** with no `batchId` there is nothing for step 4 to apply. A quote that already has the second
+text means the preview wrote it. Stop.
 
 ### 4. Apply that batch with a real `batchId`
 
 ```
 dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-11-out\apply-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18611/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-11-out\quote-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-11-out\quote-after.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json#quotes.0.quote
 ```
 
-**Expected:** `200`, proving the fix did not simply make the endpoint return `422` unconditionally.
+**Expected:** every command exits `0`: the apply answers `200` and the quote now has the previewed text, so
+the endpoint does not simply answer `422` to everything.
 
-**On failure:** a `422` here means the endpoint rejects a `batchId` it was given. Stop.
+**On failure:** a `422` here means the endpoint rejects a `batchId` it was given. A `200` with the first text
+means it accepted the batch and wrote nothing. Stop.
 
 ## Observed effect
 
-**Measured 2026-12-21** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
-every command run as written, with `C:\repos\Quotinator` replaced by the worktree the build came from,
-`C:\repos\Quotinator\.claude\worktrees\issue-469-409f9d`: 13 commands in the steps and 2 in the cleanup,
-all exiting `0`. Each of the three bodyless calls answered `422` with the `detail` *You must provide a
-batchId.* The preview answered `200` with a `batchId`, and applying it answered `200`.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step and the cleanup passed.
+Each of the three bodyless calls answered `422` with the `detail` *You must provide a batchId.* The preview
+answered `200` with a `batchId` and left the quote's text as it was; applying it answered `200` and changed
+the text.
 
 **Found live via manual Visual Studio testing (T1), not by this suite.**
 
@@ -99,9 +106,6 @@ Build the commit before [#19](https://github.com/DutchJaFO/Quotinator/issues/19)
 under a distinct tag, and run step 2 against it. That build returns `422` with the numeric-parameters
 message, so step 2 fails on the `detail`.
 
-Steps 3 and 4 are the happy path, and this document stages its own batch for them rather than reusing
-one another document left behind.
-
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
@@ -111,4 +115,4 @@ dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-11
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-11-out
 ```
 
-**Expected:** every command exits `0`.
+**Expected:** the container, its volume and the output directory are gone.
