@@ -535,6 +535,7 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-nothing.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-replace.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/resurrection-quotes.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
   </Folder>

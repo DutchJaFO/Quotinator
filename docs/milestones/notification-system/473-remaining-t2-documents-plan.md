@@ -668,6 +668,10 @@ As step 4.
 - **`import/03`**: first run passed, 59 s, its first as written. Change: own conflict pair, previewed under `newest-wins` so the
   apply writes something, the quote's text and the number of batches read before and after. Second run passed, 31 s. The canary,
   `44248bc2~1`, refused step 4 with `400`, as the document says; it now also names what fails there for another reason.
+- **`import/05`**: first run passed, 68 s. Change: the three database reads are gone, since `GET /import/batches` answers them; an
+  older batch of its own; the refused out-of-order reversal is followed by the same call in the right order. Second run passed,
+  53 s. The canary, `51e3cd2d~1`, answered `404` to every reversal. It cannot read batches either, nor test the resurrection; the
+  document now says so.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
