@@ -619,6 +619,9 @@ As step 4.
   whose id is in uppercase. The document's quote now has no genre. The run after that passed, 15 s; the canary stored the quote and
   failed step 2 with `404` and step 3's id check, as the document says.
 - **`api/06`**: first run passed, 150 s. Change: own data. Second run passed, 31 s. Its control is inside the run.
+- **`db/01`**: first run passed, 150 s. Change: the database read is gone, since the file-resource list now carries all of it, a
+  positive control. Second run passed, 87 s: some 50 commands and a restart, on the bundled content, which is its subject. No
+  canary run: what the steps detect is unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
