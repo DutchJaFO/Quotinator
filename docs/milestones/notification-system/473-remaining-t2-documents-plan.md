@@ -665,6 +665,9 @@ As step 4.
 - **`import/02`**: first run passed, 60 s. It decided to keep the stored text, so nothing was applied or undone. Change: own conflict
   pair, a decision that changes the quote, its text read after the apply, the preview and the reversal. Second run passed, 38 s.
   The canary, `199a2b79~1`, answered `422` in steps 5 and 6, as the document says.
+- **`import/03`**: first run passed, 59 s, its first as written. Change: own conflict pair, previewed under `newest-wins` so the
+  apply writes something, the quote's text and the number of batches read before and after. Second run passed, 31 s. The canary,
+  `44248bc2~1`, refused step 4 with `400`, as the document says; it now also names what fails there for another reason.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
