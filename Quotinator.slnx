@@ -585,6 +585,13 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/stored.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/person/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/changed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/decide-date-of-birth.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/stored.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/uppercase-id.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/conflicting.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/stored.json" />

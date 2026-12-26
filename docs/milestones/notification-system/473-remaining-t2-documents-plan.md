@@ -676,6 +676,9 @@ As step 4.
   read before they are reversed, which nothing did. Second run passed, 69 s; with the preview put back and both rows read after
   the `review` import, passed again, 65 s, for some 60 commands. The canary, `ff9b9223~1`, staged neither entity. It answers `202`
   all the same, for the quote; the document said `200` and is corrected.
+- **`import/08`**: first run passed, 67 s. Change: own fixtures; the loop is gone; the second Person is read before its reversal, so
+  the `404` afterwards is the reversal's. Second run passed, 45 s. The canary, `8756b370~1`, staged nothing for the Person. It
+  answers `202` for the quote, as with `import/07`, and has no people endpoint; the document now says so.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 

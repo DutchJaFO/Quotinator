@@ -1,4 +1,4 @@
-# A Person can be Modified, blocks overwrites when Complete, and reverses by a mixed-case id
+# A Person can be Modified, blocks overwrites when Complete, and is reversed whatever the casing of its id
 
 **Smoke:** no
 **Environment:** Fresh
@@ -7,264 +7,185 @@
 
 ## Preconditions
 
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so its only
+people are this test's own, from the files in [`fixtures/person/`](fixtures/person/stored.json).
+
 Person was Add-only before this issue and never had a write path for `dateOfBirth`/`dateOfDeath`. This
 proves a `Complete` Person blocks a silent overwrite, that a correctable Person can be Modified and
-decided end to end, and exercises the lowercase-explicit-id reversal fix found live during #173's own
-T2 pass.
+decided end to end, and that the import of a Person whose file writes its id in uppercase can be reversed.
 
-**A fixture needs at least one quote**: `POST /import` rejects a file with none.
-
-**Two separate Person fixtures are required.** See Determinism; using one is the mistake this test
-already made once.
+**Each file carries one quote**: `POST /import` rejects a file with none.
 
 ## Determinism
 
-**`CompletenessGuard.ShouldBlock` (`ImportActionPlanner.cs`, #168) is evaluated against the value a
-policy would actually *write*, not the raw incoming value.** Once a row is `Complete`, **every policy
-except `skip` blocks a genuine field change, `newest-wins` included.**
+**Two separate Persons are required.** `CompletenessGuard.ShouldBlock` (`ImportActionPlanner.cs`, #168) is
+evaluated against the value a policy would actually *write*, not the raw incoming value. Once a row is
+`Complete`, every policy except `skip` blocks a genuine field change, `newest-wins` included. And **reversing a
+`Modify` never removes a row**: only reversing the row's own `Add` does. So the reversal half needs a fresh
+Person that was never marked `Complete`.
 
-Re-running the reversal sequence against the `Complete` Person from the first half stages `Blocked`
-again, never a clean apply. This was corrected in this test on 2026-07-31.
-
-**Reversing a `Modify`-only batch never touches `IsDeleted` at all**: only reversing the row's own
-`Add` does. So the lowercase-id reversal fix can only be proven against a fresh row that was never
-marked `Complete`.
-
-**The second fixture's id is deliberately uppercase (`F0000007-…`), and that is the reproduction
-shape.** A `Guid`-typed repository call used to silently force-uppercase before comparing, matching
-zero rows against the lowercase-canonicalized stored id, so the row would stay visibly present with
-`IsDeleted = 0` while the endpoint reported success. Lowercasing it in the fixture removes the entire
-point of the test.
-
-The first fixture's id is deliberately lowercase, as a file-authored explicit id always is.
-
-**Each step names its fixture**: four imports run here and they differ only by which file they upload.
-
-**Reading the `smoke-173-v3.json` tally is the assertion**; the import returns a success code either
-way.
-
-**The Person action is selected by its `entityType` property**, not by matching the shape of the
-serialized response: a field-order change would silently select nothing, and the decide call would
-then be made against an empty variable.
+- **The second Person's id is deliberately uppercase in its file (`F0000007-…`), and that is the reproduction
+  shape.** A `Guid`-typed repository call used to force uppercase before comparing, which matched no row
+  against the lowercase stored id, so the row stayed visibly present while the endpoint reported success.
+  Lowercasing it in the fixture removes the entire point of the test. The first Person's id is lowercase.
+- **The second Person is read before the reversal and after it**, so a `404` afterwards is the reversal's doing
+  and not an add that never landed.
+- **The quote stages nothing to decide**: it is the same in the first Person's three files, and content already stored stages as an
+  `Unchanged` no-op (#373). Step 3 confirms that only the Person is pending.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-08 --port 18608
-$key  = @{'X-Api-Key' = 'smoketest'}
-$base = "http://localhost:18608/api/v1"
-$temp = "$PWD\.claude\temp"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-08-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-08 --port 18608 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** both commands exit `0`: the container is up.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** every step below calls this container. Stop.
 
-### 2. Import `smoke-173.json`: the initial add
+### 2. Import the first Person
 
-```powershell
-$v1 = @'
-{
-  "quotes": [{"id":"f0000004-0000-4000-8000-000000000004","quote":"A #173 smoke test filler quote.","originalLanguage":"en","source":"Smoke Test Film","date":"2026","character":null,"author":"Smoke Test Person","type":"movie","genres":[],"translations":{}}],
-  "people": [{"id":"f0000005-0000-4000-8000-000000000005","name":"Smoke Test Person","dateOfBirth":"1950-01-01","dateOfDeath":null}]
-}
-'@
-[IO.File]::WriteAllText("$temp\smoke-173.json", $v1, [Text.UTF8Encoding]::new($false))
-
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-  --file "$temp\smoke-173.json" --duplicate-resolution newest-wins --expect 200 | Out-Null
-
-Invoke-RestMethod "$base/masterdata/people/f0000005-0000-4000-8000-000000000005" |
-  Select-Object id, name, dateOfBirth, completenessStatus
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18608/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/person/stored.json --duplicate-resolution newest-wins --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000005-0000-4000-8000-000000000005 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-stored.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-stored.json --equals dateOfBirth=1950-01-01 --equals completenessStatus=NeedsReview
 ```
 
-**Expected:** `200` with the Person added, `dateOfBirth` `1950-01-01`.
+**Expected:** every command exits `0`: the Person is stored with its first date of birth, and is not `Complete`.
 
-**On failure:** without this row there is nothing for the re-imports below to Modify, and every later
+**On failure:** without this row there is nothing for the imports below to Modify, and every later
 step would be staging a fresh add instead. Stop.
 
-### 3. Re-import `smoke-173-v2.json`: the same id with a changed `dateOfBirth`, under `review`
+### 3. Import the same Person with another date of birth, under `review`
 
-```powershell
-$v2 = @'
-{
-  "quotes": [{"id":"f0000004-0000-4000-8000-000000000004","quote":"A #173 smoke test filler quote.","originalLanguage":"en","source":"Smoke Test Film","date":"2026","character":null,"author":"Smoke Test Person","type":"movie","genres":[],"translations":{}}],
-  "people": [{"id":"f0000005-0000-4000-8000-000000000005","name":"Smoke Test Person","dateOfBirth":"1951-02-02","dateOfDeath":null}]
-}
-'@
-[IO.File]::WriteAllText("$temp\smoke-173-v2.json", $v2, [Text.UTF8Encoding]::new($false))
-
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-              --file "$temp\smoke-173-v2.json" --duplicate-resolution review --expect 202 `
-            | ConvertFrom-Json).batchId
-$batchId
-
-$staged = (Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batchId&pageSize=0").items
-$staged | Select-Object entityType, actionType, ambiguousFields
-$personId = ($staged | Where-Object { $_.entityType -eq 'Person' })[0].id
-"personId=$personId"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18608/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/person/changed.json --duplicate-resolution review --expect 202 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\changed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions?status=pending&batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\changed.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\pending-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\pending-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\pending.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\pending.json --length-equals items=1 --equals items.0.entityType=Person --equals items.0.actionType=Modify --length-equals items.0.ambiguousFields=1 --equals items.0.ambiguousFields.0=dateOfBirth
 ```
 
-**Expected:** a `Pending` `Modify` for the Person with `ambiguousFields` of `dateOfBirth`, and a
-non-empty `personId`.
+**Expected:** every command exits `0`: the import answers `202`, and exactly one action is pending, a `Modify`
+of the Person asking about its `dateOfBirth`.
 
-**On failure:** an empty pending listing means the `review` policy did not take effect and nothing was
-staged, so the decide and apply below would be operating on an empty batch. Stop.
+**On failure:** nothing pending means the changed date was ignored, so there is nothing to decide below. Stop.
 
 ### 4. Decide the action and apply the batch
 
-The fixture's quote stages an action of its own and `apply` is all-or-nothing, so everything else in
-the batch is decided too:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "$base/import/actions/$personId/decide" -Headers $key `
-  -ContentType 'application/json' -Body '{"personDateOfBirth":{"choice":"replace"},"markCompletenessAs":"Complete"}' | Out-Null
-
-foreach ($id in (Invoke-RestMethod "$base/import/actions?status=Pending&batchId=$batchId&pageSize=0").items.id) {
-  Invoke-RestMethod -Method Post -Uri "$base/import/actions/$id/decide" -Headers $key `
-    -ContentType 'application/json' -Body '{"quoteText":{"choice":"keep"}}' | Out-Null
-}
-
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import/actions/apply?batchId=$batchId" --expect 200 --status
-Invoke-RestMethod "$base/masterdata/people/f0000005-0000-4000-8000-000000000005" |
-  Select-Object id, dateOfBirth, completenessStatus
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions/{id}/decide" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\pending.json#items.0.id --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\decide-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\decide-url.txt --json-file docs/automated-testing/import-and-staged-actions/fixtures/person/decide-date-of-birth.json --expect 204 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions/apply?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\changed.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\apply-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\apply-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000005-0000-4000-8000-000000000005 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-applied.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-applied.json --equals dateOfBirth=1951-02-02 --equals completenessStatus=Complete
 ```
 
-**Expected:** the apply returns `200`, and the Person reads back `dateOfBirth` `1951-02-02` with
-`completenessStatus` `Complete`.
+**Expected:** every command exits `0`: the decision is accepted, the batch applies, and the Person has the changed
+date and is `Complete`.
 
-**The loop is there for anything else the batch stages.** `POST /import` rejects a file with no quotes,
-so every fixture here carries one. During #339's full run it staged a `Modify` of its own: two actions,
-where this step named one, and leaving it undecided made `apply` return `422`. Since #373 an unchanged
-quote stages as an `Unchanged` no-op, so today the loop decides nothing (measured 2026-09-22: only the
-Person was pending). It stays, so a change to the fixture cannot leave `apply` refusing.
+**On failure:** a `422` from the apply means an action is still undecided. The first date means the decision was
+accepted and not written. Stop: step 5 needs a row that is `Complete`.
 
-### 5. Import `smoke-173-v3.json`: a third `dateOfBirth`, and read what it staged
+### 5. Import a third date of birth, still under `review`
 
-The `Complete` row must block it:
-
-```powershell
-$v3 = @'
-{
-  "quotes": [{"id":"f0000004-0000-4000-8000-000000000004","quote":"A #173 smoke test filler quote.","originalLanguage":"en","source":"Smoke Test Film","date":"2026","character":null,"author":"Smoke Test Person","type":"movie","genres":[],"translations":{}}],
-  "people": [{"id":"f0000005-0000-4000-8000-000000000005","name":"Smoke Test Person","dateOfBirth":"1952-03-03","dateOfDeath":null}]
-}
-'@
-[IO.File]::WriteAllText("$temp\smoke-173-v3.json", $v3, [Text.UTF8Encoding]::new($false))
-
-$thirdBatchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-                   --file "$temp\smoke-173-v3.json" --duplicate-resolution review `
-                 | ConvertFrom-Json).batchId
-
-$third = (Invoke-RestMethod "$base/import/actions?batchId=$thirdBatchId&pageSize=0").items
-$third | Group-Object status | Select-Object Count, Name
-"blockedPerson=$(@($third | Where-Object { $_.entityType -eq 'Person' -and $_.status -eq 'Blocked' }).Count)"
-(Invoke-RestMethod "$base/masterdata/people/f0000005-0000-4000-8000-000000000005").dateOfBirth
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18608/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/person/changed-again.json --duplicate-resolution review --expect 202 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\again.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions?batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\again.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\again-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\again-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\again-actions.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\again-actions.json --where items:entityType=Person --length-equals items=1 --equals items.0.status=Blocked
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000005-0000-4000-8000-000000000005 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-blocked.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\person-blocked.json --equals dateOfBirth=1951-02-02
 ```
 
-**Expected:** `blockedPerson=1`, **`Blocked`, not `Pending`**, and `dateOfBirth` still
-`1951-02-02`: `1952-03-03` never lands.
+**Expected:** every command exits `0`: the action is **`Blocked`, not `Pending`**, and the date of birth is still
+the one from step 4.
 
-### 6. Import `smoke-173-addonly.json`: a fresh Person with an uppercase id
+**On failure:** `Pending` means the `Complete` mark is not looked at; the third date means it was ignored.
 
-```powershell
-$addOnly = @'
-{
-  "quotes": [{"id":"f0000005-0000-4000-8000-000000000008","quote":"A #173 add-only smoke test quote.","originalLanguage":"en","source":"Smoke Test Film","date":"2026","character":null,"author":"Smoke Test Person AddOnly","type":"movie","genres":[],"translations":{}}],
-  "people": [{"id":"F0000007-0000-4000-8000-000000000007","name":"Smoke Test Person AddOnly","dateOfBirth":"1985-05-05","dateOfDeath":null}]
-}
-'@
-[IO.File]::WriteAllText("$temp\smoke-173-addonly.json", $addOnly, [Text.UTF8Encoding]::new($false))
+### 6. Import a second Person, whose id the file writes in uppercase
 
-$addonlyBatchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-                     --file "$temp\smoke-173-addonly.json" --duplicate-resolution newest-wins --expect 200 `
-                   | ConvertFrom-Json).batchId
-$addonlyBatchId
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18608/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/person/uppercase-id.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\second.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000007-0000-4000-8000-000000000007 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\second-stored.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\second-stored.json --equals id=f0000007-0000-4000-8000-000000000007 --equals dateOfBirth=1985-05-05
 ```
 
-**Expected:** a non-empty `addonlyBatchId`: the reversal below is scoped to it.
+**Expected:** every command exits `0`: the Person is stored, and its id reads in lowercase.
 
-### 7. Reverse the add-only batch, preview first
+**On failure:** without this Person there is nothing to reverse, and step 7's `404` would mean nothing. Stop.
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$addonlyBatchId&preview=true" --expect 200 --status
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$addonlyBatchId" --expect 200 --status
+### 7. Reverse that import, preview first
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions/reverse?batchId={id}&preview=true" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\second.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\preview-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\preview-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000007-0000-4000-8000-000000000007 --expect 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions/reverse?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\second.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\reverse-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\reverse-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000007-0000-4000-8000-000000000007 --expect 404 --status
 ```
 
-**Expected:** both reversal calls return `200`.
+**Expected:** every command exits `0`: the preview answers `200` and leaves the Person; the reversal answers
+`200` and the Person is `404`.
 
-### 8. Confirm the soft-delete flag flipped
+**On failure:** **a `200` on the last read is the defect this test exists to catch.** The reversal reported
+success in the failing case too, and left the Person visibly present.
 
-A soft-deleted row is invisible to every read endpoint, so the API answers this without a database
-copy, the lowercase form of the fixture's uppercase id, which is the casing under test:
+### 8. Import the second Person again, unchanged
 
-```powershell
-dotnet script scripts/testing/http.csx -- `
-  --url "$base/masterdata/people/f0000007-0000-4000-8000-000000000007" --expect 404 --status
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18608/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/person/uppercase-id.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\third.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18608/api/v1/import/actions?batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-08-out\third.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-08-out\third-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-08-out\third-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-08-out\third-actions.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-08-out\third-actions.json --where items:entityType=Person --length-equals items=1 --equals items.0.actionType=Add
+dotnet script scripts/testing/http.csx -- --url http://localhost:18608/api/v1/masterdata/people/f0000007-0000-4000-8000-000000000007 --expect 200 --status
 ```
 
-**Expected:** `404`: the row is genuinely gone from every read path, so `IsDeleted` flipped to `1`.
+**Expected:** every command exits `0`: the Person is an **`Add`, not a `Modify`** or an unchanged row, and it can
+be read again.
 
-**A `200` here is the defect this test exists to catch.** The reversal reported success in the failing
-case too: a `Guid`-typed lookup force-uppercased before comparing, matched no lowercase-canonicalized
-row, and left the Person visibly present. Step 9's re-import is what confirms the row was *truly* gone
-rather than merely hidden.
-
-### 9. Re-import `smoke-173-addonly.json` unchanged, and read what it staged
-
-This is the single distinction the test exists to draw, and nothing else in the run observes it:
-
-```powershell
-$finalBatchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-                   --file "$temp\smoke-173-addonly.json" --duplicate-resolution newest-wins --expect 200 `
-                 | ConvertFrom-Json).batchId
-
-$final = (Invoke-RestMethod "$base/import/actions?batchId=$finalBatchId&pageSize=0").items
-$final | Group-Object actionType | Select-Object Count, Name
-"personAdd=$(@($final | Where-Object { $_.entityType -eq 'Person' -and $_.actionType -eq 'Add' }).Count)"
-
-dotnet script scripts/testing/http.csx -- `
-  --url "$base/masterdata/people/f0000007-0000-4000-8000-000000000007" --expect 200 --status
-```
-
-**Expected:** `personAdd=1`, **`Add`, not `Modify`**, and the Person resolves `200` again, so
-`IsDeleted` is back to `0`. Step 8's `404` against the same id is what makes that `200` mean something.
-
-**On failure:** `Modify` would mean the reversal silently no-op'd and the row was never truly gone: the
-endpoint reported success in that failing case too, so this tally is the only thing that separates them.
+**On failure:** any other action type means the importer still found the Person, so the reversal had not removed
+it.
 
 ## Observed effect
 
-Not yet established as a captured record. The `IsDeleted` flip is the load-bearing observation: the
-endpoint reported success in the failing case too, so the HTTP result alone never distinguished them.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
+
+| Import | Staged for the Person | Read back |
+|---|---|---|
+| First date, `newest-wins` | not read | `1950-01-01`, `NeedsReview` |
+| Second date, `review`, decided and applied | `Modify`, `Pending` | `1951-02-02`, `Complete` |
+| Third date, `review` | `Blocked` | `1951-02-02` |
+| Second Person, uppercase id | not read | `200` under the lowercase id |
+| The same, after its reversal | none | `404` |
+| The same file again | `Add` | `200` |
 
 ## Canary
 
-Build the commit before [#173](https://github.com/DutchJaFO/Quotinator/issues/173)'s first code
-change, under a distinct tag, and run steps 2 to 9 against it. A Person whose `dateOfBirth` changed
-could not be Modified before #173, so step 3 stages nothing.
+Build `8756b370~1`, the commit before [#173](https://github.com/DutchJaFO/Quotinator/issues/173), under a
+distinct tag, and run steps 1 to 5 against it. A Person whose `dateOfBirth` changed could not be Modified
+there, so step 3 finds no pending action for the Person, and step 5 no blocked one.
 
-**Step 5 is the counterpart and must invert rather than repeat.** A third `dateOfBirth` against a row
-that is now `Complete` has to be blocked, so the document reads what step 5 staged instead of
-asserting that something was staged. Step 3 staging and step 5 refusing cannot both be satisfied by a
-build that treats every re-import the same way.
+**What fails there for another reason.** That build has no `/masterdata/people` endpoint, so every read of a Person
+answers `404`, from step 2 on. It also stores no date for a quote, so the unchanged quote is staged as a
+`Modify` of its own: step 3's import still answers `202`, and the entity type of the pending action is what tells
+the two apart. Steps 6 to 8 cannot be judged there, since they read the Person back through that endpoint.
 
-Steps 6 and 7 carry the casing half: the Person is added with an uppercase id and reversed by a
-mixed-case one, which is where a case-sensitive comparison silently finds nothing. Step 9 then
-re-imports the same file unchanged and reads what that staged, which is the only way to tell a revived
-row from a fresh one.
+**Where the canary has been run, 2026-12-26.** On `8756b370~1`: step 3's only pending action and step 5's only
+action were the quote's, none was the Person's, and every read of the Person answered `404`.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-08
-Remove-Item "$temp\smoke-173.json", "$temp\smoke-173-v2.json", "$temp\smoke-173-v3.json", `
-            "$temp\smoke-173-addonly.json" -ErrorAction SilentlyContinue
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-08
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-08-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.
