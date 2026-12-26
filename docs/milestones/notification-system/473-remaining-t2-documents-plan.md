@@ -639,6 +639,8 @@ As step 4.
 - **`import/20`**: first run passed, 94 s. Change: ports `18620` and `19620`, the alerts read between the two reseeds, a positive
   control. Second run passed, 82 s: some 65 commands, two containers, a restart and a browser session. No canary run: what the
   steps detect is unchanged.
+- **`notif/15`**: first run passed, 94 s. Change: own data, a positive control, one repeated log read gone, the row's reading must be
+  visible. Second run passed, 38 s. No canary run: what the steps detect is unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
