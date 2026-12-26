@@ -630,6 +630,9 @@ As step 4.
 - **`import/16`**: first run passed steps 1 and 2 and failed step 3 on the missing evaluation line, 72 s: #347, which #503's
   decision I excepts. No command needed changing, so that run stands. It counts no exceptions, so it got no control for them.
   `import/33` is its control.
+- **`import/17`**: first run passed step 1 and failed step 2 on the missing evaluation line, 71 s: #347 again, excepted. Step 3 did
+  not run. No command needed changing, so that run stands. Its *Canary* said a build before #153 reports false staleness; #153
+  added the check, so that build reports none. The text is corrected, and `import/34` is its control.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
