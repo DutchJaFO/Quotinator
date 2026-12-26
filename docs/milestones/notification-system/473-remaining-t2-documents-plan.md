@@ -660,6 +660,9 @@ As step 4.
 
 **Results.** Image and durations as in step 4.
 
+- **`import/06`**: first run passed, 58 s. Change: what it printed is now checked, no bundled content. Second run passed, 8 s. The
+  canary, `44248bc2~1`, answered the bare `400` in steps 2 and 3, as the document says.
+
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
 **Status:** ⬜ Not started
