@@ -679,6 +679,9 @@ As step 4.
 - **`import/08`**: first run passed, 67 s. Change: own fixtures; the loop is gone; the second Person is read before its reversal, so
   the `404` afterwards is the reversal's. Second run passed, 45 s. The canary, `8756b370~1`, staged nothing for the Person. It
   answers `202` for the quote, as with `import/07`, and has no people endpoint; the document now says so.
+- **`import/09`**: first run passed, 72 s. Change: two films of its own; the four database reads are gone; each Character's own link
+  is read, where only the number of rows was. Second run passed, 28 s. No canary: the build before #179 gives the same two
+  Characters, through another column, and cannot list them. The document claimed otherwise and is corrected.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 

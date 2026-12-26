@@ -552,6 +552,11 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/case-only.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/stored.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/character-sources/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/first-film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/second-film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/two-films.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/changed-quotes.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/manifest.json" />

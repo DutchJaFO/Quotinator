@@ -1,0 +1,15 @@
+{
+  "quotes": [
+    {
+      "id": "a0000002-0000-4000-8000-000000000002",
+      "quote": "A second #179 smoke test line, same character, different source.",
+      "originalLanguage": "en",
+      "source": "Xyzzycharacter Lighthouse",
+      "date": "1975",
+      "character": "Striker (Smoke Test)",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}
