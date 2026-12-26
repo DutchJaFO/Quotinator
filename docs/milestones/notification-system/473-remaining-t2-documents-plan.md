@@ -641,6 +641,10 @@ As step 4.
   steps detect is unchanged.
 - **`notif/15`**: first run passed, 94 s. Change: own data, a positive control, one repeated log read gone, the row's reading must be
   visible. Second run passed, 38 s. No canary run: what the steps detect is unchanged.
+- **`notif/16`**: first run passed, 130 s. Its check for empty bodies could not fail, since the body wraps the description in a fixed
+  sentence. Change: own data, the description itself checked, a positive control, the exception count on 1.8.3 gone, that image no
+  longer removed. Second run passed, 70 s: two images, three starts and a browser session. No canary run: a build before #371
+  writes no such notification, so it cannot exercise the new check.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
