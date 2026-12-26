@@ -3,161 +3,122 @@
 **Smoke:** no
 **Environment:** Fresh
 **Deterministic:** yes
-**Traces to:** #191
+**Traces to:** #191, #245
 
 ## Preconditions
 
-A Source discovered implicitly from a quote, with no `sources[]` entry naming it, previously never carried
-a date, even when the resolving quote had one.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so its only
+Sources are this test's own, from two files: [`first.json`](fixtures/source-dates/first.json) and
+[`later.json`](fixtures/source-dates/later.json).
 
-> ### A gap recorded here was fixed, and this document said otherwise for three weeks
->
-> From 2026-07-31 until 2026-08-22 this test carried a "known open gap, not yet filed as its own
-> issue": that `PlanSourcesAsync`, the explicit `sources[]`-entry path, created a row with
-> `Date = NULL` and no later quote ever backfilled it. It named `Frozen` and `Jurassic Park` as
-> reproductions and told the reader to expect `NULL` for them.
->
-> **Re-verified 2026-08-22 against a real database: both carry dates.** `Frozen` is `2013`,
-> `Jurassic Park` is `1993`. Something between #191 and now closed it, `#190`'s Optional-aware
-> `ResolveAgainst` being the most likely candidate, and nobody noticed, because the expectation was
-> written as prose rather than run as a check.
->
-> That is the more useful finding than the gap ever was: **a test that tells you to expect a failure
-> will keep telling you that after the failure is gone.** An expectation stated as "do not be
-> surprised" is not verified by anything.
+A Source discovered implicitly from a quote, with no `sources[]` entry naming it, previously never carried
+a date, even when the resolving quote had one (#191). A Source declared in `sources[]` without a date never got
+one from a later quote either (#245).
 
 ## Determinism
 
-- **Copy the `-wal` and `-shm` sidecars** alongside `quotinatordata.db`. `DatabaseInitializer` runs in
-  WAL mode and SQLite does not auto-checkpoint recent writes back into the main file until the WAL
-  passes its size threshold or every connection closes, and the app holds one open. A `.db`-only copy
-  can silently omit real, committed data. **Confirmed live 2026-08-04**: a batch-links count read `3`
-  instead of the correct `4` from a bare copy, and matched once the sidecars were included.
-  `sqlite3` is not present in the image, so `PRAGMA wal_checkpoint` via `docker exec` is not an
-  option: copying the sidecars is the only fix that does not need a Dockerfile change. Their copies
-  are allowed to fail, because a cleanly stopped database has already checkpointed and removed them.
-- **Assert the relationship, not the totals.** `have_date` must be non-zero and a large majority of
-  `sources`. Before the fix it was always `0`, which is the fact this establishes. The absolute
-  figures are data and move with the dataset (`439/479` when #191 shipped, `423/461` on 2026-08-22);
-  do not write either into the expectation. If the ratio drops sharply, investigate what changed.
-- **A Source with no date is not necessarily a failure.** `vilaboim_movie-quotes.json` carries
-  `"date": null` for every entry, and titles appearing only there (Citizen Kane, Annie Hall, Chinatown)
-  have no date available in any bundled file. Check whether a date exists upstream before treating a
-  `NULL` as a defect.
-- The container is **stopped** before copying, so the file is not being written mid-copy.
+- **Three films, one for each way a date can arrive.** *Discovered* has no `sources[]` entry, and its quote
+  states a date. *Declared* has an entry without a date, and only a quote in a later file states one.
+  *Undated* has a quote that states none.
+- ***Undated* is the control.** A build that gave every Source some date would pass on the first two alone. A
+  Source without a date is correct when nothing states one.
+- ***Declared* is read before and after the file that states its date**, so it is seen without one first.
+- **The bundled files are not used.** How many of their Sources carry a date changes with the data, so it could
+  only be judged as "a large majority". `InitialiseAsync_AllSourceFiles_SeedsSourceDatesFromQuotes` seeds them and
+  checks one title's date.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-10 --port 18610
-$base = "http://localhost:18610/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-10-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-10 --port 18610 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** both commands exit `0`: the container is up.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** every step below calls this container. Stop.
 
-### 2. Read path: confirm the seeded date surfaces
+### 2. Import a dated quote, an undated one, and an entry without a date
 
-This does not re-exercise the fix:
-
-```powershell
-$airplane = (Invoke-RestMethod "$base/quotes/search?q=Airplane&field=source").items
-"items=$(@($airplane).Count) withoutDate=$(@($airplane | Where-Object { -not $_.date }).Count)"
-$airplane | Select-Object -First 1 source, date
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18610/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/source-dates/first.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-10-out\first.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\first.json --equals summary.imported=2
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18610/api/v1/masterdata/sources?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-first.json
 ```
 
-**Expected:** a non-zero `items`, `withoutDate=0`, and a `date` of `1980`. This Source already exists
-from seeding, so the call confirms the read path only: it does not by itself re-exercise
-`ResolveSourceAsync`.
+**Expected:** every command exits `0`: both quotes are stored and the Sources are listed.
 
-### 3. Count the Sources carrying a date, against a fresh seed
+**On failure:** without these Sources there is nothing to read below. Stop.
 
-This is the actual code path:
+### 3. Read the date of each of the three
 
-```powershell
-docker stop -t 15 qt-import-10
-docker cp qt-import-10:/data/quotinatordata.db .claude/temp/inspect-191.db
-docker cp qt-import-10:/data/quotinatordata.db-wal .claude/temp/inspect-191.db-wal 2>$null
-docker cp qt-import-10:/data/quotinatordata.db-shm .claude/temp/inspect-191.db-shm 2>$null
-docker start qt-import-10
-dotnet script scripts/testing/http.csx -- --url "$base/health" --wait-for 200 --status
-
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db ".claude/temp/inspect-191.db" `
-  --sql "SELECT COUNT(*) AS sources, SUM(CASE WHEN Date IS NOT NULL THEN 1 ELSE 0 END) AS have_date FROM Quotinator_Source WHERE IsDeleted = 0"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-first.json --where "items:title=Xyzzydate Discovered" --length-equals items=1 --equals items.0.date=1980
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-first.json --where "items:title=Xyzzydate Declared" --length-equals items=1 --absent items.0.date
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-first.json --where "items:title=Xyzzydate Undated" --length-equals items=1 --absent items.0.date
+dotnet script scripts/testing/http.csx -- --url http://localhost:18610/api/v1/quotes/b1910001-0000-4000-8000-000000000001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-10-out\quote-discovered.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\quote-discovered.json --equals "source=Xyzzydate Discovered" --equals date=1980
 ```
 
-**Expected:** `have_date` is non-zero and a large majority of `sources`.
+**Expected:** every command exits `0`: *Discovered* is dated `1980`, as its Source and on its quote; *Declared*
+and *Undated* have no date yet.
 
-### 4. Cross-check `Airplane!`: a title with no `sources[]` entry
+**On failure:** *Discovered* without a date is the defect. A date on either of the others was stated by nobody.
 
-This is the implicit-discovery path this fixes:
+### 4. Import a later file that states the declared film's date
 
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db ".claude/temp/inspect-191.db" `
-  --sql "SELECT Title, Type, Date FROM Quotinator_Source WHERE Title = 'Airplane!' AND IsDeleted = 0"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18610/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/source-dates/later.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-10-out\later.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\later.json --equals summary.imported=1
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18610/api/v1/masterdata/sources?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-later.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-later.json --where "items:title=Xyzzydate Declared" --length-equals items=1 --equals items.0.date=1993
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-later.json --where "items:title=Xyzzydate Discovered" --length-equals items=1 --equals items.0.date=1980
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-10-out\sources-later.json --where "items:title=Xyzzydate Undated" --length-equals items=1 --absent items.0.date
 ```
 
-**Expected:** `Airplane!` returns `Date = 1980`, the implicit-discovery path this fixed.
+**Expected:** every command exits `0`: *Declared* now has the date `1993`, on the one Source it already had, and
+the other two are as they were.
 
-### 5. Cross-check `Jurassic Park`: a title with a date-less explicit entry
-
-This is the gap described in Preconditions:
-
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db ".claude/temp/inspect-191.db" `
-  --sql "SELECT Title, Type, Date FROM Quotinator_Source WHERE Title = 'Jurassic Park' AND IsDeleted = 0"
-```
-
-**Expected:** `Jurassic Park` returns `Date = 1993`. It was previously documented here as expected
-`NULL`; see the note in Preconditions.
-
-### 6. Cross-check `Frozen`: the other title the fixed gap named
-
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db ".claude/temp/inspect-191.db" `
-  --sql "SELECT Title, Type, Date FROM Quotinator_Source WHERE Title = 'Frozen' AND IsDeleted = 0"
-```
-
-**Expected:** `Frozen` returns `Date = 2013`.
-
-This step exists because the expectation did not, until 2026-08-23: the document asserted `Frozen`'s
-date with no query for `Frozen` anywhere in it. That is the same fault its own Preconditions note
-describes (an expectation written as prose is not verified by anything) reproduced one paragraph
-below the warning about it.
+**On failure:** no date means a declared Source is never completed by a later quote. Two Sources of that title
+mean the quote opened a second one beside it.
 
 ## Observed effect
 
-**Measured 2026-08-22** on a real seeded database: `423` of `461` sources carried a date, recorded as an
-observation, not as an expectation for the next run. The shortfall was titles present only in
-`vilaboim_movie-quotes.json`, which supplies `"date": null` throughout, so there was no date anywhere
-to inherit: missing upstream data rather than a defect in this path.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
+
+| Source | After the first file | After the later file |
+|---|---|---|
+| *Discovered* | `1980` | `1980` |
+| *Declared* | no date | `1993`, on the same Source |
+| *Undated* | no date | no date |
+
+On the bundled files, the same day, `434` of `473` Sources carried a date. The rest are titles whose quotes
+state none, which is missing upstream data rather than a defect in this path.
 
 ## Canary
 
-Build the commit before [#191](https://github.com/DutchJaFO/Quotinator/issues/191)'s first code
-change, under a distinct tag, and run steps 2 to 6 against it. A Source discovered from a quote
-carried no date before #191, so the three cross-checked titles come back date-less there.
+Build `00ffc94a~1`, the commit before [#191](https://github.com/DutchJaFO/Quotinator/issues/191), under a
+distinct tag, and run steps 1 to 4 against it. A Source discovered from a quote carried no date before #191, so
+step 3 finds *Discovered* without one, as its Source and on its quote. Step 4 finds *Declared* without one as well,
+since [#245](https://github.com/DutchJaFO/Quotinator/issues/245) came later still.
 
-**The three cross-checks in steps 4, 5 and 6 are the point, and each covers a different path.**
-`Airplane!` has no `sources[]` entry at all, `Jurassic Park` has an explicit entry carrying no date,
-and `Frozen` is the other title the original gap named. A build that fixed only the first would pass a
-document that checked only the first.
+Steps 3 and 4 each cover a different path. A build with only #191 passes step 3 and leaves *Declared* without its
+date for good.
 
-**Step 6 queries `Frozen` rather than stating its date.** This document once asserted a year for it
-with no query for that title anywhere, and separately told readers for three weeks to expect `NULL`
-dates that had been populated since. Both were prose rather than commands, which is why neither
-re-checked itself.
+**Where the canary has been run, 2026-12-26.** On `00ffc94a~1`: steps 1 and 2 passed, step 3 found *Discovered* and its
+quote without a date, and step 4 found *Discovered* and *Declared* without one. A build between #191 and #245 has
+not been run.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-10
-Remove-Item .claude/temp/inspect-191.db, .claude/temp/inspect-191.db-wal, `
-            .claude/temp/inspect-191.db-shm -ErrorAction SilentlyContinue
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-10
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-10-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

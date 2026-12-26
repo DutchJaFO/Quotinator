@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 10)
+**Status:** In progress (step 11)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -654,7 +654,7 @@ As step 4.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-26
 
 As step 4.
 
@@ -682,10 +682,13 @@ As step 4.
 - **`import/09`**: first run passed, 72 s. Change: two films of its own; the four database reads are gone; each Character's own link
   is read, where only the number of rows was. Second run passed, 28 s. No canary: the build before #179 gives the same two
   Characters, through another column, and cannot list them. The document claimed otherwise and is corrected.
+- **`import/10`**: first run passed, 65 s. Change: three films of its own, one for each way a date can arrive; the database reads are
+  gone; it now names #245 as well, whose backfill it also tests. Second run passed, 22 s. The canary, `00ffc94a~1`, had no date
+  for either film that should have one.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4. The live guard is then green. Correct the README: the PowerShell deviation is gone, and the awaiting list
 holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; point it at the new one.

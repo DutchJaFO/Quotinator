@@ -630,6 +630,10 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/season-content.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/standalone-special.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/source-dates/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/source-dates/first.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/source-dates/later.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed-again.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed.json" />
