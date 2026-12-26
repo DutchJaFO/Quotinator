@@ -672,6 +672,10 @@ As step 4.
   older batch of its own; the refused out-of-order reversal is followed by the same call in the right order. Second run passed,
   53 s. The canary, `51e3cd2d~1`, answered `404` to every reversal. It cannot read batches either, nor test the resurrection; the
   document now says so.
+- **`import/07`**: first run passed, 67 s. Change: own fixtures; the loop and the database reads are gone; the corrected texts are
+  read before they are reversed, which nothing did. Second run passed, 69 s; with the preview put back and both rows read after
+  the `review` import, passed again, 65 s, for some 60 commands. The canary, `ff9b9223~1`, staged neither entity. It answers `202`
+  all the same, for the quote; the document said `200` and is corrected.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 

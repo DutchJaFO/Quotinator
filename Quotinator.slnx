@@ -618,6 +618,15 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/season-content.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/standalone-special.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/decide-sound-cue.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/decide-stage-direction.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/second-pair-changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/second-pair.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/stored.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/">
     <File Path="docs/automated-testing/import-and-staged-actions/01-staged-action-review-workflow.md" />
     <File Path="docs/automated-testing/import-and-staged-actions/02-two-phase-decide-apply-reversal.md" />
