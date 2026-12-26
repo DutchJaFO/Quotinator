@@ -662,6 +662,9 @@ As step 4.
 
 - **`import/06`**: first run passed, 58 s. Change: what it printed is now checked, no bundled content. Second run passed, 8 s. The
   canary, `44248bc2~1`, answered the bare `400` in steps 2 and 3, as the document says.
+- **`import/02`**: first run passed, 60 s. It decided to keep the stored text, so nothing was applied or undone. Change: own conflict
+  pair, a decision that changes the quote, its text read after the apply, the preview and the reversal. Second run passed, 38 s.
+  The canary, `199a2b79~1`, answered `422` in steps 5 and 6, as the document says.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
