@@ -608,9 +608,16 @@ As step 4.
 
 ### 9. Part 6: `id/02`, `api/06`, `db/01`, `db/02`, `import/11`, `16`, `17`, `20`, `notif/13` to `16`
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 As step 4.
+
+**Results.** Image and durations as in step 4.
+
+- **`id/02`**: first run passed, 61 s. Change: single commands, one quote of its own, an id that matches nothing in both casings.
+  Second run passed, 17 s. On the canary, `457ac624`, the import answered `500`: that build cannot store the genre of a quote
+  whose id is in uppercase. The document's quote now has no genre. The run after that passed, 15 s; the canary stored the quote and
+  failed step 2 with `404` and step 3's id check, as the document says.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
