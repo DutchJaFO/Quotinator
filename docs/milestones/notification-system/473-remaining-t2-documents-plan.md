@@ -645,6 +645,9 @@ As step 4.
   sentence. Change: own data, the description itself checked, a positive control, the exception count on 1.8.3 gone, that image no
   longer removed. Second run passed, 70 s: two images, three starts and a browser session. No canary run: a build before #371
   writes no such notification, so it cannot exercise the new check.
+- **`notif/13`**: first run passed, 106 s. Change: ports `18513` and `19513`, two sentences about the dialog's height corrected. Second
+  run passed, 100 s: some 55 commands, two containers, two restarts and page readings. No canary run: what the steps detect is
+  unchanged.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 
