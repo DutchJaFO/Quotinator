@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "newest-wins" },
+  "files": [
+    { "file": "stored.json", "name": "test/audit-load-stored" },
+    { "file": "changed.json", "name": "test/audit-load-changed" }
+  ]
+}

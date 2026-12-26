@@ -622,6 +622,11 @@ As step 4.
 - **`db/01`**: first run passed, 150 s. Change: the database read is gone, since the file-resource list now carries all of it, a
   positive control. Second run passed, 87 s: some 50 commands and a restart, on the bundled content, which is its subject. No
   canary run: what the steps detect is unchanged.
+- **`db/02`**: first run passed steps 1 to 6, 180 s, and failed step 7 on two exception lines: #404, which #503's decision I
+  excepts. Change: two files of its own, so the setting it compares is now the one for user imports, a positive control. Second
+  run failed at step 1, 13 s: the document took `newest-wins` for the default policy, which is review. A manifest now states it.
+  The run after that passed steps 1 to 6 and failed step 7 the same way, 64 s, pausing at a usage limit. Steps 8 to 10 did not
+  run. No canary run: what the steps detect is unchanged, and the purge half has its control inside the run.
 
 ### 10. Part 7: `import/02`, `03`, `import/05` to `10`
 

@@ -472,6 +472,7 @@
     <File Path="docs/automated-testing/startup-and-degradation/16-with-a-fast-startup-check-a-broken-index-starts-healthy-and-is-still-reported.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/database-lifecycle/fixtures/">
+    <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-load-manifest.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-purge-kept.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-purge-purged.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/reset-content.json" />
