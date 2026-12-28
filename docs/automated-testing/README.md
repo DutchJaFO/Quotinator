@@ -189,8 +189,8 @@ document nobody has run risks writing a bug into the test:
    defect in it.
 
 The first run shows whether the document is viable. It is never the document's T2 result, which only the
-converted document gives. Much of this suite predates the first rule and is written in PowerShell; that is a known
-deviation, corrected by #473, never worked around at run time with a wrapper or a runner of one's own.
+converted document gives. A step that breaks the first rule is never worked around at run time with a wrapper or a
+runner of one's own.
 
 ### An endpoint is read before the database is
 
@@ -299,9 +299,9 @@ command* below):
 **Does it match what the application actually emits?** Two live cases. `import-and-staged-actions/16`
 and `17` counted `"operation":"Purge"` while the audit trail records `"operation":"Purged"`, the
 trailing quote makes the pattern exclude the only value that exists, so both read `0` where 8 and 4
-traces are present. `import-and-staged-actions/05` counts `"totalCount"` in a `/quotes/search`
-response, and that endpoint returns `totalMatching`; the count is empty forever, so its resurrection
-check silently asserts nothing.
+traces are present. `import-and-staged-actions/05` counted `"totalCount"` in a `/quotes/search`
+response, and that endpoint returns `totalMatching`; the count was always empty, so its resurrection
+check silently asserted nothing.
 
 **Does it match case the way the assertion needs?** PowerShell's `Select-String` and `-eq` are
 case-**in**sensitive by default. A check for a case-variant duplicate written that way matched the

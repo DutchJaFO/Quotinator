@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 11)
+**Status:** In progress (step 12)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -688,7 +688,7 @@ As step 4.
 
 ### 11. Part 8: `import/12`, `13`, `15`, `18`, `api/03`, `04`, `id/01`, `03` to `05`
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-29
 
 As step 4. The live guard is then green. Correct the README: the PowerShell deviation is gone, and the awaiting list
 holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; point it at the new one.
@@ -734,9 +734,12 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   a `Keep` rule makes the quote `Unchanged`, where the new text expected `Modify`. Corrected, passed, 24 s. The canary,
   `ef063340~1`, failed steps 2 and 3; the old text's claim that a cache was the cause there was wrong.
 
+The live guard is green: 206 of 206 in `Quotinator.Api.Tests.Solution`. No document uses `conflict-rule.csx` or
+`stage-import-conflict.csx` any more.
+
 ### 12. Run what the tool changes touched, and the smoke set
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 Every document outside the 61 that uses TestProbe or `http.csx` runs once more on the image from step 4. That is at
 most 32 documents and includes the 21 smoke documents. #503's decision I names the steps expected to fail.

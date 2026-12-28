@@ -619,7 +619,7 @@ pick up, so the two tests asserting "reads nothing" can fail.
 | 8 | ✅ | Every document names an environment profile the index defines and establishes it | Unit test | `RepositoryStructureTests.EveryAutomatedTestingDocument_NamesAKnownEnvironmentProfile` |
 | 9 | ✅ | Every step carries its own expected result | Unit test | `RepositoryStructureTests.EveryAutomatedTestingStep_CarriesItsOwnExpectedResult` |
 | 10 | ✅ | Every test creates and destroys its own container and volume, so any two can run concurrently | Unit test | `RepositoryStructureTests.EveryAutomatedTestingDocument_PublishesThePortsItUses_AndSharesNoneWithAnother` |
-| 11 | ✅ | No bash construct returns to the suite | Unit test | `RepositoryStructureTests.EveryAutomatedTestingCodeBlock_IsPowerShell` |
+| 11 | ✅ | No bash construct returns to the suite | Unit test | `RepositoryStructureTests.NoAutomatedTestingDocument_CarriesAPowerShellBlock`, which #473 put in the place of `EveryAutomatedTestingCodeBlock_IsPowerShell`; it refuses a Unix command too |
 | 12 | ✅ | The reliability rule is stated in the index and served by a Determinism field on every document | Live | Index carries the rule; row 13 covers the per-document half |
 | 13 | ✅ | Every document carries every section the template defines | Unit test | `RepositoryStructureTests.EveryAutomatedTestingDocument_CarriesEverySectionTheTemplateDefines`, red against the 92 missing sections measured 2026-10-16, green over all 75 |
 | 14 | ✅ | The sections appear in the order the template defines | Unit test | `RepositoryStructureTests.EveryAutomatedTestingDocument_OrdersItsSectionsAsTheTemplateDoes`, red 2026-10-17 against `api-surface/02` and `database-lifecycle/03`, which placed their exclusions section after `## Observed effect` |
