@@ -722,6 +722,9 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
 - **`id/04`**: first run passed, 25 s. Change: own conflict pair with an uppercase id, `--lower-case` on every id, all audit entries
   read instead of one. Second run passed, 16 s. The canary, `efe1ffe7~1`, failed steps 3 and 4 on every id; step 2 passed there,
   where the document expected it to fail, and is corrected.
+- **`id/05`**: first run passed, 23 s. Change: one record of every entity type, the seasons list, the ids of the records referred to, a
+  Source by an id that exists nowhere, and what the text claims to cover. Second run passed, 40 s; with the Source's season checked
+  too, passed again, 42 s. The canary, `efe1ffe7~1`, gave uppercase ids in every list and in step 3, as the document says.
 
 ### 12. Run what the tool changes touched, and the smoke set
 

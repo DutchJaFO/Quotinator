@@ -434,6 +434,7 @@
   <Folder Name="/docs/automated-testing/identity-and-casing/fixtures/">
     <File Path="docs/automated-testing/identity-and-casing/fixtures/conversation-cue-casing.json" />
     <File Path="docs/automated-testing/identity-and-casing/fixtures/conversation-quote-casing.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/every-entity-type.json" />
     <File Path="docs/automated-testing/identity-and-casing/fixtures/explicit-ids.json" />
     <File Path="docs/automated-testing/identity-and-casing/fixtures/uppercase-quote-conflict.json" />
     <File Path="docs/automated-testing/identity-and-casing/fixtures/uppercase-quote.json" />

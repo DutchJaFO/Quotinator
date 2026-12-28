@@ -1,0 +1,45 @@
+{
+  "quotes": [
+    {
+      "id": "a5abcd01-0000-4000-8000-000000000001",
+      "quote": "A test line spoken by a character.",
+      "originalLanguage": "en",
+      "source": "Xyzzyentity Episode",
+      "date": "2026",
+      "character": "Xyzzyentity Captain",
+      "type": "tv",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "universe": [
+    { "name": "Xyzzyentity Universe" }
+  ],
+  "series": [
+    { "name": "Xyzzyentity Series", "universeName": "Xyzzyentity Universe" }
+  ],
+  "seasons": [
+    { "number": 1, "seriesName": "Xyzzyentity Series", "title": "Book One" }
+  ],
+  "sources": [
+    { "id": "a5abcd02-0000-4000-8000-000000000002", "title": "Xyzzyentity Episode", "type": "tv", "seriesName": "Xyzzyentity Series", "seasonNumber": 1 }
+  ],
+  "people": [
+    { "id": "a5abcd03-0000-4000-8000-000000000003", "name": "Xyzzyentity Writer" }
+  ],
+  "stageDirections": [
+    { "id": "a5abcd04-0000-4000-8000-000000000004", "text": "[Xyzzyentity: the crew gathers]", "translations": {} }
+  ],
+  "soundCues": [
+    { "id": "a5abcd05-0000-4000-8000-000000000005", "text": "[Xyzzyentity: a distant bell]", "translations": {} }
+  ],
+  "conversations": [
+    {
+      "id": "a5abcd06-0000-4000-8000-000000000006",
+      "description": "Xyzzyentity exchange",
+      "lines": [
+        { "order": 1, "type": "quote", "quoteId": "a5abcd01-0000-4000-8000-000000000001" }
+      ]
+    }
+  ]
+}
