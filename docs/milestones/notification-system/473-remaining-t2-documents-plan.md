@@ -711,6 +711,11 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   all 15 `List x` and all 12 `X by ID` summaries, the old names searched for in the whole spec, no log. Second run passed, 25 s;
   with those searches in commands of their own, passed again, 31 s. The canary, `2d3437b8~1`, failed steps 2 to 4 on every old
   name, as the document says.
+- **`id/01`**: first run passed, 30 s. Its one uppercase id is found on the build before #209 too; that defect was a `404`
+  for a lowercase one. Change: films and people with ids in both casings, and a conversation that names its records in the other casing,
+  the one check that needs ids canonicalized when they are stored. Second run failed step 5, 27 s: the fixture held no quote,
+  and the import refuses such a file. With one, passed, 31 s. The canary, `c4f65435~1`, failed steps 2, 3 and 5; the log of a
+  repeat gave the foreign key as step 5's cause.
 
 ### 12. Run what the tool changes touched, and the smoke set
 

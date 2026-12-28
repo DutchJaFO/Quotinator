@@ -432,6 +432,8 @@
     <File Path="docs/automated-testing/identity-and-casing/05-generic-repository-select-list-wrapping.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/identity-and-casing/fixtures/">
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/conversation-cue-casing.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/explicit-ids.json" />
     <File Path="docs/automated-testing/identity-and-casing/fixtures/uppercase-quote.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/database-lifecycle/">

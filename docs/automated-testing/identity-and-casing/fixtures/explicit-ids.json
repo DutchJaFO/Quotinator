@@ -1,0 +1,32 @@
+{
+  "quotes": [
+    {
+      "id": "f6abcde1-0000-4000-8000-00000000abc1",
+      "quote": "A test line of the film whose id is lowercase in the file.",
+      "originalLanguage": "en",
+      "source": "Xyzzyexplicit Lowercase Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    },
+    {
+      "id": "f6abcde1-0000-4000-8000-00000000abc2",
+      "quote": "A test line of the film whose id is uppercase in the file.",
+      "originalLanguage": "en",
+      "source": "Xyzzyexplicit Uppercase Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "sources": [
+    { "id": "f6abcde2-0000-4000-8000-00000000abc1", "title": "Xyzzyexplicit Lowercase Film", "type": "movie" },
+    { "id": "F6ABCDE2-0000-4000-8000-00000000ABC2", "title": "Xyzzyexplicit Uppercase Film", "type": "movie" }
+  ],
+  "people": [
+    { "id": "f6abcde3-0000-4000-8000-00000000abc1", "name": "Xyzzyexplicit Lowercase Writer" },
+    { "id": "F6ABCDE3-0000-4000-8000-00000000ABC2", "name": "Xyzzyexplicit Uppercase Writer" }
+  ]
+}
