@@ -548,6 +548,12 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-csv.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-json.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-malformed-row.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/stored.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/case-only.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/stored.json" />

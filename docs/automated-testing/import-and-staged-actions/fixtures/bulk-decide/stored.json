@@ -1,0 +1,10 @@
+{
+  "quotes": [
+    { "id": "a4110001-0000-4000-8000-000000000001", "quote": "The stored line 1.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} },
+    { "id": "a4110002-0000-4000-8000-000000000002", "quote": "The stored line 2.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} },
+    { "id": "a4110003-0000-4000-8000-000000000003", "quote": "The stored line 3.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} },
+    { "id": "a4110004-0000-4000-8000-000000000004", "quote": "The stored line 4.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} },
+    { "id": "a4110005-0000-4000-8000-000000000005", "quote": "The stored line 5.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} },
+    { "id": "a4110006-0000-4000-8000-000000000006", "quote": "The stored line 6.", "originalLanguage": "en", "source": "Quotinator 411 Fixture Film", "date": "2001", "type": "movie", "genres": [], "translations": {} }
+  ]
+}

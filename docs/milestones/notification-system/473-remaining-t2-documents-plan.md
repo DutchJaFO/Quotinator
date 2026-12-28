@@ -699,6 +699,10 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   Change: own fixtures, every import's outcome checked, each Character's film read. Second run passed, 53 s. The canary,
   `89e019b3~1`, stores no Character that only a file states, so it failed from step 2 on; the document expected step 3 and is
   corrected.
+- **`import/13`**: first run passed, 15 s. The apply was checked by its status only. Change: the PowerShell is gone, the stored text
+  read after the apply, the two actions of the malformed file read by their state, the reasons of the refusals checked. Second run
+  passed, 69 s, for some 46 commands. The canary, `82d8d65e~1`, answered `404` to every export, as the document says; it now also
+  says that three of the bulk-decide calls then have no file to send.
 
 ### 12. Run what the tool changes touched, and the smoke set
 
