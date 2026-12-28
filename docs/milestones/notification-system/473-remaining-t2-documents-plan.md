@@ -719,6 +719,9 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
 - **`id/03`**: first run passed, 54 s. It counted log lines and never read the conversation. Change: own fixture, no bundled content,
   the conversation read back with its line and quote. Second run passed, 15 s. The canary, `efe1ffe7~1`, answered `500` to the
   import; the log of a repeat gave the foreign key as the cause.
+- **`id/04`**: first run passed, 25 s. Change: own conflict pair with an uppercase id, `--lower-case` on every id, all audit entries
+  read instead of one. Second run passed, 16 s. The canary, `efe1ffe7~1`, failed steps 3 and 4 on every id; step 2 passed there,
+  where the document expected it to fail, and is corrected.
 
 ### 12. Run what the tool changes touched, and the smoke set
 
