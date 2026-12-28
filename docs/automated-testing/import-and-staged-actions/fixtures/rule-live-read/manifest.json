@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "stored.json", "name": "test/rule-live-read-stored" },
+    { "file": "conflicting.json", "name": "test/rule-live-read-conflicting", "ruleFile": "rules.json" }
+  ]
+}

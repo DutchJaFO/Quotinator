@@ -638,6 +638,14 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/original.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/keep-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/no-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/replace-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/stored.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-override/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/conflicting.json" />

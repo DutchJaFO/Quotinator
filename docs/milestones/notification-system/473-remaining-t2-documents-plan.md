@@ -728,6 +728,11 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
 - **`api/03`**: first run passed, 48 s, building the image itself. With the setting off, a title stored wrongly would have passed
   as well. Change: own fixture, no image build, a query in the title's own case that must match with the setting off, and one without
   the accent that must match nothing with it on. Second run passed, 25 s. No canary run: the control is inside the run.
+- **`import/15`**: first run passed, 109 s, with three image builds. Each of its two containers read its rule file once, so it could
+  not show a decision kept from an earlier read. Change: one container, a rule file in the imports folder that is changed twice
+  between a Reset and a Reseed, no image build, no database read, and the stored quote read too. Second run failed step 2, 21 s:
+  a `Keep` rule makes the quote `Unchanged`, where the new text expected `Modify`. Corrected, passed, 24 s. The canary,
+  `ef063340~1`, failed steps 2 and 3; the old text's claim that a cache was the cause there was wrong.
 
 ### 12. Run what the tool changes touched, and the smoke set
 
