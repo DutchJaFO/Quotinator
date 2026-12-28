@@ -7,7 +7,9 @@
 
 ## Preconditions
 
-Nothing beyond the Fresh profile: both records under test arrive in this test's own import.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`. Both records under
+test arrive in this test's own import, from
+[`fixtures/conversation-quote-casing.json`](fixtures/conversation-quote-casing.json).
 
 `Quotinator_ConversationLine` holds a real `FOREIGN KEY` to `Quotinator_Quote(Id)`. A line referencing
 a quote by an id whose casing does not match the quote's now-canonical form must still satisfy it:
@@ -17,95 +19,80 @@ the same bug class
 
 ## Determinism
 
-- **The casing mismatch is deliberate and load-bearing.** The quote's own `id` is lowercase; the
-  conversation line's `quoteId` uses the uppercase form of that same id. Making both the same casing
+- **The casing mismatch is deliberate and load-bearing.** The quote's own `id` is lowercase in the file; the
+  conversation line's `quoteId` is the uppercase form of that same id. Making both the same casing
   would produce a passing test that proves nothing.
-- Both records arrive in a single import, so the FK is evaluated within one transaction rather than
+- Both records arrive in a single import, so the foreign key is evaluated within one transaction rather than
   across two runs.
+- **The conversation is read back with its line and the quote in it.** A `200` from the import alone does not
+  show that the line was stored and finds its quote.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-id-03 --port 18203
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-id-03-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-id-03 --port 18203 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** both commands exit `0`: the container is up.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app
-that never became healthy.
+**On failure:** every step below calls this container. Stop.
 
-### 2. Establish the log's starting state
+### 2. Import a conversation line whose `quoteId` casing does not match its quote
 
-```powershell
-$before = ([regex]::Matches((docker logs qt-id-03 2>&1 | Out-String), 'SQLite Error 19')).Count
-$before
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18203/api/v1/import --file docs/automated-testing/identity-and-casing/fixtures/conversation-quote-casing.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-id-03-out\import.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-id-03-out\import.json --length-equals errors=0
 ```
 
-**Expected:** `0`. The profile's own seed produced no foreign-key violation.
+**Expected:** both commands exit `0`: the import is accepted, without errors.
 
-**On failure:** a non-zero count here means the seed itself is failing, and step 4's reading would be
-measuring that rather than this test's import. Stop: this is a profile problem, not a result.
+**On failure:** a failed import is the defect this test exists to catch: the foreign key found no quote under the
+line's own casing. Stop.
 
-### 3. Import a conversation line whose `quoteId` casing does not match its quote
+### 3. Read the conversation back
 
-```powershell
-$fixture = "$PWD\.claude\temp\smoke-210-conv.json"
-$json = @'
-{
-  "quotes": [{"id":"f0000210-0000-4000-8000-000000000211","quote":"A #210 conversation-line smoke test quote.","originalLanguage":"en","source":"Smoke Test Film 210b","date":"2026","character":null,"author":null,"type":"movie","genres":[],"translations":{}}],
-  "conversations": [{"id":"f0000210-0000-4000-8000-000000000212","description":"A #210 smoke test conversation.","lines":[{"order":1,"type":"quote","quoteId":"F0000210-0000-4000-8000-000000000211"}]}]
-}
-'@
-[IO.File]::WriteAllText($fixture, $json, [Text.UTF8Encoding]::new($false))
-
-dotnet script scripts/testing/http.csx -- --method POST --url "http://localhost:18203/api/v1/import" `
-  --file $fixture --duplicate-resolution newest-wins --expect 200
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18203/api/v1/conversations/f0abc210-0000-4000-8000-000000000212 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-id-03-out\conversation.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-id-03-out\conversation.json --length-equals lines=1 --equals lines.0.type=quote --equals lines.0.quote.id=f0abc210-0000-4000-8000-000000000211 --equals-json lines.0.quote.quote=docs/automated-testing/identity-and-casing/fixtures/conversation-quote-casing.json#quotes.0.quote
 ```
 
-**Expected:** `200`.
+**Expected:** both commands exit `0`: the conversation has its one line, and the line holds the quote, under its
+lowercase id and with its text.
 
-**On failure:** stop. A non-`200` here is the bug this test exists to catch, and step 4 names it.
-
-### 4. Confirm no foreign-key violation was logged
-
-```powershell
-$after = ([regex]::Matches((docker logs qt-id-03 2>&1 | Out-String), 'SQLite Error 19')).Count
-"$before -> $after"
-```
-
-**Expected:** `0 -> 0`, unchanged from step 2.
-
-The status code alone is not the whole assertion: the log is where
-`SQLite Error 19: FOREIGN KEY constraint failed` would name itself, and comparing against step 2 is what
-makes this specific to the import rather than to whatever the container did before it.
+**On failure:** no line, or a line without its quote, means the reference was stored in a form that matches no quote.
 
 ## Observed effect
 
-Not yet established as a captured record. The failure mode is known and specific, a
-`SQLite Error 19` on import, but what a passing run emits has not been recorded.
+**Measured 2026-12-29** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
+
+| Reading | Value |
+|---|---|
+| Import | `200`, no errors |
+| Lines of the conversation | 1, of type `quote` |
+| Id of the quote in that line | `f0abc210-0000-4000-8000-000000000211` |
+| Text of the quote in that line | the fixture's own |
 
 ## Canary
 
-Build the commit before [#210](https://github.com/DutchJaFO/Quotinator/issues/210)'s first code
-change, under a distinct tag, and run steps 2 to 4 against it.
-
-Step 4 must read a non-zero count of `SQLite Error 19`. The conversation line's `quoteId` is authored
+Build `efe1ffe7~1`, the commit before [#210](https://github.com/DutchJaFO/Quotinator/issues/210)'s first code
+change, under a distinct tag, and run steps 1 to 3 against it. The conversation line's `quoteId` is written
 in a casing its quote does not use, and until #210 canonicalized ids at capture the foreign key had
-nothing to match.
+nothing to match, so step 2's import must answer `500`, and step 3 finds no conversation.
 
-**Step 2 is what makes step 4's zero mean anything, and this document cannot be run without it.**
-Step 4 asserts an absence, so a container whose own seed had already logged a foreign-key violation
-would report a non-zero count that the fixture did not cause, and a build where the error is never
-logged at all would report zero for the wrong reason. Step 2 establishes the starting count on the
-same container, and the assertion is the delta.
+**Where the canary has been run, 2026-12-29.** On `efe1ffe7~1`: step 2 answered `500` and step 3 `404`. The import,
+repeated on that build with its log read, gave `SQLite Error 19: 'FOREIGN KEY constraint failed'`.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-id-03
-Remove-Item $fixture
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-id-03
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-id-03-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

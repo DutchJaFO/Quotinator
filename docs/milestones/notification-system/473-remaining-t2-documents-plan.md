@@ -716,6 +716,9 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   the one check that needs ids canonicalized when they are stored. Second run failed step 5, 27 s: the fixture held no quote,
   and the import refuses such a file. With one, passed, 31 s. The canary, `c4f65435~1`, failed steps 2, 3 and 5; the log of a
   repeat gave the foreign key as step 5's cause.
+- **`id/03`**: first run passed, 54 s. It counted log lines and never read the conversation. Change: own fixture, no bundled content,
+  the conversation read back with its line and quote. Second run passed, 15 s. The canary, `efe1ffe7~1`, answered `500` to the
+  import; the log of a repeat gave the foreign key as the cause.
 
 ### 12. Run what the tool changes touched, and the smoke set
 
