@@ -707,6 +707,10 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   removal. Change: own rule file, alias file and quotes in the imports folder, two near-duplicate titles that must come back as a
   candidate, the rules read again after the removal. Its files now have the origin `UserImports`, where the bundled ones had
   `Bundled`. Second run passed, 43 s. The canary, `463b9901~1`, answered `404` to every call, as the document says.
+- **`api/04`**: first run passed, 54 s. It counted a few summaries, and one name in the log. Change: each operation read by its path,
+  all 15 `List x` and all 12 `X by ID` summaries, the old names searched for in the whole spec, no log. Second run passed, 25 s;
+  with those searches in commands of their own, passed again, 31 s. The canary, `2d3437b8~1`, failed steps 2 to 4 on every old
+  name, as the document says.
 
 ### 12. Run what the tool changes touched, and the smoke set
 
