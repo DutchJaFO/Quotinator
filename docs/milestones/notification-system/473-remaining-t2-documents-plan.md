@@ -703,6 +703,10 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
   read after the apply, the two actions of the malformed file read by their state, the reasons of the refusals checked. Second run
   passed, 69 s, for some 46 commands. The canary, `82d8d65e~1`, answered `404` to every export, as the document says; it now also
   says that three of the bulk-decide calls then have no file to send.
+- **`import/18`**: first run passed, 59 s. Its alias check found no candidates and could not fail, and nothing was read after the
+  removal. Change: own rule file, alias file and quotes in the imports folder, two near-duplicate titles that must come back as a
+  candidate, the rules read again after the removal. Its files now have the origin `UserImports`, where the bundled ones had
+  `Bundled`. Second run passed, 43 s. The canary, `463b9901~1`, answered `404` to every call, as the document says.
 
 ### 12. Run what the tool changes touched, and the smoke set
 

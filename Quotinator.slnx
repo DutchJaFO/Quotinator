@@ -632,6 +632,14 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/original.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-override/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/aliases.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/near-duplicate-titles.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/stored.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/current-rule.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/current-rule-rules.json" />

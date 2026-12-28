@@ -1,0 +1,6 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "stored.json", "name": "test/rule-override-stored", "ruleFile": "rules.json", "sourceAliasFile": "aliases.json" }
+  ]
+}
