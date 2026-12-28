@@ -725,6 +725,9 @@ holds only `import/31`, naming #400. Row 11 of #339's plan names the old guard; 
 - **`id/05`**: first run passed, 23 s. Change: one record of every entity type, the seasons list, the ids of the records referred to, a
   Source by an id that exists nowhere, and what the text claims to cover. Second run passed, 40 s; with the Source's season checked
   too, passed again, 42 s. The canary, `efe1ffe7~1`, gave uppercase ids in every list and in step 3, as the document says.
+- **`api/03`**: first run passed, 48 s, building the image itself. With the setting off, a title stored wrongly would have passed
+  as well. Change: own fixture, no image build, a query in the title's own case that must match with the setting off, and one without
+  the accent that must match nothing with it on. Second run passed, 25 s. No canary run: the control is inside the run.
 
 ### 12. Run what the tool changes touched, and the smoke set
 

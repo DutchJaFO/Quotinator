@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "f0000004-0000-4000-8000-000000000004",
+      "quote": "A test line of the film with an accented title.",
+      "originalLanguage": "en",
+      "source": "Xyzzycafé Harbour",
+      "date": "1990",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}
