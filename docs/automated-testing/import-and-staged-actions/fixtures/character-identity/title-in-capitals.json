@@ -1,0 +1,17 @@
+{
+  "quotes": [
+    {
+      "id": "a1111175-0000-4000-8000-000000000002",
+      "quote": "A second line, whose file writes the film's title in capitals.",
+      "originalLanguage": "en",
+      "source": "XYZZYIDENTITY HARBOUR",
+      "date": "1980",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "characters": [
+    { "name": "Character Of The Title In Capitals", "sourceTitle": "XYZZYIDENTITY HARBOUR", "sourceType": "movie" }
+  ]
+}

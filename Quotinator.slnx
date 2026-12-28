@@ -552,6 +552,15 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/case-only.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/stored.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/character-identity/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/added.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/decide-name.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/renamed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/renamed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/title-in-capitals.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/uppercase-id.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/character-sources/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/first-film.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/second-film.json" />
