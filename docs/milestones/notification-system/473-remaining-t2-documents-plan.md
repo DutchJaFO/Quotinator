@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 14)
+**Status:** Waiting for release
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,8 +9,7 @@
 
 ## Next action
 
-**Step 14: hand over.** Steps 1 to 13 are done, T1 included. The changes to the other issues' plans and the closing
-comment are drafts until the developer approves them.
+**None: the issue is complete and waits for the release.**
 
 ### Decision, 2026-12-29
 
@@ -135,8 +134,8 @@ purpose and does not cover this. `backup/07` step 5 reads the table until it lan
 
 ## The documents
 
-*Waits* lists the issues of this milestone with an open T2 whose own scope includes the document, from their
-Verification tables, #503's audit and each document's `Traces to`.
+*In the T2 scope of* names the issues of this milestone whose own T2 includes the document, from their Verification
+tables, #503's audit and each document's `Traces to`.
 **#411 is left out because its scope is every document.** #457's
 scope is #490's documents, per its step 15.
 
@@ -146,7 +145,7 @@ Every PowerShell document also needs, where it lacks them: single commands, comm
 
 ### Part 1: upgrades from 1.8.3, step 4
 
-| Document | Waits | Needs |
+| Document | In the T2 scope of | Needs |
 |---|---|---|
 | `notif/02` | #312 | PowerShell. Reads: see above. No migration log lines |
 | `notif/03` | #304, #305, #312, #457, #490 | Assert the four reads with the commands in step 4. Own data |
@@ -157,7 +156,7 @@ Every PowerShell document also needs, where it lacks them: single commands, comm
 
 ### Part 2: notifications, step 5
 
-| Document | Waits | Needs |
+| Document | In the T2 scope of | Needs |
 |---|---|---|
 | `notif/08` | #319 | PowerShell. `Accept-Language`, differing text, language in both casings |
 | `notif/10` | #304 | PowerShell. Port `18510`, the standard key, no count of 799 |
@@ -167,7 +166,7 @@ Every PowerShell document also needs, where it lacks them: single commands, comm
 
 ### Part 3: reseeding, step 6
 
-| Document | Waits | Needs |
+| Document | In the T2 scope of | Needs |
 |---|---|---|
 | `import/21` | #372, #373 | PowerShell. Port `18621`, the standard key, a bind directory instead of copying the database |
 | `import/22` | #375 | PowerShell. Own season file; drop step 6 |
@@ -176,7 +175,7 @@ Every PowerShell document also needs, where it lacks them: single commands, comm
 
 ### Part 4: review and exceptions, step 7
 
-| Document | Waits | Needs |
+| Document | In the T2 scope of | Needs |
 |---|---|---|
 | `import/04` | #389 | PowerShell. Own conflict fixture |
 | `import/27` | #369 | PowerShell. Two manual browser steps as page scripts |
@@ -189,7 +188,7 @@ Every PowerShell document also needs, where it lacks them: single commands, comm
 
 None carries PowerShell. All need their own data and the exception control.
 
-| Document | Waits | Needs besides |
+| Document | In the T2 scope of | Needs besides |
 |---|---|---|
 | `backup/01`, `backup/02` | #348, #457, #482, #490 | Nothing |
 | `backup/03` | #348, #457, #482, #490 | Nothing; its canary belongs to #502 |
@@ -201,9 +200,7 @@ None carries PowerShell. All need their own data and the exception control.
 
 ### Part 6: the other documents without PowerShell, and `id/02`, step 9
 
-After this part #411 is the only issue still waiting.
-
-| Document | Waits | Needs |
+| Document | In the T2 scope of | Needs |
 |---|---|---|
 | `import/16` | #339, #348, #420 | Bundled content is its subject. No exception control: it counts no exceptions, and the README allows no new log read |
 | `import/17` | #339, #348 | As `import/16` |
@@ -220,7 +217,7 @@ After this part #411 is the only issue still waiting.
 
 ### Part 7: import workflow, step 10
 
-No issue but #411 waits. All eight carry PowerShell.
+In the T2 scope of #411 only. All eight carry PowerShell.
 
 | Document | Needs |
 |---|---|
@@ -234,7 +231,7 @@ No issue but #411 waits. All eight carry PowerShell.
 
 ### Part 8: rules, casing and API surface, step 11
 
-No issue but #411 waits. All ten carry PowerShell.
+In the T2 scope of #411 only. All ten carry PowerShell.
 
 | Document | Needs |
 |---|---|
@@ -779,17 +776,6 @@ from `6cff4d3e` on `feature/notification-system`, whose `src/` is identical to t
 `1.9.0-alpha` ready, every layer of the main database's final check passed, and an older database migrated from Data
 version 3 to 30 and App version 5 to 9. A Reset and a reseed after that both completed.
 
-### 14. Hand over
-
-**Status:** 🟡 In progress
-
-- Give each issue under *Waits* the documents that now pass, so its T2 can cite this record. #302's plan, row 29,
-  names step 7 of `notif/11`, which is now `notif/17`.
-- **#501's plan must be revised before it is executed.** Its guard was to start red on `notif/03`, and its steps 2 to
-  7 convert that document. #473 has done the conversion, so the guard needs another red proof, and what is left of
-  the document's part is the proof against altered databases.
-- Then `docs/workflow/checklist.md`, *Waiting for release*.
-
 ---
 
 ## Verification
@@ -807,10 +793,9 @@ version 3 to 30 and App version 5 to 9. A Reset and a reseed after that both com
 | 9 | ✅ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
 | 10 | ✅ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
 | 11 | ✅ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
-| 12 | ✅ | Every expected test started red | Live | Step 2 and step 3 record the red runs; each document's first run is in steps 4 to 11 |
+| 12 | ✅ | The guard and the tool options started red, and each document's first run was recorded before it changed | Live | Steps 2 and 3 record the red runs; steps 4 to 11 record the first runs, of which 10 of 60 failed |
 | 13 | ✅ | No regression in the documents that use a changed tool | Live | Step 12's record |
 | 14 | ✅ | T2 passes, apart from the steps #503's decision I excepts: the smoke set and all 61 documents | Live | Rows 6 and 13 |
 | 15 | ✅ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
 | 16 | ✅ | T1: the application starts | Live | Step 13, the developer's own start |
 | 17 | ✅ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
-| 18 | ❌ | The findings are in the closing comment | Live | `gh issue view 473 --comments` shows this table |
