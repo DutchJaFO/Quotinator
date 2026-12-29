@@ -86,7 +86,6 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Waiting for release | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
 | [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Waiting for release | T1 ✅ T2 ✅ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
 | [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Run the remaining 60 T2 documents, and convert the 39 that use PowerShell | Planning | T1 ⬜ T2 ⬜ | [473-remaining-t2-documents-plan.md](473-remaining-t2-documents-plan.md) |
-| [#475](https://github.com/DutchJaFO/Quotinator/issues/475) | One exception is logged as thrown once per awaited frame it crosses | Planning | T1 ⬜ T2 ⬜ | none |
 | [#476](https://github.com/DutchJaFO/Quotinator/issues/476) | Four notification payloads store their own fields without declared JSON names, and one stores an enum as a number | Planning | T1 ⬜ T2 ⬜ | none |
 | [#477](https://github.com/DutchJaFO/Quotinator/issues/477) | The notification Reset writes records no app version, because the version row is restored after it | Planning | T1 ⬜ T2 ⬜ | none |
 | [#478](https://github.com/DutchJaFO/Quotinator/issues/478) | A reseed recommendation cannot say what a reseed would load, and resolves itself when it loads nothing | Planning | T1 ⬜ T2 ⬜ | none |
@@ -175,7 +174,6 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #472 ─── (none): Waiting for release
 #462 ─── soft-relates to #329, #331, #543: Waiting for release
 #473 ─── (none); blocks #501: Planning
-#475 ─── (none); soft-relates to #406, #445: Planning
 #476 ─── (none): Planning
 #477 ─── (none): Planning
 #478 ─── (none); soft-relates to #390, #476: Planning
@@ -305,13 +303,12 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 77 | **#416** | Planning |
 | 78 | **#430** | Planning |
 | 79 | **#431** | Planning |
-| 80 | **#475** | Planning |
-| 81 | **#476** | Planning |
-| 82 | **#477** | Planning |
-| 83 | **#478** | Planning |
-| 84 | **#479** | Planning |
-| 85 | **#480** | Planning |
-| 86 | **#534** ✅ | Waiting for release |
+| 80 | **#476** | Planning |
+| 81 | **#477** | Planning |
+| 82 | **#478** | Planning |
+| 83 | **#479** | Planning |
+| 84 | **#480** | Planning |
+| 85 | **#534** ✅ | Waiting for release |
 
 ---
 
