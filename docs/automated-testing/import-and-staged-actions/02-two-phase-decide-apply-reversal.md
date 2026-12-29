@@ -7,114 +7,117 @@
 
 ## Preconditions
 
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so the only
+quote in it is this test's own, from [`review-quote.json`](fixtures/review-quote.json).
+
 A batch applied entirely through the staged review → decide → apply flow, that is, via
 `POST /import/actions/apply` directly, **not** `POST /import`'s own single-shot path. The distinction is
 the whole subject: only the staged path exhibited the defect.
-
-The steps below stage that batch themselves rather than borrowing one, so this document runs alone.
 
 ## Determinism
 
 - **Every pending action must be decided before `apply`.** With any left undecided, `apply` returns
   `422` by design and the reversal is never reached: a real failure would be indistinguishable from
-  an incomplete setup.
+  an incomplete setup. The batch holds exactly one, and step 3 confirms none is left.
 - The batch must have been applied through `/import/actions/apply`, not `/import`. Applying via the
   single-shot path exercises a different code route and would not have shown the original bug.
-- **The status codes are the whole assertion, and that is deliberate.** The defect was
-  `Import_Batch.Status` never being set to `Applied` by the staged path, and `reverse` rejecting the
-  batch as a result. A regression shows up directly as the status code, so no separate read-back is
-  needed here.
-- **`preview=true` returning `200` is not a claim that it changed nothing**: nothing in this run reads
-  state before and after the preview. It is asserted only as "the preview route answers"; if the
-  no-side-effect guarantee ever needs proving, that is a read-back this document does not currently have.
+- **The decision is `replace`, so the batch changes the quote's text.** A batch decided with `keep` writes
+  nothing, and its reversal would then have nothing to restore. The text is read after the apply, after the
+  preview and after the reversal, so each status code is matched by what it did.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-02 --port 18602
-$key  = @{'X-Api-Key' = 'smoketest'}
-$base = "http://localhost:18602/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-02-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-02 --port 18602 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18602/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\stored.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\stored.json --equals summary.imported=1
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: the container is up, and its one quote is stored.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** every step below calls this container. Stop.
 
 ### 2. Stage a batch under `review`
 
-```powershell
-$fixture = Join-Path $env:TEMP "qt-import-02-fixture"
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports $fixture | Out-Null
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-              --file (Join-Path $fixture "conflicting.json") --duplicate-resolution review --expect 202 `
-            | ConvertFrom-Json).batchId
-$batchId
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18602/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json --duplicate-resolution review --expect 202 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json --not-empty batchId
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18602/api/v1/import/actions?status=pending&batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending.json --length-equals items=1 --equals items.0.entityType=Quote --not-empty items.0.id
 ```
 
-**Expected:** `202` and a non-empty `batchId`: every step below is scoped to it.
+**Expected:** every command exits `0`: the import answers `202` with a `batchId`, and that batch holds one
+pending action, for the quote.
 
-**Until #411 this step staged the curated file**, which since #373 stages nothing against a database
-seeded from it and answers `200`. The suite's conflict fixture re-states a bundled quote with different
-text, so it always leaves an action pending.
+**On failure:** with nothing pending, the steps below would decide and apply a batch that changes nothing.
+Stop.
 
-**On failure:** an empty value means nothing staged, and each step below would then act on no batch at
-all while still returning plausible-looking codes. Stop.
+### 3. Decide it, then confirm none is left
 
-### 3. List this batch's pending actions
-
-```powershell
-(Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batchId&pageSize=0").totalCount
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18602/api/v1/import/actions/{id}/decide" --value id=C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending.json#items.0.id --out C:\repos\Quotinator\.claude\temp\qt-import-02-out\decide-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\decide-url.txt --json-file docs/automated-testing/import-and-staged-actions/fixtures/decide-replace.json --expect 204 --status
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\pending-after.json --length-equals items=0
 ```
 
-**Expected:** a non-zero count, the actions this batch staged, which step 4 must decide in full.
+**Expected:** every command exits `0`: the decision is accepted and nothing is pending any more.
 
-### 4. Decide every one of them, then confirm none is left
+**On failure:** with an action still pending, `apply` returns `422` by design and the reversal below is
+never reached, so a genuine failure would be indistinguishable from an incomplete setup. Stop.
 
-```powershell
-foreach ($id in (Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batchId&pageSize=0").items.id) {
-  Invoke-RestMethod -Method Post -Uri "$base/import/actions/$id/decide" `
-    -Headers $key -ContentType 'application/json' -Body '{"quoteText":{"choice":"keep"}}' | Out-Null
-}
-(Invoke-RestMethod "$base/import/actions?status=pending&batchId=$batchId&pageSize=0").totalCount
+### 4. Apply through the staged path
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18602/api/v1/import/actions/apply?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-02-out\apply-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\apply-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18602/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-applied.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-applied.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json#quotes.0.quote
 ```
 
-**Expected:** `0`.
+**Expected:** every command exits `0`: the apply answers `200` and the quote has the staged text.
 
-**On failure:** with any action still pending, `apply` returns `422` by design and the reversal below is
-never reached, so a genuine failure would be indistinguishable from an incomplete setup, which is the
-trap this confirmation exists to close. Stop and decide the remainder.
+**On failure:** with the first text still there, nothing was applied and there is nothing to reverse. Stop.
 
-### 5. Apply through the staged path
+### 5. Preview the reversal
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/apply?batchId=$batchId" --expect 200 --status
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18602/api/v1/import/actions/reverse?batchId={id}&preview=true" --value id=C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-02-out\preview-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\preview-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18602/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-previewed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-previewed.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json#quotes.0.quote
 ```
 
-**Expected:** `200`.
+**Expected:** every command exits `0`: the preview answers `200`, never the `422` #177 reported, and the
+quote still has the staged text.
 
-### 6. Preview the reversal
+**On failure:** a `422` is the defect; see *Observed effect*. The first text means the preview reversed the
+batch. Stop.
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$batchId&preview=true" --expect 200 --status
+### 6. Reverse the batch
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18602/api/v1/import/actions/reverse?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-02-out\staged.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-02-out\reverse-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-02-out\reverse-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18602/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-reversed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-02-out\quote-reversed.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json#quotes.0.quote
 ```
 
-**Expected:** `200`, never the `422` this issue reported.
+**Expected:** every command exits `0`: the reversal answers `200`, never the `422` #177 reported, and the
+quote has its first text back.
 
-### 7. Reverse the batch
-
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$batchId" --expect 200 --status
-```
-
-**Expected:** `200`, never the `422` this issue reported.
+**On failure:** a `422` is the defect; see *Observed effect*. A `200` with the staged text still there means
+the reversal was accepted and undid nothing.
 
 ## Observed effect
+
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed. The conflict staged
+one pending action. The apply changed the quote's text, the preview answered `200` and left it, and the reversal
+answered `200` and put the first text back.
 
 The original defect: a batch applied entirely through the staged flow never had its own
 `Import_Batch.Status` set to `Applied`, so `POST /import/actions/reverse` always rejected it with a bare
@@ -127,24 +130,23 @@ added elsewhere.
 
 ## Canary
 
-Build the commit before [#177](https://github.com/DutchJaFO/Quotinator/issues/177)'s first code
-change, under a distinct tag, and run steps 2 to 7 against it. Reversing a batch that was applied
-through the staged path is what #177 added, so step 7 refuses it there.
+Build `199a2b79~1`, the commit before [#177](https://github.com/DutchJaFO/Quotinator/issues/177)'s fix,
+under a distinct tag, and run steps 1 to 6 against it. Reversing already exists there, but a batch applied
+through the staged path is never recorded as applied, so steps 5 and 6 are refused with `422`.
 
-**Step 6 previews the reversal before step 7 performs it, and the pair is the control.** A preview
-that reports nothing to undo and a reversal that undoes nothing read alike from the outside, so the
-preview's own count is what makes step 7's result attributable. Step 4 plays the same role earlier:
-every action decided, and then confirmed that none is left, rather than inferring it from the apply
-succeeding.
+Steps 2 to 4 are expected to pass on both builds. They are what keeps the refusal about reversal rather than
+about a batch that never applied.
 
-Steps 2 and 5 are expected to pass on both builds, since staging and applying predate #177. They are
-what keeps step 7's refusal about reversal rather than about a batch that never applied.
+**Where the canary has been run, 2026-12-26.** Against `199a2b79~1`, steps 1 to 4 passed. The preview and the
+reversal both answered `422`, and the quote kept the staged text.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-02
-Remove-Item -LiteralPath $fixture -Recurse -Force
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-02
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-02-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

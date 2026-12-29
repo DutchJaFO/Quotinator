@@ -297,12 +297,16 @@ internal static partial class AutomatedTestingSuite
     }
 
     /// <summary>
-    /// The fenced code blocks that are not PowerShell, and the constructs inside a PowerShell fence
-    /// that no Windows PowerShell session provides.
+    /// The fenced code blocks that name a shell, PowerShell included, and the shell logic inside a fence
+    /// of any label.
     /// </summary>
+    /// <remarks>
+    /// ADR 010: a step is a single command, and any logic beyond that is C#. A fence that names a shell
+    /// invites that shell's variables and pipes, so commands are written in an unlabelled fence.
+    /// </remarks>
     /// <param name="documents">The documents to check, the index included.</param>
     /// <returns>One line per finding, ordered.</returns>
-    public static List<string> CodeBlocksThatAreNotPowerShell(IReadOnlyList<SuiteDocument> documents)
+    public static List<string> CodeBlocksThatCarryAShell(IReadOnlyList<SuiteDocument> documents)
     {
         if (documents.Count == 0)
             return [NoDocumentsSupplied];
@@ -324,12 +328,10 @@ internal static partial class AutomatedTestingSuite
                 if (ShellFenceLanguages.Contains(block.Language))
                 {
                     failures.Add(
-                        $"{document.Path}:{fenceLine}: fence names {block.Language}, not powershell");
+                        $"{document.Path}:{fenceLine}: fence names {block.Language}; write single commands in an unlabelled fence");
                 }
-                else if (block.Language == "powershell")
-                {
-                    failures.AddRange(UnixOnlyConstructs(document.Path, block));
-                }
+
+                failures.AddRange(ShellLogic(document.Path, block));
             }
         }
 
@@ -659,28 +661,28 @@ internal static partial class AutomatedTestingSuite
 
     #endregion
 
-    #region PowerShell constructs
+    #region Shell constructs
 
-    /// <summary>Fence languages that name a shell this suite does not run.</summary>
+    /// <summary>Fence languages that name a shell. No step is written in one.</summary>
     internal static readonly HashSet<string> ShellFenceLanguages =
-        [with(StringComparer.OrdinalIgnoreCase), "bash", "sh", "shell", "zsh"];
+        [with(StringComparer.OrdinalIgnoreCase), "powershell", "pwsh", "ps1", "bash", "sh", "shell", "zsh"];
 
     /// <summary>
-    /// Each entry pairs a construct no Windows PowerShell session provides with what to write instead,
-    /// so a failure tells the reader the fix rather than only the fault.
+    /// Each entry pairs a Unix shell construct with the suite's own way to do the same, so a failure tells
+    /// the reader the fix rather than only the fault.
     /// </summary>
     private static readonly (string Construct, string Instead)[] UnixOnlyShellConstructs =
     [
         ("MSYS_NO_PATHCONV", "nothing: it is a Git Bash workaround with nothing to work around here"),
-        ("/dev/null",        "$null, or | Out-Null"),
-        ("curl ",            "Invoke-RestMethod, or scripts/testing/http.csx"),
-        ("curl.exe",         "Invoke-RestMethod, or scripts/testing/http.csx"),
-        ("grep",             "Select-String, and to count, [regex]::Matches(...).Count"),
-        ("cut -d",           "a property on the object ConvertFrom-Json returns"),
-        ("wc -l",            "Measure-Object, or .Count on a parsed response"),
-        ("; do",             "foreach (...) { ... }"),
-        ("; done",           "foreach (...) { ... }"),
-        ("<<'",              "a here-string: @'...'@"),
+        ("/dev/null",        "the command without the redirect"),
+        ("curl ",            "scripts/testing/http.csx"),
+        ("curl.exe",         "scripts/testing/http.csx"),
+        ("grep",             "TestProbe json on a saved response, or TestProbe log for a container's log"),
+        ("cut -d",           "TestProbe json with the field's path"),
+        ("wc -l",            "TestProbe json --length-equals or --line-count"),
+        ("; do",             "one command per line, or a TestProbe option that repeats"),
+        ("; done",           "one command per line, or a TestProbe option that repeats"),
+        ("<<'",              "a committed fixture file"),
     ];
 
     /// <summary>
@@ -691,33 +693,33 @@ internal static partial class AutomatedTestingSuite
     /// </summary>
     private static readonly (string Construct, string Instead)[] UnixOnlyShellCommands =
     [
-        ("until", "http.csx --wait-for, or while (...) { Start-Sleep 1 }"),
-        ("export", "$env:NAME = 'value'"),
+        ("until", "http.csx --wait-for, or TestProbe wait-field"),
+        ("export", "docker run -e NAME=value on the command that needs it"),
         ("sed", "nothing: ADR 010 forbids it outright"),
         ("awk", "nothing: ADR 010 forbids it outright"),
     ];
 
     /// <summary>
-    /// A fence carrying <c>sh -c</c> runs its payload inside a Linux container, so the Unix forms in it
-    /// are correct rather than left over. The exemption is the whole fence, because a continuation
-    /// splits one such command across lines.
+    /// The shell logic in a fence, whatever its label. A <c>sh -c</c> command runs its payload inside a
+    /// Linux container, so the Unix forms in it are correct rather than left over; only that line is
+    /// exempt, since a step's commands are one per line and the ones around it run outside the container.
     /// </summary>
     /// <param name="path">The document's path, for the failure line.</param>
-    /// <param name="block">The PowerShell fence to read.</param>
+    /// <param name="block">The fence to read.</param>
     /// <returns>One line per construct found.</returns>
-    private static IEnumerable<string> UnixOnlyConstructs(string path, FencedBlock block)
+    private static IEnumerable<string> ShellLogic(string path, FencedBlock block)
     {
-        if (block.Lines.Any(l => l.Contains("sh -c", StringComparison.Ordinal)))
-            yield break;
-
         for (int i = 0; i < block.Lines.Count; i++)
         {
+            if (block.Lines[i].Contains("sh -c", StringComparison.Ordinal))
+                continue;
+
             int number = block.FirstLineNumber + i;
 
             foreach ((string construct, string instead) in UnixOnlyShellConstructs)
             {
                 if (block.Lines[i].Contains(construct, StringComparison.Ordinal))
-                    yield return $"{path}:{number}: `{construct.Trim()}` is not PowerShell; use {instead}";
+                    yield return $"{path}:{number}: `{construct.Trim()}` is shell logic; use {instead}";
             }
 
             string command = block.Lines[i].TrimStart();
@@ -725,15 +727,15 @@ internal static partial class AutomatedTestingSuite
             foreach ((string construct, string instead) in UnixOnlyShellCommands)
             {
                 if (command.StartsWith($"{construct} ", StringComparison.Ordinal))
-                    yield return $"{path}:{number}: `{construct}` is not PowerShell; use {instead}";
+                    yield return $"{path}:{number}: `{construct}` is shell logic; use {instead}";
             }
 
-            // `for` is the one shared spelling: PowerShell's own loop opens a parenthesis where bash's
-            // names a variable, so only the bash form is a finding.
+            // A page script's loop opens a parenthesis where bash's names a variable, so only the bash form
+            // is a finding.
             if (command.StartsWith("for ", StringComparison.Ordinal)
                 && !command.StartsWith("for (", StringComparison.Ordinal))
             {
-                yield return $"{path}:{number}: bash `for ... in` is not PowerShell; use foreach (...) {{ ... }}";
+                yield return $"{path}:{number}: bash `for ... in` is shell logic; use one command per line, or a TestProbe option that repeats";
             }
 
             // Windows PowerShell 5.1 gives a single PSCustomObject no Count property, so a filter that
@@ -743,9 +745,57 @@ internal static partial class AutomatedTestingSuite
                 && block.Lines[i].Contains(".Count", StringComparison.Ordinal)
                 && !block.Lines[i].Contains("@(", StringComparison.Ordinal))
             {
-                yield return $"{path}:{number}: a filtered .Count needs @(...) around it, "
-                    + "or it reports blank for exactly one match";
+                yield return $"{path}:{number}: a filtered .Count reports blank for exactly one match; "
+                    + "use TestProbe json --where with --length-equals";
             }
+
+            foreach ((string construct, string instead) in PowerShellLogic(block.Language, block.Lines[i]))
+                yield return $"{path}:{number}: `{construct}` is shell logic; use {instead}";
+        }
+    }
+
+    /// <summary>
+    /// Fence languages that spell a loop, a <c>;</c> or a <c>|</c> as a shell does and mean their own: a page
+    /// script, and the index's document template. Only what no language but PowerShell spells is reported
+    /// in them.
+    /// </summary>
+    private static readonly HashSet<string> SharedSpellingFenceLanguages =
+        [with(StringComparer.OrdinalIgnoreCase), "js", "markdown"];
+
+    /// <summary>
+    /// The PowerShell logic in one line, at most one finding of each kind, so a fence that only loses its
+    /// label still reads as unconverted.
+    /// </summary>
+    /// <remarks>
+    /// A quoted argument's text is not shell logic, so quoted text is left out. The exception is a variable:
+    /// PowerShell expands one inside double quotes, so only single-quoted text is left out there.
+    /// </remarks>
+    /// <param name="language">The fence's label; empty where it has none.</param>
+    /// <param name="line">The line to read.</param>
+    /// <returns>Each construct as written, paired with the suite's own way to do the same.</returns>
+    private static IEnumerable<(string Construct, string Instead)> PowerShellLogic(string language, string line)
+    {
+        string unquoted = QuotedText().Replace(line, "");
+        string expanded = QuotedText().Replace(line, quoted => quoted.Value[0] == '\'' ? "" : quoted.Value);
+
+        List<(Match Found, string Instead)> readings =
+        [
+            (PowerShellVariable().Match(expanded), "the value itself, or a file one command writes and the next reads"),
+            (PowerShellCmdlet().Match(unquoted), "a TestProbe command, or scripts/testing/http.csx for a request"),
+            (PowerShellTypeLiteral().Match(unquoted), "a TestProbe option"),
+            (PowerShellContinuation().Match(unquoted), "the whole command on one line"),
+        ];
+
+        if (!SharedSpellingFenceLanguages.Contains(language))
+        {
+            readings.Add((ScriptBlock().Match(unquoted), "one command per line, or http.csx --wait-for or TestProbe wait-field to wait"));
+            readings.Add((CommandSeparator().Match(unquoted), "one command per line, passing data through a file"));
+        }
+
+        foreach ((Match found, string instead) in readings)
+        {
+            if (found.Success)
+                yield return (found.Groups["construct"].Value, instead);
         }
     }
 
@@ -860,6 +910,49 @@ internal static partial class AutomatedTestingSuite
     #endregion
 
     #region Patterns
+
+    /// <summary>One quoted argument, in either quote, read left to right so one kind can hold the other.</summary>
+    [GeneratedRegex("""
+        "[^"]*"|'[^']*'
+        """)]
+    private static partial Regex QuotedText();
+
+    /// <summary>A variable, with or without a scope, or a subexpression.</summary>
+    [GeneratedRegex(@"(?<construct>\$\(|\$(?:\w+:)?[A-Za-z_]\w*)")]
+    private static partial Regex PowerShellVariable();
+
+    /// <summary>
+    /// A cmdlet where a command can begin, by the verbs PowerShell uses. The position and the verb keep
+    /// <c>test-env.csx</c> and a value such as <c>new-item</c> out, and the colon a header's name.
+    /// </summary>
+    [GeneratedRegex(
+        @"(?:^|[|;({&])\s*(?<construct>(?:Add|Clear|Compare|Convert|ConvertFrom|ConvertTo|Copy|Expand|Export|ForEach"
+        + @"|Format|Get|Group|Import|Invoke|Join|Measure|Move|New|Out|Push|Pop|Read|Remove|Rename|Resolve|Select"
+        + @"|Set|Sort|Split|Start|Stop|Tee|Test|Wait|Where|Write)-[A-Za-z]{3,}\b)(?!\s*:)",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex PowerShellCmdlet();
+
+    /// <summary>A .NET type used as a value, such as <c>[regex]::</c>.</summary>
+    [GeneratedRegex(@"(?<construct>\[[\w.]+\]::)")]
+    private static partial Regex PowerShellTypeLiteral();
+
+    /// <summary>A backtick that carries a command over to the next line.</summary>
+    [GeneratedRegex(@"\s(?<construct>`)\s*$")]
+    private static partial Regex PowerShellContinuation();
+
+    /// <summary>A loop, a condition or another script block, where a command can begin.</summary>
+    [GeneratedRegex(
+        @"(?:^|[|;}])\s*(?<construct>(?:(?:if|elseif|else|while|until|for|foreach|switch|do|try|catch|finally"
+        + @"|function\s+[\w-]+)\s*|&\s*(?=\{))[({])",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex ScriptBlock();
+
+    /// <summary>
+    /// A pipe, a command separator or a redirect. A placeholder such as <c>&lt;name&gt;</c> is not a
+    /// redirect, so one counts only after whitespace.
+    /// </summary>
+    [GeneratedRegex(@"(?<construct>\|\|?|&&|;|(?<=\s)\d?>>?(?![=>]))")]
+    private static partial Regex CommandSeparator();
 
     /// <summary>A document's <c># </c> title line.</summary>
     [GeneratedRegex(@"^#\s+[^#\s].*$", RegexOptions.Multiline)]

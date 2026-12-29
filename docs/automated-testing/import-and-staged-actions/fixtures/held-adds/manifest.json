@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "base.json", "name": "test/base", "duplicateResolution": { "default": "newest-wins" } },
+    { "file": "variants.json", "name": "test/variants", "duplicateResolution": { "default": "review" }, "ruleFile": "variants-rules.json" }
+  ]
+}

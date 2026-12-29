@@ -1,0 +1,22 @@
+{
+  "quotes": [
+    {
+      "id": "a4090001-0000-4000-8000-00000000000a",
+      "quote": "A stored line of the casing document.",
+      "originalLanguage": "en",
+      "source": "Xyzzycasing Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a4090002-0000-4000-8000-00000000000b",
+      "quote": "The stored control line.",
+      "originalLanguage": "en",
+      "source": "Xyzzycasing Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    }
+  ]
+}

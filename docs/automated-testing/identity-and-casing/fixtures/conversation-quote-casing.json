@@ -1,0 +1,23 @@
+{
+  "quotes": [
+    {
+      "id": "f0abc210-0000-4000-8000-000000000211",
+      "quote": "A test line that a conversation refers to in another casing.",
+      "originalLanguage": "en",
+      "source": "Xyzzyline Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "conversations": [
+    {
+      "id": "f0abc210-0000-4000-8000-000000000212",
+      "description": "Xyzzyline exchange",
+      "lines": [
+        { "order": 1, "type": "quote", "quoteId": "F0ABC210-0000-4000-8000-000000000211" }
+      ]
+    }
+  ]
+}

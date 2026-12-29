@@ -1,0 +1,25 @@
+{
+  "quotes": [
+    {
+      "id": "a0000003-0000-4000-8000-000000000003",
+      "quote": "A line of the first film, spoken by another character.",
+      "originalLanguage": "en",
+      "source": "Xyzzycharacter Harbour",
+      "date": "1980",
+      "character": "Lookout (Smoke Test)",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    },
+    {
+      "id": "a0000004-0000-4000-8000-000000000004",
+      "quote": "A line of the second film, spoken by nobody named.",
+      "originalLanguage": "en",
+      "source": "Xyzzycharacter Lighthouse",
+      "date": "1975",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}

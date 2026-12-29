@@ -7,294 +7,206 @@
 
 ## Preconditions
 
-**Beyond the profile.** The Upgraded prior image is the **published
-`ghcr.io/dutchjafo/quotinator:1.8.3` tag**: the migration path must be exercised against a database
-created by the last published release, never an accumulated dev database, which is this test's ADR 009
-check as much as its own. Two app containers of this test's own share one bind-mounted directory:
-`qt-notif-02-183` (the released image, **no published port**) and `qt-notif-02-current` (the current build,
-publishing `18502`).
+**Beyond the profile.** The Upgraded prior image is the **published `ghcr.io/dutchjafo/quotinator:1.8.3` tag**: the
+migration path must be exercised against a database the last published release created, never an accumulated dev
+database, which is this test's ADR 009 check as much as its own. One container name, `qt-notif-02`, publishing `18502`,
+over one bind directory: first the released image, then the current build. Both run with
+`Quotinator__IncludeDefaultSources=false`, since nothing here is about quotes.
 
-Every command here was run for real; the expected values below are observed output, not predictions.
+**The build under test reports a different version than the database it upgrades.** Development carries the milestone's
+target version with an `-alpha` suffix from milestone start (see `docs/workflow/checklist.md`'s *Version during
+development*). With both equal, *records who wrote a row* and *echoes whatever is running* read the same, so step 1
+checks the difference before anything rests on it.
 
-**The database is read with `Quotinator.Tools.DbInspector`, from the host.** That is a change from how
-this document read it before, and the reason the old note against it no longer applies: it warned that
-.NET resolves `/tmp/x` to `C:\tmp\x` while `docker -v` resolves it to `%TEMP%\x`, so a host-side query
-silently read nothing, **which looks exactly like a passing check**. The bind path below is an
-absolute Windows path built from `$PWD`, so there is only one directory and nothing translates it.
-Measured 2026-08-26: DbInspector reads the live, WAL-mode file the running container is writing to.
-
-What that removes is worth stating, because the alternative was costly: each query used to run in a
-throwaway `alpine` container that installed `sqlite3` **over the network** first, and the SQL had to be
-nested three quoting levels deep. This document itself recorded that the nesting had already broken the
-query outright in both shells.
-
-**The build under test reports a different version than the database it upgrades, and that is the
-normal case.** Development carries the milestone's target version with an `-alpha` suffix from
-milestone start (see `docs/workflow/checklist.md`'s *Version during development*) so a build
-upgrading a v1.8.3 database records its own row alongside the one already there. **Two rows is the
-expected answer**, and the second is the running build's own.
-
-**This document expected exactly one row until #339's full run, and that was a symptom rather than a
-rule.** While development shared the released version number, `AppVersionTracker.RecordCurrentAsync`,
-which appends only if new, found a `Quotinator.Api | 1.8.3` row already present and recorded nothing, so the
-running build left no trace at all. Worse for this test specifically, **both notifications then
-reported the same `WrittenBy`**, which is exactly what provenance must not do: the assertion could not
-tell *records who wrote a row* from *echoes whatever is running*.
-
-Measured after the version moved to `1.9.0-alpha`: the #279 announcement resolves to
-`Quotinator.Api 1.8.3` and the what's-new row to `Quotinator.Api 1.9.0-alpha`. That contrast is the
-point of the test and only exists when the versions differ.
-
-**Compare against `Directory.Build.props`, never against a literal.** The version moves every
-milestone; what stays true is that the running build's version appears as the last row and that the
-announcement is attributed to the release that shipped it.
-
-[`05-legacy-notification-provenance.md`](05-legacy-notification-provenance.md) needed the two to differ
-badly enough that it edited `Directory.Build.props` and rebuilt the image to manufacture it. With the
-development version now genuinely distinct, that edit is no longer necessary there either.
+[`05-legacy-notification-provenance.md`](05-legacy-notification-provenance.md) reads the same version history to prove
+that only a database that really ran 1.8.3 gets a 1.8.3 row. This document proves who the announcement and the migration
+notifications are attributed to.
 
 ## Determinism
 
-- **The v1.8.3 container publishes no port**, so neither HTTP poll applies: it waits on its own log
-  instead. The current build publishes `18502` and polls health.
-- **Do not assert how many migrations ran or which versions were involved.** Those numbers move every
-  milestone and are consolidated before release. What is verified is that replay from a genuinely
-  released database completes.
-- **Do not transcribe the content hash as a literal.** It is recomputed whenever the announcement's
-  wording changes, so a pasted expected value goes stale the first time anyone edits it. Read the row
-  and confirm the fields are present and self-consistent.
-- The dedupe check compares `totalCount` **before and after a restart** rather than against a fixed
-  number; see the note below for why that does not breach the no-counts rule.
-
-**Why comparing a total is legitimate here.** This is the one place a *total* is the right thing to
-read, and it does not breach the no-counts rule: nothing here expects a particular number, only that
-the number does not change across a restart. Comparing the total rather than one notification is
-deliberately stronger: it catches *any* producer duplicating itself, including one added after this
-was written. **Do not replace it with a specific expected count, and do not narrow it to a single
-notification.**
+- **The announcement is waited for, not assumed.** 1.8.3 writes it during its own startup, and it is the only
+  notification that release writes on a healthy start, so its first row is the announcement. Step 1 then asserts the
+  text.
+- **No migration count or schema version is asserted.** They move every milestone. What is verified is that replay from
+  a released database completes and leaves the schema a fresh install has.
+- **The content hash is not transcribed.** It is recomputed whenever the announcement's wording changes.
+- **The running version is read from `Directory.Build.props`, never written here.**
+- **A total is compared only with itself.** Step 5 requires that the number of notifications does not change across a
+  restart, which catches any producer duplicating itself, including one added later. No particular number is expected.
+- **The database is read only while the container is stopped.** Steps 4 and 5 read it because no endpoint returns the
+  version that wrote a notification, or the version history, until
+  [#549](https://github.com/DutchJaFO/Quotinator/issues/549).
+- **The log is read before every stop**, and after a stop only from a mark taken once the container has stopped.
 
 ## Steps
 
-### 1. Seed a genuine v1.8.3 database
+### 1. Create the released database and wait for its announcement
 
-```powershell
-$dataDir = "$PWD\.claude\temp\qt-notif-02-data"
-# A folder left by an earlier run still holds its database, and the container would start against it.
-if (Test-Path $dataDir) { Remove-Item -LiteralPath $dataDir -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
-
-docker pull ghcr.io/dutchjafo/quotinator:1.8.3
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-02-183 `
-  --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind $dataDir
-
-while (-not (docker logs qt-notif-02-183 2>&1 | Select-String -SimpleMatch 'Quotinator ready')) { Start-Sleep 1 }
-docker logs qt-notif-02-183 2>&1 | Select-String -SimpleMatch 'baseline'
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-02-183 --bind $dataDir
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-02-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-02-out --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-02-data --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-02-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-02 --port 18502 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-02-data --env Quotinator__IncludeDefaultSources=false
+dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url "http://localhost:18502/api/v1/notifications?pageSize=0" --field items.0.type --in warning --out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released.json --contains items.0.message=GetAllImportBatches --not-empty items.0.id --absent items.0.title --absent items.0.metadata
+dotnet script scripts/testing/http.csx -- --url http://localhost:18502/api/v1/version --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released-version.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released-version.json --equals version=1.8.3
 ```
 
-**Expected:** v1.8.3 reports `schema created at baseline`, the released schema this upgrade starts from.
+**Expected:** every command exits `0`: the release is `1.8.3`, and it has written the announcement as text alone, with no
+title and no metadata.
 
-**On failure:** no baseline line, or a container that never reaches `Quotinator ready`, means the
-released database was never created: everything below would then be read from an empty or partial
-file, which looks exactly like a passing check. Stop.
+**On failure:** the upgrade would start from something other than a released database holding that announcement, and
+every step below would read an unrelated state. Stop.
 
 ### 2. Start the current build against that database
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-02-current --port 18502 `
-  --image quotinator:local --bind $dataDir
-
-docker logs qt-notif-02-current 2>&1 | Select-String -SimpleMatch 'pending', 'schema updated', 'Quotinator ready'
-$applyingAtStep2 = ([regex]::Matches((docker logs qt-notif-02-current 2>&1 | Out-String), 'applying .* pending')).Count
+```
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-02 --port 18502 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-02-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url http://localhost:18502/api/v1/version --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\version.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\version.json --equals-xml version=Directory.Build.props#Version --not-equals-json version=C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released-version.json#version
+dotnet script scripts/testing/http.csx -- --url http://localhost:18502/api/v1/admin/database/integrity --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\integrity.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\integrity.json --equals databases.0.isIntact=true --length-equals databases.0.differences=0 --equals databases.1.isIntact=true --length-equals databases.1.differences=0
 ```
 
-**Expected:** the current build reports `applying … pending "Data" migration(s)` followed by
-`schema updated`, and reaches `Quotinator ready`. **No exception.**
+**Expected:** every command exits `0`: the current build reports healthy on the released database, its version differs
+from 1.8.3, and both databases are intact and match the schema a fresh install has.
 
-`reenter` rather than `create`: this run must find the v1.8.3 database step 1 left behind, and that
-distinction is the entire subject of the test.
+**On failure:** a version equal to 1.8.3 means the provenance checks below cannot tell the two builds apart. Stop.
 
-### 3. Read the stored payload and its provenance
+### 3. Read the announcement's payload
 
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db "$dataDir\quotinatordata.db" `
-  --sql "SELECT n.Title, n.MetadataKind, n.Metadata, v.Application || ' ' || v.Version AS WrittenBy FROM System_Notification n LEFT JOIN System_AppVersion v ON v.Id = n.AppVersionId"
+```
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\upgraded.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\upgraded.json --where items:metadataKind=announcement --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released.json#items.0.id --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameTitle --equals items.0.metadata.announcement=GetAllImportBatches --equals items.0.metadata.releaseState=Released --equals items.0.metadata.version=1.8.3 --not-empty items.0.metadata.contentHash --absent items.0.metadata.Kind --absent items.0.metadata.kind
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-02-out\upgraded.json "contentHash\\\x22:\\\x22" --expect-no-text C:\repos\Quotinator\.claude\temp\qt-notif-02-out\upgraded.json "\\\x22:null"
 ```
 
-**Expected:** `MetadataKind` is `Announcement`, and `Metadata` carries the `announcement` key together
-with `releaseState`, the `version` the announcement is *about*, and a `contentHash`: the shape step 7
-describes in full. It is **not** the bare `{"announcement":"GetAllImportBatches"}` this step asked for
-until #339's full run; that expectation predated the common release fields and contradicted step 7 in
-the same document.
+**Expected:** both checks exit `0`. The row 1.8.3 wrote is still the only announcement, with the same id, and now carries a
+title and a payload stating its key, the release it is *about* (1.8.3 shipped the renames) and a content hash.
 
-**`Metadata` must not contain a `Kind` property.** Found live during #312's own T2 pass: payloads
-stored `{"announcement":"…","Kind":0}`, because `[JsonIgnore]` on an abstract base property is not
-inherited by the derived override: `System.Text.Json` reads attributes from the most-derived
-declaration. The column already records the kind, so a second copy can drift out of step with it. **No
-unit test caught this**, since round-tripping succeeded either way. Only reading the stored bytes did.
+**The payload has no `Kind` property.** Payloads once stored `{"announcement":"…","Kind":0}`, because `[JsonIgnore]` on an
+abstract base property is not inherited by the derived override. `metadataKind` already records the kind, and a second
+copy can drift out of step with it.
 
-**`WrittenBy` differs between the two rows, and that is the assertion.** The #279 announcement resolves
-to `Quotinator.Api 1.8.3`, the release that shipped it, while any row written during this startup
-resolves to the running build's own version, `1.9.0-alpha` when measured. The FK genuinely joins rather
-than being written null or dangling, *and* provenance records who wrote each row rather than echoing
-whoever is running now. With both versions equal those two claims are indistinguishable, which is what
-the Preconditions section is about.
+**No payload holds a property set to `null`**, so a reader never has to decide what an explicit `null` meant. A payload is
+returned as a JSON string, so its quotes arrive as `\"`; `\\\x22` matches that pair. The first pattern, a `contentHash`
+written the same way, is the control: it shows the second could have matched.
 
-### 4. Read the append-only version history
+### 4. Read who wrote each notification, and the version history
 
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db "$dataDir\quotinatordata.db" `
-  --sql "SELECT Application, Version, SequenceNumber FROM System_AppVersion ORDER BY SequenceNumber"
-(Select-Xml -Path Directory.Build.props -XPath '//Version').Node.InnerText
-
-docker restart qt-notif-02-current
-dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/health" --wait-for 200 --status
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db "$dataDir\quotinatordata.db" `
-  --sql "SELECT COUNT(*) AS RowsAfterRestart FROM System_AppVersion"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-notif-02
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --mark C:\repos\Quotinator\.claude\temp\qt-notif-02-out\first-stop.mark
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-02-data\quotinatordata.db --sql "SELECT DISTINCT v.Application, v.Version FROM System_Notification n LEFT JOIN System_AppVersion v ON LOWER(v.Id) = LOWER(n.AppVersionId) WHERE n.MetadataKind = 'Announcement'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\announcement-writer.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\announcement-writer.json --equals 0.Application=Quotinator.Api --equals 0.Version=1.8.3 --absent 1
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-02-data\quotinatordata.db --sql "SELECT DISTINCT v.Application, v.Version FROM System_Notification n LEFT JOIN System_AppVersion v ON LOWER(v.Id) = LOWER(n.AppVersionId) WHERE n.MetadataKind = 'MigrationApplied'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\migration-writer.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\migration-writer.json --equals 0.Application=Quotinator.Api --equals-xml 0.Version=Directory.Build.props#Version --absent 1
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-02-data\quotinatordata.db --sql "SELECT Application, Version, SequenceNumber FROM System_AppVersion ORDER BY SequenceNumber" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\history.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\history.json --equals 0.Application=Quotinator.Api --equals 0.Version=1.8.3 --equals 0.SequenceNumber=1 --equals 1.Application=Quotinator.Api --equals-xml 1.Version=Directory.Build.props#Version --equals 1.SequenceNumber=2 --absent 2
 ```
 
-**Expected:** two rows: `Quotinator.Api | 1.8.3 | 1`, then `Quotinator.Api | <the version printed
-from Directory.Build.props> | 2`. The released version sorts first and the running build is
-**appended**, never replacing it. `Application` and `Version` are separate columns, never one
-concatenated value. `RowsAfterRestart` is still `2`: recording the same application+version twice
-appends nothing, or every restart would grow the table.
+**Expected:** every command exits `0`. The announcement is attributed to 1.8.3, the release that shipped it, and every
+notification about a migration to the running build, which applied them. The history holds two rows: the released version
+first, the running build **appended**, never replacing it.
 
-**Compare the second row against `Directory.Build.props`, not a literal**, which is why the file is
-read in the same block. The value moves every milestone and the assertion is the ordering and the
-count, not the string.
+**The two attributions differ, and that is the assertion.** Provenance records who wrote each row, not whoever is running
+now. The `LEFT JOIN` keeps a notification without an attribution in the result, where it is a second row and fails the check.
 
-`SequenceNumber` is the explicit recording order. It exists because `DateCreated` is second-resolution
-and cannot separate rows written within the same second, and because SQLite's implicit `rowid` is
-reusable once a table's highest row is removed, and neither is a trustworthy answer to "which version ran
-last".
+`SequenceNumber` is the explicit recording order. `DateCreated` has a resolution of one second, and SQLite's implicit
+`rowid` can be reused, so neither answers which version ran last.
 
-### 5. Confirm dedupe is structural, not textual
+These reads stay until #549 returns both values.
 
-```powershell
-$before = (Invoke-RestMethod "http://localhost:18502/api/v1/notifications?pageSize=0").totalCount
-docker restart qt-notif-02-current
-dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/health" --wait-for 200 --status
-$after = (Invoke-RestMethod "http://localhost:18502/api/v1/notifications?pageSize=0").totalCount
-"before=$before after=$after unchanged=$($before -eq $after)"
+### 5. Restart, and confirm nothing is written twice
 
-"applying at step 2=$applyingAtStep2 now=$(([regex]::Matches((docker logs qt-notif-02-current 2>&1 | Out-String), 'applying .* pending')).Count)"
+```
+docker start qt-notif-02
+dotnet script scripts/testing/http.csx -- --url http://localhost:18502/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\restarted.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\restarted.json --greater-than totalCount=0 --equals-json totalCount=C:\repos\Quotinator\.claude\temp\qt-notif-02-out\upgraded.json#totalCount
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-02-out\first-stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-notif-02
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --mark C:\repos\Quotinator\.claude\temp\qt-notif-02-out\second-stop.mark
+dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-02-data\quotinatordata.db --sql "SELECT COUNT(*) AS Versions FROM System_AppVersion" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\history-restarted.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\history-restarted.json --equals 0.Versions=2
 ```
 
-**Expected:** `unchanged=True`. A producer runs on every startup; the history is what stops it writing
-twice. **And no repeat migration on a second start**: `now` equals `applying at step 2`, rather than
-growing with each restart.
+**Expected:** every command exits `0`. Every producer runs again on this start, and none writes a second notification.
+Recording the same application and version again appends nothing, or every restart would grow the table. A migration
+applied twice would show here too, since each one writes a notification.
 
-Compared against step 2's own count, not a literal: step 2 logs one line per migration phase that has
-work, which was two (`Data` and `App`) when measured on 2026-09-22 and moves with the schema.
+The last read stays until #549 returns the history.
 
-### 6. Confirm the old text-matching path is genuinely dead
+### 6. Confirm the old text-matching path is dead
 
-A row whose `Body` mentions `GetAllImportBatches` but whose `Metadata` is `NULL` is what the pre-#312
-suppression would have matched on. `MetadataKind` is left `NULL` too: a row with no metadata is exactly
-the shape being tested, so giving it a kind would defeat the point.
-
-**The real announcement row has to be deleted in the same edit, and without that this step cannot
-fail.** Measured 2026-08-26: inserting the legacy row while the metadata-carrying announcement is still
-present leaves the total unchanged, correctly, because structural dedupe matches the *real* row and
-suppresses a second copy whether or not text matching is also alive. The two outcomes are identical, so
-the assertion says nothing. Removing the structural row first leaves the legacy text as the only thing
-a suppressor could match on, which is the whole question.
-
-**Its translations go first.** Since #319 an announcement carries `System_NotificationTranslation`
-rows that reference it, so deleting the notification alone fails with `FOREIGN KEY constraint failed`
-and rolls the whole edit back: the announcement then never leaves, and `announcementBack=1` is read
-off the untouched original. Found 2026-09-22.
-
-Written against a **stopped** container:
-
-```powershell
-docker stop -t 15 qt-notif-02-current
-
-dotnet script scripts/testing/execute-sql.csx -- --db "$dataDir\quotinatordata.db" --sql @'
-DELETE FROM System_NotificationTranslation WHERE NotificationId IN
-  (SELECT Id FROM System_Notification WHERE MetadataKind = 'Announcement');
-DELETE FROM System_Notification WHERE MetadataKind = 'Announcement';
-INSERT INTO System_Notification (Id, Type, Title, Body, Metadata, MetadataKind, ExpiresAt, IsDismissed, DateCreated, IsDeleted) VALUES
-  ('a0000312-0000-4000-8000-000000000001','Information','Legacy text-matched row','Two API operation IDs were renamed, including GetAllImportBatches.',NULL,NULL,NULL,0,'2026-01-01 00:00:00',0);
-'@
-
-docker start qt-notif-02-current
-dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/health" --wait-for 200 --status
-
-$rows = (Invoke-RestMethod "http://localhost:18502/api/v1/notifications?pageSize=0").items
-"announcementBack=$(@($rows | Where-Object { $_.title -match 'operation IDs were renamed' }).Count)"
-"legacyRowStillThere=$(@($rows | Where-Object { $_.title -ceq 'Legacy text-matched row' }).Count)"
+```
+dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-notif-02-data\quotinatordata.db --sql-file C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\legacy-text-only-announcement.sql
+docker start qt-notif-02
+dotnet script scripts/testing/http.csx -- --url http://localhost:18502/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18502/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-02-out\legacy-text.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\legacy-text.json --where "items:title=Legacy text-matched row" --length-equals items=1 --contains items.0.body=GetAllImportBatches --absent items.0.metadata
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-02-out\legacy-text.json --where items:metadataKind=announcement --length-equals items=1 --not-equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-02-out\released.json#items.0.id
 ```
 
-**Expected:** `announcementBack=1` and `legacyRowStillThere=1`: the announcement is written again
-alongside the legacy row, because a body match no longer suppresses anything.
+**Expected:** every command exits `0`. The legacy row is there, and the announcement has been written again beside it under
+a new id, because a match on body text no longer suppresses anything.
 
-Asserted by identity rather than by a total: the totals are equal before and after here (one row
-deleted, one written), so a count could not tell re-announced from never-touched.
+[The fixture](fixtures/legacy-text-only-announcement.sql) deletes the real announcement and inserts a row whose body names
+`GetAllImportBatches` and whose metadata is empty: what the suppression before #312 would have matched on. No endpoint can
+produce that state. **The real row has to go in the same edit**, or structural dedupe suppresses a second copy whether or
+not text matching is alive, and the step could not fail. Its translations go first, because they reference it.
 
-That is the whole point of the change: #278 embedded a key in the message text and matched it with
-`Contains`, which could not distinguish `WhatsNew:v1.9.1` from `WhatsNew:v1.9.10`. Structured metadata
-replaced it, so a row carrying only the old text is no longer recognised as a duplicate.
+**On failure:** no announcement means text matching is still live somewhere, the regression this step exists to catch.
 
-**On failure:** `announcementBack=0` means text matching is still live somewhere, which is the
-regression this step exists to catch, not a setup problem.
+### 7. Nothing unexpected was thrown since the last start
 
-### 7. Confirm every payload states its release
-
-```powershell
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db "$dataDir\quotinatordata.db" `
-  --sql "SELECT Title, MetadataKind, Metadata FROM System_Notification"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-02-out\second-stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18502/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-02 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-02-out\second-stop.mark --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** the #279 announcement's payload carries its `announcement` key plus `releaseState`, the
-`version` the announcement is *about* (v1.8.3 shipped the renames) rather than the version running now, which
-the row's own `AppVersionId` records), and a `contentHash`. Confirm those are present and
-self-consistent rather than matching a transcribed literal.
-
-No payload may contain a null-valued property. An unset value is omitted, so a reader never has to
-decide what an explicit `null` was supposed to mean.
-
-A notification about no release at all, such as a schema-version overshoot, reads
-`"releaseState":"NotApplicable"` and carries no version. Borrowing the running version would make the
-same unresolved overshoot re-announce itself on every upgrade.
+**Expected:** every command exits `0`. The malformed upload is the positive control: the channel that read zero, here and
+before both stops, does record an exception.
 
 ## Observed effect
 
-Well established: the stored rows above *are* the observed effect, and the `Kind`-property defect was
-found by reading them rather than by any assertion.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`.
 
-> Editing the announcement's wording in `Program.cs` deliberately re-announces it to everyone, because
-> the producer's hash then stops matching the migration-frozen one. That is what a content hash is for
-> but it means a wording tweak is a user-visible change, not a cosmetic one.
+| Reading | Value |
+|---|---|
+| Announcement as 1.8.3 wrote it | text only: no title, no metadata |
+| The same row after the upgrade | same id; `announcement` `GetAllImportBatches`, `releaseState` `Released`, `version` `1.8.3`, `contentHash` present, no `Kind` |
+| Databases | both intact, no difference |
+| Written by | the announcement `Quotinator.Api 1.8.3`; every migration notification `Quotinator.Api 1.9.0-alpha` |
+| Version history | `1.8.3` at 1, `1.9.0-alpha` at 2; still 2 rows after a restart |
+| Notifications across the restart | the same number |
+| Beside the text-only row | 1 announcement, under a new id |
+| Exceptions logged | 0 in each of the three starts, then 1 `JsonReaderException` from the malformed upload |
+
+> Editing the announcement's wording in the translation files deliberately re-announces it to everyone, unless a migration
+> restates the stored row, because the producer's content hash then stops matching the stored one. A wording tweak is a
+> user-visible change, not a cosmetic one.
 
 ## Canary
 
-Build the commit before [#312](https://github.com/DutchJaFO/Quotinator/issues/312)'s first code
-change, under a distinct tag, and run steps 2 to 7 against it.
+Build `e94e9c82`, the commit before [#312](https://github.com/DutchJaFO/Quotinator/issues/312)'s first code change, under a
+distinct tag, and run steps 1 to 3 with that image in place of `quotinator:local`. Step 2 fails on the version, which that
+commit had not raised yet, and on the integrity endpoint, which it does not have. Step 3 must fail: typed metadata is what
+#312 introduced, so no row has a `metadataKind`.
 
-Steps 3, 4 and 7 must find nothing to read: typed metadata, the append-only version history and the
-release each payload states are all what #312 introduced, so a row on that build carries title and
-body text and no provenance at all.
-
-**Step 6 is the one to watch, because it asserts that a path is dead and such a step has passed here
-for the wrong reason before.** Counted against a total it read the same number either way, with the
-real metadata-carrying announcement still present and structural dedupe suppressing the duplicate
-whether or not text matching was also alive. It now asserts by identity, with the structural row
-deleted in the same edit, which is what makes the textual path's death observable.
-
-Step 1 is the control on both builds: a genuine v1.8.3 database, so the readings are about the upgrade
-rather than about a database that was never in the released shape.
+Step 1 is the control on both builds: a genuine 1.8.3 database, so the readings are about the upgrade.
 
 Remove the container, image and worktree afterwards.
 
+**Where the canary has been run, 2026-12-25.** Failed as described: step 2 read version `1.8.3` and got `404` for the
+integrity check, and step 3 found 0 announcements by kind and no `contentHash` in the response.
+
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-02-183 --bind $dataDir
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-02-current --bind $dataDir
-Remove-Item $dataDir -Recurse -Force -ErrorAction SilentlyContinue
+```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-02 --bind C:\repos\Quotinator\.claude\temp\qt-notif-02-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-02-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-02-out
 ```
 
-`qt-notif-02-183` is already removed mid-run; it is named again here so a run abandoned partway leaves nothing
-behind. The data directory is a bind mount rather than a named volume, so removing the directory is
-what removes its data.
+**Expected:** the container and both directories are gone.

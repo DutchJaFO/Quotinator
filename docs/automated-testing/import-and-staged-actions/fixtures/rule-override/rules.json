@@ -1,0 +1,20 @@
+{
+  "rules": [
+    {
+      "entityId": "b1530002-0000-4000-8000-000000000002",
+      "existingRecord": { "quoteText": "The stored line the first rule covers." },
+      "incomingRecord": { "quoteText": "Another reading of the first covered line." },
+      "fields": [
+        { "field": "quoteText", "recordedIncomingValue": "Another reading of the first covered line.", "resolution": "Keep" }
+      ]
+    },
+    {
+      "entityId": "b1530003-0000-4000-8000-000000000003",
+      "existingRecord": { "quoteText": "The stored line the second rule covers." },
+      "incomingRecord": { "quoteText": "Another reading of the second covered line." },
+      "fields": [
+        { "field": "quoteText", "recordedIncomingValue": "Another reading of the second covered line.", "resolution": "Keep" }
+      ]
+    }
+  ]
+}

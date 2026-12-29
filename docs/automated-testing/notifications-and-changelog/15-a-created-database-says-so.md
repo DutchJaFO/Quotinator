@@ -7,8 +7,9 @@
 
 ## Preconditions
 
-**Beyond the profile, nothing.** A first boot against an empty volume *is* the trigger: it is what
-creates a database. This document imports no content of its own and introduces no defect.
+**Beyond the profile, one setting:** `Quotinator__IncludeDefaultSources=false`, so the bundled files are not
+loaded. A first boot against an empty volume *is* the trigger: it is what creates a database, whatever is then
+loaded into it. This document imports no content of its own and introduces no defect.
 
 The companion case, a migration applied to a database an earlier build created, cannot share a
 database with this one and has its own document:
@@ -34,10 +35,11 @@ companion document's count depends on.
 
 **Read the log before every stop**, per the index's *Read the log before the application stops*:
 `reenter` replaces the container, so step 1 reads its `[Runtime - Exception]` count before step 2
-re-enters.
+re-enters. Step 3 ends by uploading a malformed file, which makes the application throw, and finds that in the
+log: the positive control, showing that this build logs what it throws.
 
 **Pages are read through one browser session**, opened in step 3 once step 2's restart has been waited
-on, and closed in the cleanup after its log read and before its stop. Step 2's stop has no session open.
+on, and closed in the cleanup before its stop. Step 2's stop has no session open.
 
 ## Steps
 
@@ -45,7 +47,7 @@ on, and closed in the cleanup after its log read and before its stop. Step 2's s
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-15 --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-15
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-15 --port 18515 --image quotinator:local
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-15 --port 18515 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18515/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-15\first-start.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\first-start.json --where items:metadataKind=databasecreated --length-equals items=1 --not-empty items.0.title --not-empty items.0.body --not-empty items.0.metadata.dataSchemaVersion --not-empty items.0.metadata.appSchemaVersion
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\first-start.json --where items:metadataKind=migrationapplied --length-equals items=0
@@ -63,17 +65,15 @@ that a created database contributes none.
 ### 2. Restart the same volume, and confirm it is not announced again
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-15 --port 18515 --image quotinator:local
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-15 --port 18515 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18515/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-15\restarted.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\restarted.json --where items:metadataKind=databasecreated --length-equals items=1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\restarted.json --where items:metadataKind=migrationapplied --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** every command exits `0`: nothing thrown before the stop; still exactly one `databasecreated`,
-not two; still no `migrationapplied`; and nothing thrown by the replaced container, whose log starts with
-its own start. This startup found an existing database with nothing pending, so it had neither event to
+**Expected:** every command exits `0`: still exactly one `databasecreated`, not two; still no
+`migrationapplied`; and nothing thrown since the restart. This startup found an existing database with nothing pending, so it had neither event to
 report.
 
 **On failure:** `databasecreated=2` is a dedupe failure rather than a producer failure: the event is
@@ -92,33 +92,34 @@ dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --url http://localhost:18515/notifications --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-page.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-rows-by-kind.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\page-by-kind.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\page-by-kind.json --greater-than innerHeight=0 --equals byKind.databasecreated.rows=1 --equals byKind.databasecreated.emptyTitle=0 --equals byKind.databasecreated.titleInsideBody=0 --equals byKind.databasecreated.opensDetail=0 --equals byKind.databasecreated.extraButtons=
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --url "http://localhost:18515/notifications#Database created" --out C:\repos\Quotinator\.claude\temp\qt-notif-15\databasecreated-row.png --width 1280 --height 1400 --script-file scripts/testing/page-scripts/notification-row.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json --equals buttons=Dismiss
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-15\row.json --equals buttons=Dismiss --equals visible=true
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18515/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** both `json` commands exit `0`. The viewport has a height, or the reading was taken against
-a pane with none and says nothing (see the index's *Does the browser actually have a viewport?*). One row
+**Expected:** every command exits `0`: nothing was thrown until the malformed upload, which was. The
+viewport has a height, or the reading was taken against a pane with none and says nothing (see the index's *Does the browser actually have a viewport?*). One row
 of this kind renders; its title is non-empty and is its own element rather than repeated inside the body;
 it opens no detail, because this kind declares no detail table; it carries no button beyond `Details` and
 `Dismiss`; and its buttons are `Dismiss` alone, because nothing resolves the fact that a database was
 created.
 
-**On failure:** `opensDetail: true` contradicts
+**On failure:** an `opensDetail` above `0` contradicts
 `NotificationTableTests.EveryMetadataKind_WithItsOwnPayload_RendersWhatItDeclares`, and one of the two
 is wrong. An extra button means an action was wired to a notification that has nothing to act on.
 
 ## Observed effect
 
-**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time, the page read through one browser session opened
-in step 3 and closed in the cleanup after its log read and before its stop, with the readings below. The
-row's reading reported `visible: true`.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
 
 A first boot on an empty volume wrote one `databasecreated` notification, titled *Database created*, its
 body *No database was found, so a new one was created at data schema v30 and app schema v9. There was
 nothing to preserve.*, and its payload carrying `dataSchemaVersion = 30` and `appSchemaVersion = 9`. No
 `migrationapplied` notification was written. The restart left `databasecreated` at one. On the page, the
-row rendered with its title as its own element, no detail control and `Dismiss` as its only button, in a
-`974 x 83` rectangle against a `1400` viewport. Nothing was thrown at any read.
+row was visible against a `1400` viewport, with its title as its own element, no detail control and `Dismiss`
+as its only button. Nothing was thrown before the malformed upload, whose `JsonReaderException` was logged once.
 
 The version numbers are observed output, not assertions: they move whenever a migration is added.
 
@@ -146,12 +147,9 @@ Remove the container, image and worktree afterwards.
 ## Cleanup
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-15 --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-15\browser-session.json --close
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-15
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-15
 ```
 
-**Expected:** the `log` command exits `0`, nothing thrown before the stop, and the browser session is
-closed. The container's named volume goes
-with it, so no database survives this document, and the output directory is removed.
+**Expected:** the browser session is closed, and the container, its volume and the output directory are gone.

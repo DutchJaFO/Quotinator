@@ -1,0 +1,20 @@
+{
+  "quotes": [
+    {
+      "id": "f0000001-0000-4000-8000-000000000009",
+      "quote": "A second smoke test filler quote.",
+      "originalLanguage": "en",
+      "source": "Smoke Test Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "stageDirections": [
+    { "id": "f0000002-0000-4000-8000-000000000009", "text": "Original text before correction.", "translations": {} }
+  ],
+  "soundCues": [
+    { "id": "f0000003-0000-4000-8000-000000000009", "text": "Original sound before correction.", "translations": {} }
+  ]
+}

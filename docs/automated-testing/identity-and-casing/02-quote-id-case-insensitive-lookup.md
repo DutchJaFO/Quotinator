@@ -7,134 +7,108 @@
 
 ## Preconditions
 
-Nothing beyond the Fresh profile: the quote under test is supplied by this test's own fixture, not by
-the seed.
+Beyond the profile: one container, `qt-id-02`, publishing `18202`, started with `Quotinator__IncludeDefaultSources=false`, so
+the database holds only this document's own [quote](fixtures/uppercase-quote.json), whose file writes its id in uppercase.
 
-`Quotes.Id` canonicalizes to lowercase, the same convention every other entity uses
-(`EntityIdentity.StableId`, `GuidExtensions.ToCanonicalId`), this project's single settled id format
-after two prior revisions, recorded in ADR 012's revision history.
-
-Before #210's first pass, `GET /quotes/{id}` had **no case-insensitive read-side mitigation at all**:
-the one fully-unmitigated gap of this kind found across the whole codebase.
+An entity id is lowercase wherever this application presents one, and an id is matched whatever its casing:
+[ADR 012](../../architecture-decisions/012-canonicalize-entity-ids-at-capture.md). Before #210,
+`GET /quotes/{id}` matched only the casing the row was stored in.
 
 ## Determinism
 
-- **The fixture's id is deliberately uppercase** (`F0000210-…`). That is the whole point: capture-time
-  canonicalization is only observable if the file supplies a non-canonical form.
-- **Both casings are then requested.** Testing only one proves half the behaviour: the lowercase call
-  proves canonicalization, the uppercase call proves the case-insensitive read.
-- **The id comparison is `-ceq`.** `-eq` is case-insensitive in PowerShell, so with it this test would
-  report the canonical form as correct whichever casing came back, the one thing it exists to tell
-  apart.
+- **The file's id is uppercase on purpose** (`F0000210-…`): with a lowercase one, both lookups would ask for what the file says.
+- **The quote has no genre**, so the build before #210 can store it: there, a genre row names its quote in lowercase, the quote
+  itself keeps the file's casing, and the import fails on the missing match.
+- **Both casings are requested**, and each response's id is compared exactly, casing included.
+- **An id that differs in its last digit is requested too**, so a lookup that returns the only quote whatever it is asked for
+  fails.
 
 ## Explicitly not covered here
 
-**The systemic id-case guard has no test of its own here, and needs none.**
-`Quotinator.Data.Diagnostics.SqlIdCaseGuard` scans every SQL query in the codebase for an unwrapped
-id-comparison, at unit-test tier: `SqlConstant_PassesIdCaseGuard` and `AssembledQuery_PassesIdCaseGuard`
-in both `Quotinator.Core.Tests` and `Quotinator.Data.Tests`, plus `RepositorySqlFactory_PassesIdCaseGuard`
-and `AllJoinStrategies_BuildSql_PassesIdCaseGuard` in `Quotinator.Data.Tests`. It is why
-`RepositorySql.cs`'s generic `SelectById`/`SoftDelete`/etc. are `LOWER()`-wrapped; see ADR 012's
-system-wide lowercase revision for why `LOWER()` and not `UPPER()`.
-
-That guard needs no Docker verification: it is mechanical, it enumerates every query rather than a
-maintained list, and a gap in it is a failing unit test.
-
-**It does not follow that the endpoints are covered, and the note this replaced claimed it did.**
-Verified 2026-08-22: the guard proves the SQL is wrapped; nothing proves each endpoint wires that
-query correctly: route binding, 404-versus-200, and for write paths the update itself. Eleven
-endpoints take an `/{id}` route parameter and exactly two are exercised live in both casings: this one,
-and Source in
-[`05-generic-repository-select-list-wrapping.md`](05-generic-repository-select-list-wrapping.md).
-
-Three of the remainder do not share Source's generic-repository path and so are not covered by proxy
-either: Conversation (`Sql.Conversations.SelectForRead`), Captured import file
-(`SqliteFileResourceRepository`, its own `Sql.FileResources.SelectById`), and the notification dismiss
-endpoint (`Sql.Notifications.UpdateDismissById`, a *write* by id). Closing that is
-[#341](https://github.com/DutchJaFO/Quotinator/issues/341); it is not this test's job.
+- **How the id is stored.** Every read lowers the id it returns, so no endpoint shows the stored casing.
+  `ImportActionPlannerTests.PlanAsync_UppercaseExplicitQuoteId_ResolvedIdIsCanonicalLowercase` holds it.
+- **Every other comparison of an id.** `Quotinator.Data.Diagnostics.SqlIdCaseGuard` scans every SQL query for an unwrapped id
+  comparison, at unit-test tier: `SqlConstant_PassesIdCaseGuard` and `AssembledQuery_PassesIdCaseGuard` in both
+  `Quotinator.Core.Tests` and `Quotinator.Data.Tests`, with `RepositorySqlFactory_PassesIdCaseGuard` and
+  `AllJoinStrategies_BuildSql_PassesIdCaseGuard` in the latter.
+- **The other endpoints that take an id.** The guard proves the SQL is wrapped, not that each endpoint passes the id to it.
+  [`05-generic-repository-select-list-wrapping.md`](05-generic-repository-select-list-wrapping.md) exercises Source; the rest is
+  [#341](https://github.com/DutchJaFO/Quotinator/issues/341).
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Import a quote whose file writes its id in uppercase
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-id-02 --port 18202
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-id-02-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-id-02 --port 18202 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18202/api/v1/import --file docs/automated-testing/identity-and-casing/fixtures/uppercase-quote.json --duplicate-resolution newest-wins --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-id-02-out\import.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-id-02-out\import.json --equals summary.imported=1
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: the quote is stored.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app
-that never became healthy.
+**On failure:** no lookup below can tell a case-sensitive read from a quote that was never stored. Stop.
 
-### 2. Import a fixture whose explicit id is uppercase
+### 2. Fetch the quote by the lowercase form of its id
 
-```powershell
-$fixture = "$PWD\.claude\temp\smoke-210.json"
-$json = @'
-{"quotes": [{"id":"F0000210-0000-4000-8000-000000000210","quote":"A #210 smoke test quote with an uppercase explicit id.","originalLanguage":"en","source":"Smoke Test Film 210","date":"2026","character":null,"author":null,"type":"movie","genres":[],"translations":{}}]}
-'@
-[IO.File]::WriteAllText($fixture, $json, [Text.UTF8Encoding]::new($false))
-
-dotnet script scripts/testing/http.csx -- --method POST --url "http://localhost:18202/api/v1/import" `
-  --file $fixture --duplicate-resolution newest-wins --expect 200
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18202/api/v1/quotes/f0000210-0000-4000-8000-000000000210 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-id-02-out\lower.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-id-02-out\lower.json --equals id=f0000210-0000-4000-8000-000000000210 --equals "source=Xyzzycasing Film"
 ```
 
-**Expected:** `200`.
+**Expected:** every command exits `0`: this document's quote, its id in lowercase although the file wrote it in uppercase.
 
-**On failure:** stop. Neither lookup below can distinguish "the read is case-sensitive" from "the quote
-was never stored".
+**On failure:** a `404` means the lookup matches only the casing the file wrote; an uppercase `id` means the response presents
+an id as it was written.
 
-### 3. Fetch the quote by the lowercase form of its id
+### 3. Fetch the same quote by the casing the file uses
 
-```powershell
-$lower = dotnet script scripts/testing/http.csx -- `
-  --url "http://localhost:18202/api/v1/quotes/f0000210-0000-4000-8000-000000000210" `
-  --expect 200 | ConvertFrom-Json
-$lower.id -ceq 'f0000210-0000-4000-8000-000000000210'
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18202/api/v1/quotes/F0000210-0000-4000-8000-000000000210 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-id-02-out\upper.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-id-02-out\upper.json --equals id=f0000210-0000-4000-8000-000000000210 --equals "source=Xyzzycasing Film"
 ```
 
-**Expected:** `200`, and `True`: the response's own `id` field is the canonical **lowercase** form
-regardless of the uppercase casing the file supplied.
+**Expected:** every command exits `0`: the same quote, its id again in lowercase, not as it was asked for.
 
-### 4. Fetch the same quote by the file's own uppercase casing
+**On failure:** a `404` means the lookup matches only one casing; an uppercase `id` means the response echoes the id it was given.
 
-```powershell
-$upper = dotnet script scripts/testing/http.csx -- `
-  --url "http://localhost:18202/api/v1/quotes/F0000210-0000-4000-8000-000000000210" `
-  --expect 200 | ConvertFrom-Json
-$upper.id -ceq 'f0000210-0000-4000-8000-000000000210'
-$upper.quote -ceq $lower.quote
+### 4. An id that belongs to nothing finds nothing
+
+```
+dotnet script scripts/testing/http.csx -- --url http://localhost:18202/api/v1/quotes/f0000210-0000-4000-8000-000000000211 --expect 404 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18202/api/v1/quotes/F0000210-0000-4000-8000-000000000211 --expect 404 --status
 ```
 
-**Expected:** `200`, and `True` twice: the same quote comes back, and its `id` is again rendered in
-the canonical lowercase form.
+**Expected:** every command exits `0`: `404` in both casings.
 
-Taken with the lowercase call, that proves capture-time canonicalization and the case-insensitive read
-together; either alone would leave the other unverified.
+**On failure:** a `200` means the lookup returns a quote whatever id it is given, so steps 2 and 3 showed nothing.
 
 ## Observed effect
 
-Not yet established. The HTTP responses are asserted above; what the container logs while resolving
-either casing has not been captured.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup passed. The import stored one
+quote and one source. Both casings answered `200` with the id `f0000210-0000-4000-8000-000000000210`, and the id that belongs to
+nothing answered `404` in both.
 
 ## Canary
 
-Build the commit before [#210](https://github.com/DutchJaFO/Quotinator/issues/210)'s first code
-change, under a distinct tag, and run steps 2 to 4 against it.
+Build `457ac624`, the commit before [#210](https://github.com/DutchJaFO/Quotinator/issues/210)'s first code change, as
+`quotinator:canary-210`, and run every step against it, going on past step 2.
 
-Step 3 must answer `404`. The fixture authors its id in uppercase and step 3 asks for the lowercase
-form, which is the lookup #210 made case-insensitive, so on that build the two spellings are different
-ids and the quote cannot be found.
+Step 2 must answer `404`: the file writes the id in uppercase and step 2 asks for the lowercase form, which that build treats as a
+different id. Steps 1 and 3 are the control: the import passes, and asking in the file's own casing finds the quote, so step 2's
+`404` is about the casing. Step 3's `id` check fails too, since that build returns the id as it was written.
 
-Step 4 is the control and is expected to pass there: asking in the file's own casing finds the row on
-either build, so a `404` in step 4 as well would mean the import failed rather than that the lookup is
-case-sensitive.
+**Where the canary has been run, 2026-12-25.** Against `457ac624`: step 1 passed, step 2 answered `404`, step 3 answered `200` with
+the id in uppercase, and step 4 passed.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-id-02
-Remove-Item $fixture
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-id-02
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-id-02-out
+```
+
+**Expected:** the container and the output directory are gone.

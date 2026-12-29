@@ -3,7 +3,7 @@
 **Kind:** diagnostic
 **Entry code:** none yet (allocated when codes are, per `docs/knowledgebase.md`'s bootstrapping rule)
 **Affected versions:** 1.9.0-alpha onwards
-**GitHub issue:** [#348](https://github.com/DutchJaFO/Quotinator/issues/348), [#456](https://github.com/DutchJaFO/Quotinator/issues/456), [#482](https://github.com/DutchJaFO/Quotinator/issues/482)
+**GitHub issue:** [#348](https://github.com/DutchJaFO/Quotinator/issues/348), [#456](https://github.com/DutchJaFO/Quotinator/issues/456), [#482](https://github.com/DutchJaFO/Quotinator/issues/482), [#556](https://github.com/DutchJaFO/Quotinator/issues/556)
 
 ## Symptom
 
@@ -96,6 +96,10 @@ The volume holding the backups folder has less free space than a backup of the d
 - **Offered:** *Remove the oldest backup, then back up and reseed*, when the space that backup occupies
   is enough; *Reseed without a backup*.
 - **Resolve:** free disk space on that volume. Removing old backups reclaims some of it.
+- **A Reset with `allowNoBackup=true` needs some free space too.** It builds a new, empty database beside the old one
+  before replacing it. When the volume has no room for that either, the Reset answers a bare `500`, and the log shows
+  *database or disk is full*. The old database is left as it was. Free disk space, then run the Reset again.
+  [#556](https://github.com/DutchJaFO/Quotinator/issues/556) tracks the application saying so itself.
 
 ### `DestinationDirectoryNotWritable`
 

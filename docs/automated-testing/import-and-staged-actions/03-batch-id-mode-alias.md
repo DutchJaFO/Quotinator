@@ -7,131 +7,133 @@
 
 ## Preconditions
 
-Nothing beyond the Fresh profile: the batch is staged by the preview call in Steps.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so the only
+quote in it is this test's own, from [`review-quote.json`](fixtures/review-quote.json). The batch is staged by
+the preview call in Steps.
 
 ## Determinism
 
-- **`skip` policy is used deliberately**, so the staged batch leaves nothing pending and `apply`
+- **`newest-wins` is used deliberately**, so the previewed batch leaves nothing pending and `apply`
   can return `200` rather than the `422` an undecided action would produce. Using `review` here would
   test the atomicity contract instead of the alias.
 - The `batchId` must come from this test's own preview response. A batch id found lying around in the
   database belongs to something else and makes the result meaningless.
-- **The action statuses are read before and after, and that is the whole assertion.** `skip` means no
-  domain row changes, so the status code alone cannot distinguish a working alias from a handler that
-  parses `batchId` and returns `200` without applying anything, which is precisely the regression this
-  test names. `ImportActionStatus.Applied` means "this action's write landed on the consumer's own
-  tables", so the transition to it is the observable that a dead code path cannot fake.
-- **That transition is the assertion, not the status code.** `batchId` mode is a genuine alias for
-  `POST /import/actions/apply` only if the actions it names actually moved; a route that returned `200`
-  and did nothing leaves them exactly as the first reading found them.
+- **What the apply wrote is the assertion, not the status code.** `batchId` mode is a genuine alias for
+  `POST /import/actions/apply` only if the actions it names actually land. A route that parsed `batchId` and
+  returned `200` without applying anything would leave the quote's text and the action's status exactly as
+  step 3 found them, so both are read before and after.
 - **`pageSize=0` is required on both readings**, so the comparison covers the whole batch however many
   actions it holds; a default-paged listing would compare two truncated samples of a larger one.
 - **The batch must hold an action that is not yet applied.** Content already stored stages as an
-  `Unchanged` no-op that reads `Applied` from the start (#373), so a batch made only of those (the
-  curated file re-imported, which this document used until #411) reads `Applied` before the alias
-  runs, and the comparison can no longer fail. The suite's conflict fixture stages its quote as a
-  `Modify` the `skip` policy decides but does not apply.
+  `Unchanged` no-op that reads `Applied` from the start (#373), so a batch made only of those reads
+  `Applied` before the alias runs, and the comparison can no longer fail.
+- **The number of batches is read before and after**, since the action listings are filtered by this batch
+  and could not show a second one staged beside it.
 
 ## Steps
 
 ### 1. Create this test's own environment
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-03 --port 18603
-$base = "http://localhost:18603/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-03-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-03 --port 18603 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18603/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\stored.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\stored.json --equals summary.imported=1
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: the container is up, and its one quote is stored.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** every step below calls this container. Stop.
 
-### 2. Stage a batch by previewing the conflict fixture under `skip`
+### 2. Stage a batch by previewing the same quote with another text
 
-```powershell
-$fixture = Join-Path $env:TEMP "qt-import-03-fixture"
-dotnet script scripts/testing/stage-import-conflict.csx -- --imports $fixture | Out-Null
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import/preview" `
-              --file (Join-Path $fixture "conflicting.json") --duplicate-resolution skip `
-            | ConvertFrom-Json).batchId
-$batchId
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18603/api/v1/import/preview --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\preview.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\preview.json --not-empty batchId
 ```
 
-**Expected:** the response carries a `batchId`: the readings below are scoped to it.
+**Expected:** both commands exit `0`: `200` with a `batchId`, to which the readings below are scoped.
+
+**On failure:** with no `batchId` there is nothing to apply. Stop.
 
 ### 3. Record the staged state before applying
 
-```powershell
-$before = (Invoke-RestMethod "$base/import/actions?batchId=$batchId&pageSize=0").items
-$before | ForEach-Object { "$($_.entityType) $($_.actionType) $($_.status)" }
-"total=$(@($before).Count) notApplied=$(@($before | Where-Object { $_.status -ne 'Applied' }).Count)"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18603/api/v1/import/actions?batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-03-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-03-out\actions-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-03-out\actions-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\before.json --where items:entityType=Quote --length-equals items=1 --equals items.0.actionType=Modify --equals items.0.status=Decided
+dotnet script scripts/testing/http.csx -- --url http://localhost:18603/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\quote-before.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\quote-before.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json#quotes.0.quote
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18603/api/v1/import/batches?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\batches-before.json
 ```
 
-**Expected:** `Quote Modify Decided` and `Source Unchanged Applied`, so `notApplied=1`: the quote's
-decision is staged and not yet written.
+**Expected:** every command exits `0`: the quote's `Modify` is `Decided` and not yet applied, and the quote
+still has its first text.
 
-**On failure:** `notApplied=0` means nothing is left for the alias to apply, and step 5 would pass
-whether or not it works. Stop.
+**On failure:** an action already `Applied`, or the previewed text already in place, means the preview wrote
+the batch and nothing is left for the alias to apply. Stop.
 
 ### 4. Apply by `batchId`
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import?batchId=$batchId" --expect 200 --status
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18603/api/v1/import?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-03-out\preview.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-03-out\apply-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-03-out\apply-url.txt --expect 200 --status
 ```
 
-**Expected:** `200`.
+**Expected:** both commands exit `0`: `200`, with no file uploaded.
 
-### 5. Read the same listing again
+**On failure:** a `400` or `422` means the route wants a file although a `batchId` was given. Stop.
 
-```powershell
-$after = (Invoke-RestMethod "$base/import/actions?batchId=$batchId&pageSize=0").items
-$after | Group-Object status | Select-Object Count, Name
-"total=$(@($after).Count) sameTotal=$(@($after).Count -eq @($before).Count)"
-"notApplied=$(@($after | Where-Object { $_.status -ne 'Applied' }).Count)"
+### 5. Read the same state again
+
+```
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-03-out\actions-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\after.json --where items:status=Applied --length-equals-field items=totalCount --equals-json totalCount=C:\repos\Quotinator\.claude\temp\qt-import-03-out\before.json#totalCount
+dotnet script scripts/testing/http.csx -- --url http://localhost:18603/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\quote-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\quote-after.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json#quotes.0.quote
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18603/api/v1/import/batches?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-03-out\batches-after.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-03-out\batches-after.json --equals-json totalCount=C:\repos\Quotinator\.claude\temp\qt-import-03-out\batches-before.json#totalCount
 ```
 
-**Expected:** `notApplied=0`, every one of them reads `Applied`, and `sameTotal=True`: the number of
-actions is unchanged between the two readings, so the alias applied the batch rather than staging a new
-one.
+**Expected:** every command exits `0`: every action of the batch reads `Applied` and their number is
+unchanged, the quote has the previewed text, and there are as many batches as before, so the alias applied
+the staged batch rather than staging a new one.
+
+**On failure:** an action still `Decided`, or the first text, means the route answered `200` and applied
+nothing.
 
 ## Observed effect
 
-**Not a run as written, and not a pass.** This document is written as one PowerShell session, and a run that
-sends one command per message cannot carry its variables from block to block. It is on #473's list, which
-converts it and runs it; that run will be its first record as written. The reading below is kept as an
-observation only.
-
-**Observed 2026-12-21, adapted,** against `quotinator:local` built from `954de28e`, on .NET 11 (`aspnet:11.0`),
-each block run in its own PowerShell call. The calls share no shell state, so each re-declared the `$base`,
-`$fixture` and `$batchId` it used with the literal values the earlier blocks had printed, and step 5's
-`sameTotal` compared against step 3's count of 2 as a literal.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
 
 | Stage | Reading |
 |---|---|
-| Preview of the conflict fixture under `skip` | `200`, with a `batchId` |
-| Before applying | `Source Unchanged Applied` and `Quote Modify Decided`: `total=2 notApplied=1` |
+| Preview of the changed quote under `newest-wins` | `200`, with a `batchId` |
+| Before applying | the quote's `Modify` is `Decided`, one of 2 actions; the first text; 2 batches |
 | `POST /import?batchId=` | `200` |
-| After applying | 2 `Applied`: `total=2 sameTotal=True`, `notApplied=0` |
+| After applying | both actions `Applied`; the previewed text; 2 batches |
 
 ## Canary
 
-Build the commit before [#154](https://github.com/DutchJaFO/Quotinator/issues/154)'s first code
-change, under a distinct tag, and run steps 2 to 5 against it. Applying an already-staged batch by
-`batchId`, with no file re-uploaded, is the alias #154 added, so step 4 is not recognised there.
+Build `44248bc2~1`, the commit before [#154](https://github.com/DutchJaFO/Quotinator/issues/154) added the
+alias, under a distinct tag, and run steps 1 to 5 against it. Staging and listing already exist there, but
+`POST /import` knows no `batchId`, so step 4 is refused, and in step 5 the quote still has its first text.
 
-**This document stages under `skip`, which leaves nothing pending, and that once made it unable to
-fail.** A correct apply and a handler that did nothing both end with an empty pending list, so the
-emptiness proves nothing on its own. Steps 3 and 5 are the repair: the staged state is recorded before
-the apply and read again afterwards, and the assertion is the change between them.
+Some commands fail there for another reason, and say nothing about the alias: the batches cannot be listed
+before #251, so both listings and the comparison of their counts fail, and the action listing has no
+`totalCount`, so step 5's check on the actions fails too.
 
-So a run that skips step 3 cannot be completed by running step 5 harder. Without the before-reading
-there is no claim left to make.
+**Where the canary has been run, 2026-12-26.** Against `44248bc2~1`, steps 1 and 2 passed, step 4 answered `400`
+and step 5 found the first text. The other failures were the ones named above.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-03
-Remove-Item -LiteralPath $fixture -Recurse -Force
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-03
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-03-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

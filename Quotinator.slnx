@@ -381,6 +381,7 @@
     <File Path="docs/knowledgebase/the-schema-does-not-match-its-recorded-version.md" />
     <File Path="docs/knowledgebase/notifications-written-together-list-out-of-order.md" />
     <File Path="docs/knowledgebase/audit-export-dates-are-the-export-moment.md" />
+    <File Path="docs/knowledgebase/imported-changes-are-recorded-in-different-forms.md" />
     <File Path="docs/knowledgebase/a-test-environment-reports-removal-that-did-not-happen.md" />
     <File Path="docs/knowledgebase/version-counts-are-stale-after-an-import.md" />
     <File Path="docs/knowledgebase/a-reseed-does-not-see-files-added-after-startup.md" />
@@ -431,6 +432,14 @@
     <File Path="docs/automated-testing/identity-and-casing/04-read-time-presentation-of-string-typed-ids.md" />
     <File Path="docs/automated-testing/identity-and-casing/05-generic-repository-select-list-wrapping.md" />
   </Folder>
+  <Folder Name="/docs/automated-testing/identity-and-casing/fixtures/">
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/conversation-cue-casing.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/conversation-quote-casing.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/every-entity-type.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/explicit-ids.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/uppercase-quote-conflict.json" />
+    <File Path="docs/automated-testing/identity-and-casing/fixtures/uppercase-quote.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/database-lifecycle/">
     <File Path="docs/automated-testing/database-lifecycle/01-file-resource-capture-and-reconstruction.md" />
     <File Path="docs/automated-testing/database-lifecycle/02-audit-export-and-conflict-data-purge.md" />
@@ -469,12 +478,14 @@
     <File Path="docs/automated-testing/startup-and-degradation/16-with-a-fast-startup-check-a-broken-index-starts-healthy-and-is-still-reported.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/database-lifecycle/fixtures/">
+    <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-load-manifest.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-purge-kept.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/audit-purge-purged.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/reset-content.json" />
     <File Path="docs/automated-testing/database-lifecycle/fixtures/reset-imports-manifest.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/api-surface/fixtures/">
+    <File Path="docs/automated-testing/api-surface/fixtures/accented-title.json" />
     <File Path="docs/automated-testing/api-surface/fixtures/baseline-quotes.json" />
     <File Path="docs/automated-testing/api-surface/fixtures/pagination-quotes.json" />
   </Folder>
@@ -506,16 +517,32 @@
     <File Path="docs/automated-testing/notifications-and-changelog/14-every-kind-renders-what-its-layout-promises.md" />
     <File Path="docs/automated-testing/notifications-and-changelog/15-a-created-database-says-so.md" />
     <File Path="docs/automated-testing/notifications-and-changelog/16-each-applied-migration-says-what-it-did.md" />
+    <File Path="docs/automated-testing/notifications-and-changelog/17-each-seeding-variant-confirms-the-files-it-found.md" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/constructed-notifications.sql" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/legacy-text-only-announcement.sql" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/whats-new-before-release-state.sql" />
   </Folder>
   <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/">
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/conflicting-layout.json" />
     <File Path="docs/automated-testing/notifications-and-changelog/fixtures/notification-layout/manifest.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/">
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/first-content.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/manifest.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/second-content-rules.json" />
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/reseed-confirmation/second-content.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/notifications-and-changelog/fixtures/running-action/">
+    <File Path="docs/automated-testing/notifications-and-changelog/fixtures/running-action/manifest.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep-and-complete.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-keep.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-nothing.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/decide-replace.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/resurrection-quotes.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote-conflict.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json" />
   </Folder>
@@ -528,11 +555,105 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/outdated-alias-aliases.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/alias-staleness/renamed-source.json" />
   </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-csv.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-json.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/conflicting-for-malformed-row.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/bulk-decide/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/case-only.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/case-only-change/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/character-identity/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/added.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/decide-name.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/renamed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/renamed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/title-in-capitals.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-identity/uppercase-id.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/character-sources/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/first-film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/second-film.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/character-sources/two-films.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/changed-quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/replace-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-overwrite/variant.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/changed-quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/replace-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/complete-row-unchanged/variant.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/held-adds/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/base.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/variants.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/held-adds/variants-rules.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/both-sources.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/new-conflict/sources.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/orphaned-batch/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/person/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/changed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/decide-date-of-birth.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/stored.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/person/uppercase-id.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/quiet-review/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/quotes.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/repeated-conflict/sources.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/designated.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/local-quote.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/reseed-preserves/manifest.json" />
+  </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/review-alert/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/conflicting-1.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/conflicting-2.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/manifest.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/review-alert/original.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/keep-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/no-rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/replace-rule.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/stored.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-override/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/aliases.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/conflicting.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/near-duplicate-titles.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/rules.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-override/stored.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/">
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/current-rule.json" />
@@ -541,6 +662,24 @@
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/original.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule.json" />
     <File Path="docs/automated-testing/import-and-staged-actions/fixtures/rule-staleness/outdated-rule-rules.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/season/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/manifest.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/season-content.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/season/standalone-special.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/source-dates/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/source-dates/first.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/source-dates/later.json" />
+  </Folder>
+  <Folder Name="/docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/">
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed-again.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/decide-sound-cue.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/decide-stage-direction.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/second-pair-changed.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/second-pair.json" />
+    <File Path="docs/automated-testing/import-and-staged-actions/fixtures/stage-direction-and-sound-cue/stored.json" />
   </Folder>
   <Folder Name="/docs/automated-testing/import-and-staged-actions/">
     <File Path="docs/automated-testing/import-and-staged-actions/01-staged-action-review-workflow.md" />
@@ -617,6 +756,7 @@
     <File Path="scripts/testing/execute-sql.csx" />
     <File Path="scripts/testing/fill-volume.csx" />
     <File Path="scripts/testing/http.csx" />
+    <File Path="scripts/testing/slow-import.csx" />
     <File Path="scripts/testing/startup-health-watch.csx" />
     <File Path="scripts/testing/sqlite-storage-probe.csx" />
     <File Path="scripts/testing/stage-import-conflict.csx" />
@@ -639,6 +779,7 @@
     <File Path="scripts/testing/page-scripts/database-action-results.js" />
     <File Path="scripts/testing/page-scripts/notification-of-kind.js" />
     <File Path="scripts/testing/page-scripts/notification-option-run.js" />
+    <File Path="scripts/testing/page-scripts/notification-option-running.js" />
     <File Path="scripts/testing/page-scripts/notification-page-state.js" />
     <File Path="scripts/testing/page-scripts/notification-row.js" />
     <File Path="scripts/testing/page-scripts/notification-row-by-text.js" />
@@ -650,7 +791,9 @@
     <File Path="scripts/testing/page-scripts/overshoot-modal-cancel.js" />
     <File Path="scripts/testing/page-scripts/overshoot-modal-confirm.js" />
     <File Path="scripts/testing/page-scripts/overshoot-reset-control.js" />
+    <File Path="scripts/testing/page-scripts/reseed-confirmations-by-origin.js" />
     <File Path="scripts/testing/page-scripts/reserve-caution.js" />
+    <File Path="scripts/testing/page-scripts/review-dismiss.js" />
     <File Path="scripts/testing/page-scripts/review-take-incoming.js" />
   </Folder>
   <Folder Name="/scripts/hooks/">

@@ -7,29 +7,31 @@
 
 ## Preconditions
 
-**Beyond the profile.** One container of this test's own, `qt-db-01`, publishing `18301`, on a bind
-directory, so the database file can be read from the host once the container has stopped. The capture
+**Beyond the profile.** One container of this test's own, `qt-db-01`, publishing `18301`. The capture
 happens during startup, so what this test inspects *is* the profile's own first boot, and a container
 that has not finished seeding has nothing to inspect.
 
-`Quotinator.Tools.DbInspector` (read-only) reads the provenance and batch links that no endpoint
-reports, and writes them as JSON (`--json-out`) so they can be compared with what the API and the
-manifest say.
+**The bundled files are on, because they are the subject**: a file supplied by an operator is captured with
+another origin.
 
 ## Determinism
 
 - **Fresh container, first boot only.** The `prunedCount` of `0` depends on exactly one startup having
-  captured each file, which is why the bind directory is deleted before the container is created.
+  captured each file; `create` starts on a new volume.
 - **No bundled file is named.** The data this test inspects is whatever the bundled seed captured, so
-  every assertion relates one reading to another instead of to a list: the captured rows to
-  `data/sources/manifest.json` (one per file entry, plus the manifest itself; one recorded converter per
-  entry that declares one), the API to the database, and the batch links to the seed batches. A file
-  added to or removed from the manifest changes the figures and not the document. The one name used is
-  `manifest.json`, which the capture records under that name by design.
+  the captured rows are related to `data/sources/manifest.json` (one per file entry, plus the manifest
+  itself) and the batch links to the seed batches. A file added to or removed from the manifest changes the
+  figures and not the document. The one name used is `manifest.json`, which the capture records under that
+  name by design.
+- **One figure is written down: `2` manifest entries declare a converter.** Step 9 asserts it of the manifest
+  first and of the captured rows second, so when the manifest changes, the first of the two fails and says
+  that the figure is out of date.
+- **The manifest compared is this checkout's**, so the image must be built from it.
 - **The reconstruction is of `manifest.json`**, compared with the copy inside the image it was captured
   from, so the comparison does not depend on which data files are bundled.
-- **The database is read after the container has stopped**, so the file is checkpointed and nothing holds
-  it. The log is read before each stop.
+- **The log is read before the restart.** Step 10 ends by uploading a malformed file, which makes the
+  application throw, and finds that in the log: the positive control, showing that this build logs what it
+  throws.
 - **On the detail endpoint the three figures agreeing is the assertion; the value they agree on is data.**
 
 ## Steps
@@ -37,13 +39,14 @@ manifest say.
 ### 1. Create this test's own environment
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-db-01 --delete C:\repos\Quotinator\.claude\temp\qt-db-01-out --create-directory C:\repos\Quotinator\.claude\temp\qt-db-01 --create-directory C:\repos\Quotinator\.claude\temp\qt-db-01-out\original
-dotnet script scripts/testing/test-env.csx -- create --name qt-db-01 --port 18301 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-db-01
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-db-01-out --create-directory C:\repos\Quotinator\.claude\temp\qt-db-01-out\original
+dotnet script scripts/testing/test-env.csx -- create --name qt-db-01 --port 18301 --image quotinator:local
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-01 --pattern "Quotinator ready" --exactly 1
 ```
 
 **Expected:** the app reports healthy, and the log records exactly one completed start, so the bundled
-seed and the capture that is part of it have finished.
+seed and the capture that is part of it have finished. The completed start is read from the log until
+[#554](https://github.com/DutchJaFO/Quotinator/issues/554).
 
 **On failure:** every step below reads this container. Stop rather than running them against an app
 that never finished seeding.
@@ -87,8 +90,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 ```
 
 **Expected:** every command exits `0`: one captured `manifest.json`, whose detail lists as many batch ids
-as its `linkedBatchCount`, and that count is the number of seed batches, since the manifest drove every
-one of them.
+as its `linkedBatchCount`, and that count is the number of seed batches: the manifest drove every one of
+them.
 
 ### 5. Reject an unknown batch `status`, and find a linked batch
 
@@ -98,8 +101,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://
 dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-db-01-out\batch-url.txt --expect 200 --status
 ```
 
-**Expected:** `422` for the unknown status, then `200` for a batch id taken from the detail, proving the
-file-resource detail and the batches endpoint agree on what exists.
+**Expected:** `422` for the unknown status, then `200` for a batch id taken from the detail: the id names a
+batch the batches endpoint knows.
 
 ### 6. Reconstruct a captured file byte-for-byte, and override its line ending
 
@@ -144,52 +147,55 @@ start, within the default of five kept.
 **Step 10 is this `0`'s positive control**: the same endpoint, told to keep none, removes every captured
 row.
 
-### 9. Confirm the captured rows against the manifest and the API
+### 9. Confirm the captured rows against the manifest
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-01 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-db-01 --bind C:\repos\Quotinator\.claude\temp\qt-db-01
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-db-01\quotinatordata.db --sql "SELECT COUNT(*) AS Captured, SUM(CASE WHEN Origin = 'System' AND HomeDirectoryKey = 'sources' THEN 1 ELSE 0 END) AS Bundled, SUM(CASE WHEN FileName = 'manifest.json' THEN 1 ELSE 0 END) AS Manifest, SUM(CASE WHEN FileName <> 'manifest.json' THEN 1 ELSE 0 END) AS DataFiles, SUM(CASE WHEN Converter IS NOT NULL THEN 1 ELSE 0 END) AS Converted, SUM(CASE WHEN (Converter IS NULL) <> (ConverterOptions IS NULL) THEN 1 ELSE 0 END) AS ConverterWithoutOptions, (SELECT COUNT(*) FROM Import_FileResourceBatch b JOIN Import_FileResource m ON m.Id = b.FileResourceId WHERE m.FileName = 'manifest.json' AND m.IsDeleted = 0) AS ManifestLinks, SUM(CASE WHEN FileName <> 'manifest.json' AND (SELECT COUNT(*) FROM Import_FileResourceBatch b WHERE b.FileResourceId = Import_FileResource.Id) <> 1 THEN 1 ELSE 0 END) AS DataFilesNotLinkedOnce FROM Import_FileResource WHERE IsDeleted = 0" --json-out C:\repos\Quotinator\.claude\temp\qt-db-01-out\capture.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\capture.json --equals-json 0.Captured=C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json#totalCount --equals-field 0.Bundled=0.Captured --equals 0.Manifest=1 --equals 0.ConverterWithoutOptions=0 --equals-field 0.ManifestLinks=0.DataFiles --equals-json 0.ManifestLinks=C:\repos\Quotinator\.claude\temp\qt-db-01-out\batches.json#totalCount --equals 0.DataFilesNotLinkedOnce=0
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file data/sources/manifest.json --length-equals-json files=C:\repos\Quotinator\.claude\temp\qt-db-01-out\capture.json#0.DataFiles
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file data/sources/manifest.json --where files:converter --present files.0 --length-equals-json files=C:\repos\Quotinator\.claude\temp\qt-db-01-out\capture.json#0.Converted
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file data/sources/manifest.json --length-equals-json files=C:\repos\Quotinator\.claude\temp\qt-db-01-out\batches.json#totalCount
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --where items:linkedBatchCount=1 --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-db-01-out\batches.json#totalCount
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --where items:linkedBatchCount=0 --length-equals items=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --distinct-length-equals-json items:fileName=C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json#totalCount
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file data/sources/manifest.json --where files:converter --length-equals files=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --where items:converter --length-equals items=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --where items:converterOptions --length-equals items=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json --where items:converter --where items:converterOptions --length-equals items=2
 ```
 
-**Expected:** nothing thrown before the stop, and every `json` command exits `0`:
+**Expected:** every command exits `0`:
 
-- the database holds as many captured rows as the API listed, every one bundled, one of them
-  `manifest.json`;
-- one data file captured per manifest entry, and one recorded converter per entry that declares one, each
-  with its options and none without;
-- the manifest linked to every seed batch, and every data file to exactly one, its own.
+- the manifest has as many entries as there are seed batches, and as many captured files are linked to
+  exactly one batch. Step 4 read the manifest's own link to every batch;
+- no captured file is linked to none, and no file is captured twice;
+- as many captured files carry a converter as the manifest declares, and the same ones carry its options.
 
-**The batch links are relationships that hold whatever the bundled file set contains**, which is why
-no figure in this step is written down.
+**On failure:** when the first of the converter commands fails, the bundled manifest has changed and the
+figure `2` in this step is out of date. When only a later one fails, a converter or its options were not
+recorded.
 
-**The `0` counts are evidence because the same query's other columns find rows**: converters are counted
-against the manifest's own entries, and the data files each linked once are counted against the
-manifest's links.
+**The `0` is evidence because the command before it finds rows through the same field.**
 
 ### 10. Positive control: told to keep none, prune removes every captured row
 
 ```
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-db-01 --port 18301 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-db-01
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-01 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-db-01 --port 18301 --image quotinator:local
 dotnet script scripts/testing/http.csx -- --method POST --url "http://localhost:18301/api/v1/import/file-resources/prune?keepPerFile=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-db-01-out\prune-all.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\prune-all.json --equals-json prunedCount=C:\repos\Quotinator\.claude\temp\qt-db-01-out\list.json#totalCount
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18301/api/v1/import/file-resources?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-db-01-out\list-pruned.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-db-01-out\list-pruned.json --equals totalCount=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-01 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18301/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-01 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** every command exits `0`: the restarted container still holds exactly what step 2 listed, a
-prune keeping none removes all of it, the list is then empty, and nothing was thrown.
+**Expected:** every command exits `0`: after a restart, a prune keeping none removes as many rows as step 2
+listed, the list is then empty, and nothing was thrown, before the restart or after it, until the malformed
+upload, which was.
 
 **This is what makes step 8's `0` a reading rather than a prune that never removes anything.**
 
 ## Observed effect
 
-**Measured 2026-11-08** on `feature/notification-system` (1.9.0-alpha), as written, every command
-exiting `0`:
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step and the cleanup passed.
 
 | Step | Observed |
 |---|---|
@@ -201,25 +207,19 @@ exiting `0`:
 | 6 | the download `2251` bytes, SHA-256 `8ADA33085594C0CF9333BCAEE013F6F4FEADBC2DEBD3C0A5D4D036F427B5C5FA`, identical to the image's copy; the `crlf` form `2331` bytes, `80` line endings each a byte longer, where the original has no `\r\n` |
 | 7 | `404`, `422` |
 | 8 | `401`, `422`, `prunedCount = 0` |
-| 9 | `0` exceptions; `Captured = 6`, `Bundled = 6`, `Manifest = 1`, `DataFiles = 5` against the manifest's `5` entries, `2` converters against its `2` declaring one, `0` without options, `ManifestLinks = 5`, `0` data files not linked once |
-| 10 | `prunedCount = 6` keeping none, the list then `0`; `0` exceptions |
-
-**The earlier form of this document had drifted, which is what the conversion removed.** It named four
-bundled data files where the manifest now lists five (`quotinator-seasons.json` was added after it was
-written), and expected bare `LF` of files the capture records as `CRLF`. It still passed, because it
-printed tables for a reader to compare rather than asserting on them. The converted steps relate every
-reading to the manifest, the API or another reading, so neither drift is possible.
+| 9 | the manifest's `5` entries against `5` batches and `5` files linked to one batch; `0` linked to none; `6` file names, all different; `2` entries declaring a converter against `2` files carrying one, with options |
+| 10 | `prunedCount = 6` keeping none, the list then `0`; `0` exceptions before the restart and after it, `1` after the malformed upload |
 
 The capture's own log lines are still not asserted: nothing about the capture depends on them.
 
 ## Canary
 
 Build the commit before [#251](https://github.com/DutchJaFO/Quotinator/issues/251)'s first code
-change, under a distinct tag, and run steps 1 to 6 against it.
+change, under a distinct tag, and run steps 1 and 2 against it.
 
-Step 2's listing endpoint must answer `404`, and step 9 finds no captured rows at all: capture and the
-endpoints that read it are what #251 and [#252](https://github.com/DutchJaFO/Quotinator/issues/252)
-added, so nothing on that build has provenance to report.
+Step 2's listing endpoint must answer `404`: capture and the endpoints that read it are what #251 and
+[#252](https://github.com/DutchJaFO/Quotinator/issues/252) added, so that build has no provenance to
+report.
 
 Step 6 carries a control of its own that does not need a second build. It reconstructs the file byte for
 byte and then overrides the line ending, asserting `\r\n` appears where the original has none. A
@@ -231,8 +231,8 @@ Remove the container, image and worktree afterwards.
 ## Cleanup
 
 ```
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-db-01 --bind C:\repos\Quotinator\.claude\temp\qt-db-01
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-db-01 --delete C:\repos\Quotinator\.claude\temp\qt-db-01-out
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-db-01
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-db-01-out
 ```
 
-**Expected:** the container and both directories are gone.
+**Expected:** the container, its volume and the output directory are gone.

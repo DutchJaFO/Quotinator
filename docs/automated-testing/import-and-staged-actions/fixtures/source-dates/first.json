@@ -1,0 +1,26 @@
+{
+  "sources": [
+    { "title": "Xyzzydate Declared", "type": "movie" }
+  ],
+  "quotes": [
+    {
+      "id": "b1910001-0000-4000-8000-000000000001",
+      "quote": "A line of a film no entry declares.",
+      "originalLanguage": "en",
+      "source": "Xyzzydate Discovered",
+      "date": "1980",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    },
+    {
+      "id": "b1910002-0000-4000-8000-000000000002",
+      "quote": "A line of a film whose date nobody states.",
+      "originalLanguage": "en",
+      "source": "Xyzzydate Undated",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}

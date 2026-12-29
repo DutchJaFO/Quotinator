@@ -42,7 +42,9 @@ so the fixture stages two files, each against a different quote, one batch and o
 Step 2 confirms that place against each alert's own file name before any later step uses it.
 
 **The log is read before each stop**: before step 3's restart, and in step 9 before the browser is closed.
-Stopping logs exceptions of its own; read afterwards, they would be counted as this test's.
+Stopping logs exceptions of its own; read afterwards, they would be counted as this test's. Step 9 then
+uploads a malformed file, which makes the application throw, and finds that in the log: the positive control,
+showing that this build logs what it throws.
 
 **Count this alert, never the total number of notifications.** Every count filters on `metadataKind` of
 `importreviewpending`.
@@ -63,10 +65,10 @@ awaiting a decision.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-review-20-data --delete C:\repos\Quotinator\.claude\temp\qt-review-20-out --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\manifest.json C:\repos\Quotinator\.claude\temp\qt-review-20-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\original.json C:\repos\Quotinator\.claude\temp\qt-review-20-data\imports\original.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\conflicting-1.json C:\repos\Quotinator\.claude\temp\qt-review-20-data\imports\conflicting-1.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\conflicting-2.json C:\repos\Quotinator\.claude\temp\qt-review-20-data\imports\conflicting-2.json
-dotnet script scripts/testing/test-env.csx -- create --name qt-review-20 --port 19520 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-review-20-data --env Quotinator__IncludeDefaultSources=false
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-1.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-review-20 --port 18620 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-review-20-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-1.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-1.json --equals totalCount=2
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-1.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-1.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-1.json --where items:metadataKind=importreviewpending --where items:isDismissed=false --length-equals items=2
 ```
 
@@ -78,7 +80,7 @@ empty set and prove nothing.
 ### 2. Confirm each alert names its batch, file and workload
 
 ```
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/import/batches?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/import/batches?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-1.json --where items:metadataKind=importreviewpending --where items:metadata.fileName=conflicting-1.json --length-equals items=1 --equals items.0.type=actionrequired --not-empty items.0.appVersionId --equals items.0.metadata.origin=User --length-equals items.0.metadata.counts=1 --equals items.0.metadata.counts.0.status=Pending --equals items.0.metadata.counts.0.count=1 --equals-json items.0.metadata.batchId=C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json#items.1.id
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-1.json --where items:metadataKind=importreviewpending --where items:metadata.fileName=conflicting-2.json --length-equals items=1 --equals items.0.type=actionrequired --not-empty items.0.appVersionId --equals items.0.metadata.origin=User --length-equals items.0.metadata.counts=1 --equals items.0.metadata.counts.0.status=Pending --equals items.0.metadata.counts.0.count=1 --equals-json items.0.metadata.batchId=C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json#items.0.id
 ```
@@ -100,8 +102,8 @@ application stops*), and marked once the application is up again.
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-review-20 --pattern "\[Runtime - Exception\]" --exactly 0
 docker restart qt-review-20
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/api/v1/health --wait-for 200 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/ --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\home.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/ --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\home.html
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\home.html "need your decision"
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-review-20 --mark C:\repos\Quotinator\.claude\temp\qt-review-20-out\after-restart.mark
 ```
@@ -117,7 +119,7 @@ names. A page without the text means the alert did not reach the modal. Stop.
 ### 4. Confirm the review page is reachable and lists the work
 
 ```
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html "<h1>Import review</h1>" --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html "conflicting-1\.json" --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html "conflicting-2\.json" --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review.html "Keep existing"
 ```
 
@@ -133,9 +135,9 @@ The batch id is a query parameter, not a route segment: `/actions/discard?batchI
 `/actions/{id}/discard`.
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:19520/api/v1/import/actions/discard?batchId={batchId}" --value batchId=C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json#items.1.id --out C:\repos\Quotinator\.claude\temp\qt-review-20-out\discard-url.txt
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18620/api/v1/import/actions/discard?batchId={batchId}" --value batchId=C:\repos\Quotinator\.claude\temp\qt-review-20-out\batches.json#items.1.id --out C:\repos\Quotinator\.claude\temp\qt-review-20-out\discard-url.txt
 dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-review-20-out\discard-url.txt --expect 204 --status
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-5.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-5.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-5.json --where items:metadataKind=importreviewpending --where items:metadata.fileName=conflicting-1.json --length-equals items=1 --equals items.0.isDismissed=true --equals items.0.dismissReason=resolved
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-5.json --where items:metadataKind=importreviewpending --where items:metadata.fileName=conflicting-2.json --length-equals items=1 --equals items.0.isDismissed=false
 ```
@@ -152,22 +154,25 @@ dismissed means it retired more than its own batch. Stop.
 ### 6. Reseed twice, and confirm the alerts are exactly the ones awaiting a decision
 
 ```
-dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:19520/api/v1/admin/database/reseed --expect 200 --status --timeout 300
-dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:19520/api/v1/admin/database/reseed --expect 200 --status --timeout 300
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18620/api/v1/admin/database/reseed --expect 200 --status --timeout 300
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6-first.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6-first.json --where items:metadataKind=importreviewpending --length-equals items=3
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18620/api/v1/admin/database/reseed --expect 200 --status --timeout 300
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json --where items:metadataKind=importreviewpending --length-equals items=3
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json --where items:metadataKind=importreviewpending --where items:isDismissed=true --length-equals items=1 --equals items.0.metadata.fileName=conflicting-1.json --equals items.0.dismissReason=resolved
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json --where items:metadataKind=importreviewpending --where items:isDismissed=false --where items:metadata.fileName=conflicting-1.json --length-equals items=1
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-6.json --where items:metadataKind=importreviewpending --where items:isDismissed=false --where items:metadata.fileName=conflicting-2.json --length-equals items=1
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-6.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-6.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\pending-6.json --equals totalCount=2
 ```
 
-**Expected:** three alerts, two of them active, and `2` pending actions:
+**Expected:** three alerts after the first reseed and still three after the second, two of them active, and `2`
+pending actions:
 
-- the file discarded in step 5 has its original alert, dismissed as `resolved`, and a new active one, since
-  the first reseed read the file again and staged its conflict afresh;
-- the other file's original alert is still active, its conflict never decided.
+- the file discarded in step 5 has one alert dismissed as `resolved` and one active, since the first reseed
+  read the file again and staged its conflict afresh;
+- the other file has one active alert, its conflict never decided.
 
 The second reseed adds nothing: a conflict already awaiting a decision is recognised rather than staged
 again (#376).
@@ -183,7 +188,7 @@ not the alert.
 
 ```
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --open
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url "http://localhost:19520/notifications#conflicting-1.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/notification-statuses-under-all.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\statuses.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url "http://localhost:18620/notifications#conflicting-1.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/notification-statuses-under-all.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\statuses.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\statuses.json --equals allSelected=true --equals rows=2 --equals "statuses=Active, Done"
 ```
 
@@ -200,22 +205,22 @@ both quotes is read first, so the change is proven rather than assumed. Then one
 **Decide → Take incoming** is used on `/notifications`, and the other's **Take incoming** on `/import-review`.
 
 ```
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-before.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-before.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-before.json --equals-json quote=C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\original.json#quotes.0.quote
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200002 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-before.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200002 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-before.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-before.json --equals-json quote=C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\original.json#quotes.1.quote
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url "http://localhost:19520/notifications#conflicting-1.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-notification.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url "http://localhost:18620/notifications#conflicting-1.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-notification.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-notification.json --equals found=true --equals behindDecide=true --equals offered=true --equals rowGone=true
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url http://localhost:19520/import-review#conflicting-2.json --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-review-page.json --wait-ms 4000
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-review-20-out\browser-session.json --url http://localhost:18620/import-review#conflicting-2.json --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-review-page.json --wait-ms 4000
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\taken-from-review-page.json --equals found=true --equals behindDecide=false --equals offered=true --equals rowGone=true
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/import/actions?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\actions-8.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/import/actions?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\actions-8.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\actions-8.json --where items:entityType=Quote --where items:actionType=Modify --where items:status=Applied --length-equals items=2
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\actions-8.json --where items:status=Decided --length-equals items=0
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-after.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-after.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-1-after.json --equals-json quote=C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\conflicting-1.json#quotes.0.quote
-dotnet script scripts/testing/http.csx -- --url http://localhost:19520/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200002 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-after.json
+dotnet script scripts/testing/http.csx -- --url http://localhost:18620/api/v1/quotes/3a7c5e10-6b2d-4f81-9c3e-5d1f0a200002 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-after.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\quote-2-after.json --equals-json quote=C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\review-alert\conflicting-2.json#quotes.0.quote
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19520/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-8.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18620/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-8.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-8.json --where items:metadataKind=importreviewpending --where items:isDismissed=false --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-review-20-out\notifications-8.json --where items:metadataKind=importreviewpending --where items:dismissReason=resolved --length-equals items=3
 ```
@@ -237,16 +242,19 @@ degraded application is a second container, on a data directory it cannot write.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-review-20 --since-mark C:\repos\Quotinator\.claude\temp\qt-review-20-out\after-restart.mark --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- create --name qt-review-20d --port 19521 --image quotinator:local --read-only-data --wait-listening
-dotnet script scripts/testing/http.csx -- --url http://localhost:19521/api/v1/health --expect 503 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19521/notifications --accept text/html --expect 200 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19521/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review-degraded.html
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18620/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-review-20 --pattern "thrown: JsonReaderException" --at-least 1
+dotnet script scripts/testing/test-env.csx -- create --name qt-review-20d --port 19620 --image quotinator:local --read-only-data --wait-listening
+dotnet script scripts/testing/http.csx -- --url http://localhost:19620/api/v1/health --expect 503 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19620/notifications --accept text/html --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19620/import-review --accept text/html --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review-degraded.html
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-review-20-out\import-review-degraded.html "<h1>Import review</h1>"
-dotnet script scripts/testing/http.csx -- --url http://localhost:19521/about --accept text/html --expect 200 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19521/stats --accept text/html --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19620/about --accept text/html --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19620/stats --accept text/html --expect 200 --status
 ```
 
-**Expected:** nothing has thrown since the restart, both decisions included; the second application reports
+**Expected:** nothing has thrown since the restart, both decisions included, until the malformed upload, which
+did; the second application reports
 `503` on its health endpoint, and all four pages answer `200`. `/import-review` is exempt from the health
 gate for the same reason `/notifications` is: it is where an operator sees what is unresolved, which is
 exactly what they need when the database is degraded.
@@ -263,12 +271,12 @@ in-memory one that [#454](https://github.com/DutchJaFO/Quotinator/issues/454) ad
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local`, a `121ac942` build: `2` pending actions and `2` active
-alerts after the first seed; one alert `resolved` by the discard; after two reseeds `3` alerts, one
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: `2` pending actions and `2` active
+alerts after the first seed; one alert `resolved` by the discard; after each of the two reseeds `3` alerts, one
 `resolved` and `2` active, and still `2` pending actions; both choices `Applied`, both quotes carrying the
 incoming text, and all `3` alerts `resolved`. The degraded application's `/api/v1/health` answered `503`, and
-its `/notifications`, `/import-review`, `/about` and `/stats` each answered `200`. On a `4d2f0471` build the
-same day, before #454, `/notifications` and `/import-review` answered `500`.
+its `/notifications`, `/import-review`, `/about` and `/stats` each answered `200`. On a `4d2f0471` build,
+2026-12-23, before #454, `/notifications` and `/import-review` answered `500`.
 
 A file left awaiting review raises one alert per file, of type `actionrequired`, naming its batch, the
 file it came from, and how much work is waiting. The operator does not have to go looking: the alert

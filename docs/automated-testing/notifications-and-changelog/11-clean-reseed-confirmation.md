@@ -3,441 +3,214 @@
 **Smoke:** no
 **Environment:** Fresh
 **Deterministic:** yes
-**Traces to:** #302
+**Traces to:** #302, #372, #373, #377
 
 ## Preconditions
 
-**Beyond the profile.** One container of this test's own, `qt-notif-11`, publishing `19511`, on the
-current build. Reseed requires `X-Api-Key`, so the container is created with
-`--env Quotinator__AdminApiKey=t2-302` and every admin call below sends that header.
+Beyond the profile: one container, `qt-notif-11`, publishing `18511`, on a bind directory, started with
+`Quotinator__IncludeDefaultSources=false`. Its content is this document's own
+[two files, manifest and rule file](fixtures/reseed-confirmation/manifest.json) in `{dataDir}/imports/`:
 
-A reseed already reported a per-file breakdown, but only in the API response and the container log.
-This proves the confirmation reaches the notification history, that it says what the file actually did
-per entity type, that reseeding again does not duplicate it, and that dismissing it lets the next
-reseed confirm afresh.
+| File | What it holds | What it must be reported as |
+|---|---|---|
+| `first-content.json` | Two quotes of one character in one film, and a person of its own: 5 items of 4 types | Added on a cold start, already stored on a reseed |
+| `second-content.json` | The first of those quotes again, worded differently and without its character. Its rule keeps the stored wording | The quote as resolved to what is stored, on a cold start and on a reseed alike; its film as already stored |
+
+A reseed already reported a breakdown per file, but only in the API response and the container log. This proves the
+confirmation reaches the notification history, says what the file did per entity type, is not duplicated by the next reseed,
+and is written afresh once dismissed.
+
+Which files a reseed finds, bundled or the user's own, is
+[`17`](17-each-seeding-variant-confirms-the-files-it-found.md)'s subject.
 
 ## Determinism
 
-**The first seed must have finished before the reseed runs.** A reseed racing the initial seed would
-confirm files the test never established were clean, so the wait polls the quote count for a non-zero
-value rather than sleeping for a duration, the same gate
-[`10`](10-reseed-recommendation-and-action.md) uses.
-
-**Count this confirmation, never the total number of notifications.** How many notifications exist
-depends on which producers are present and on what the bundled changelog flags for the running
-version, both of which move every milestone. Every count here filters on `metadataKind` of
-`reseedFileApplied`. PowerShell's `-eq` is case-insensitive, which is why this matches the API's
-lower-cased `reseedfileapplied`.
-
-**Count only *active* confirmations where the test is about dedupe.** `GET /notifications` returns the
-full history, dismissed rows included. Step 4 dismisses rows and then expects new ones, so a count that
-ignored `isDismissed` could never fall back and would pass whatever happened.
-
-**Count objects, not matching lines, and re-wrap in `@(...)` at the call site.** These responses are
-single-line JSON, so a line-based match reports `1` however many copies exist; and PowerShell 5.1
-unrolls a single-element array on return, so a bare `$x.Count` prints empty for exactly one match.
-Both failure modes are recorded on [`10`](10-reseed-recommendation-and-action.md), which found them the
-hard way, and every count here is wrapped, including the ones expected to be zero.
-
-**The number of files is read, never predicted.** How many bundled files apply cleanly depends on the
-manifest and on whether a file's conflicts are fully resolved by its rule file, both of which change
-when a source is updated. Step 2 records the count it observes and every later step compares against
-that recorded number rather than a literal.
+- **The seed has finished before anything is read.** `create` returns once the container is healthy, which it is only after
+  seeding.
+- **Only these confirmations are counted, never the total number of notifications.** Every count filters on
+  `metadataKind = reseedfileapplied`. Step 3 compares the total with the previous reading of the same container, which says
+  that nothing was added without saying how many there are.
+- **Active confirmations are counted apart from dismissed ones.** `GET /notifications` returns the full history.
+- **Every number asserted is a property of this document's own files.**
+- **The log is read before each stop, and from the mark set after it.** Stopping the application logs exceptions of its own.
 
 ## Steps
 
-### 1. Seed a fresh database and confirm cold start confirms each file
+### 1. Seed a fresh database, and confirm the cold start confirms each file
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-11 --port 19511 `
-  --image quotinator:local --env Quotinator__AdminApiKey=t2-302
-
-function Get-QuoteCount { (Invoke-RestMethod "http://localhost:19511/api/v1/quotes?page=1&pageSize=1").totalCount }
-function Get-Confirmations {
-  $items = (Invoke-RestMethod "http://localhost:19511/api/v1/notifications?pageSize=0").items
-  @($items | Where-Object { $_.metadataKind -eq 'reseedFileApplied' -and -not $_.isDismissed })
-}
-
-while ((Get-QuoteCount) -lt 1) { Start-Sleep 2 }
-"quotes seeded = $(Get-QuoteCount)"
-"confirmations after first seed = $(@(Get-Confirmations).Count)"
-@(Get-Confirmations) | ForEach-Object { "  $($_.title): $($_.body)" }
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-11-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-11-out --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\reseed-confirmation\manifest.json C:\repos\Quotinator\.claude\temp\qt-notif-11-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\reseed-confirmation\first-content.json C:\repos\Quotinator\.claude\temp\qt-notif-11-data\imports\first-content.json --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\reseed-confirmation\second-content.json C:\repos\Quotinator\.claude\temp\qt-notif-11-data\imports\second-content.json --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\reseed-confirmation\second-content-rules.json C:\repos\Quotinator\.claude\temp\qt-notif-11-data\imports\second-content-rules.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-11 --port 18511 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-11-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18511/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\cold.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\cold.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --length-equals items=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\cold.json --where items:metadataKind=reseedfileapplied --where items:metadata.fileName=first-content.json --length-equals items=1 --equals items.0.metadata.origin=User --contains items.0.body=first-content.json --sum-equals items.0.metadata.counts.*.incoming=5 --sum-equals items.0.metadata.counts.*.added=5
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\cold.json --where items:metadataKind=reseedfileapplied --where items:metadata.fileName=second-content.json --length-equals items=1 --equals items.0.metadata.origin=User --contains items.0.body=second-content.json --sum-equals items.0.metadata.counts.*.incoming=2 --sum-equals items.0.metadata.counts.*.unchanged=1 --sum-equals items.0.metadata.counts.*.resolvedToExisting=1
 ```
 
-**Expected:** a non-zero `quotes seeded`, and one confirmation per bundled file that applied cleanly,
-each naming its own file.
+**Expected:** every command exits `0`: one active confirmation per file. The first file's reports its 5 items as added, the
+second's 1 item as already stored and 1 as resolved to what is stored.
 
-**Inverted 2026-09-02, and the step got stronger for it.** It previously expected
-`confirmations after first seed = 0`, on the grounds that the startup modal's aggregate summary already
-covered a fresh install. It does not: that summary carries no file names, no origin, and no
-added-versus-updated split, and it is shown after a reseed too, where the confirmations are written
-anyway. The finding that forced this: two runs against an empty database, identical per-file reports,
-four confirmations from the UI and none at startup.
+**On failure:** no confirmation here, while step 2 finds them, means a cold start seeds in silence: the state found on
+2026-09-02, when the startup popup's own summary was thought to cover it. That summary names no file and no origin.
 
-**The old form could not fail for the right reason**, which this document's own *Canary* section already
-recorded: `= 0` passes against a build with no producer at all, so it proved nothing on its own and
-depended on step 2 to give it meaning. A presence assertion cannot pass that way.
+### 2. Reseed, and confirm what each file did
 
-**Step 2 changes with it.** Confirmations now already exist when it runs, and dedupe means an
-unchanged reseed adds none, so "at least 1" would be satisfied by this step's own rows. Step 2
-therefore dismisses them before reseeding, which is what keeps its count attributable to the reseed.
-
-### 2. Reseed, and confirm each cleanly-applied file
-
-```powershell
-$headers = @{ "X-Api-Key" = "t2-302" }
-
-# Dismiss what the cold start wrote, so what appears next is attributable to the reseed alone.
-@(Get-Confirmations) | ForEach-Object {
-  Invoke-RestMethod -Method Post -Headers $headers `
-    "http://localhost:19511/api/v1/notifications/$($_.id)/dismiss" | Out-Null
-}
-"confirmations after dismissing cold start's = $(@(Get-Confirmations).Count)"
-
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19511/api/v1/admin/database/reseed" | Out-Null
-
-$confirmations = @(Get-Confirmations)
-$expected = $confirmations.Count
-"confirmations after reseed = $expected"
-$confirmations | ForEach-Object { "type=$($_.type) appVersionId=$($_.appVersionId) title=$($_.title)" }
+```
+dotnet script scripts/testing/dismiss-notifications.csx -- --url http://localhost:18511/api/v1
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18511/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18511/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --length-equals items=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --where items:metadata.fileName=first-content.json --length-equals items=1 --equals items.0.type=success --not-empty items.0.appVersionId --not-empty items.0.title --sum-equals items.0.metadata.counts.*.incoming=5 --sum-equals items.0.metadata.counts.*.unchanged=5 --sum-equals items.0.metadata.counts.*.added=0 --sum-equals items.0.metadata.counts.*.modified=0 --sum-equals items.0.metadata.counts.*.resolvedToExisting=0 --sum-equals items.0.metadata.counts.*.skipped=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --where items:metadata.fileName=second-content.json --length-equals items=1 --equals items.0.type=success --not-empty items.0.appVersionId --not-empty items.0.title --sum-equals items.0.metadata.counts.*.incoming=2 --sum-equals items.0.metadata.counts.*.unchanged=1 --sum-equals items.0.metadata.counts.*.resolvedToExisting=1 --sum-equals items.0.metadata.counts.*.added=0 --sum-equals items.0.metadata.counts.*.modified=0 --sum-equals items.0.metadata.counts.*.skipped=0
+dotnet script scripts/testing/http.csx -- --url http://localhost:18511/api/v1/quotes/5d2b8f10-4c7e-4a91-8e36-1f0a11300201 --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\quote.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\quote.json --equals "quote=First test line owned by the confirmation document." --equals "character=Xyzzyconfirm Captain"
 ```
 
-**Expected:** `confirmations after dismissing cold start's = 0`, then `confirmations after reseed` at
-least 1, every row reporting `type=success` (the API serializes the type in lower case), a non-empty
-`appVersionId`, and a non-empty title.
+**Expected:** every command exits `0`. Each file has one new confirmation, of type `success`, attributed to the version that
+wrote it. In each, the parts add up to what came in: 5 = 5 already stored, and 2 = 1 already stored + 1 resolved to what is
+stored. The quote reads as the first file worded it.
 
-**The dismissal is what keeps this step meaningful, and it was added 2026-09-02 with step 1's
-inversion.** Once cold start writes confirmations too, `at least 1` is satisfied by rows step 1 already
-produced, so a build whose reseed path wrote nothing at all would still pass. Clearing them first
-means the count can only come from the reseed. This is the same behaviour
-`DatabaseInitializerTests.Reseed_AfterDismissal_WritesTheConfirmationAgain` asserts at unit level,
-exercised here against a real reseed.
+**The cold start's confirmations are dismissed first**, so what is counted can only come from the reseed.
 
-`appVersionId` is not decoration here. Provenance was stored but exposed nowhere before this issue, so
-an unattributed notification was indistinguishable from an attributed one from outside the database. An
-empty value means the initializer wrote without establishing the version first.
+**A confirmation must not claim a write that did not happen** (#377). The second file differs from what is stored and changes
+nothing, which the quote itself shows, so `modified` must be `0` and `resolvedToExisting` must not. Before #377 such a row was
+counted as modified.
 
-**#377: a confirmation must not claim a write that did not happen.**
+**On failure:** an empty `appVersionId` means the initializer wrote the row without establishing the version first.
 
-```powershell
-$counts = $confirmations | ForEach-Object { ($_.metadata | ConvertFrom-Json).counts } | Where-Object { $_ }
-"modified total           = $(($counts | Measure-Object -Property modified -Sum).Sum)"
-"resolvedToExisting total = $(($counts | Measure-Object -Property resolvedToExisting -Sum).Sum)"
-$counts | Where-Object { $_.incoming -gt 0 } | ForEach-Object {
-  "  $($_.entityType): incoming=$($_.incoming) added=$($_.added) modified=$($_.modified) unchanged=$($_.unchanged) resolvedToExisting=$($_.resolvedToExisting) skipped=$($_.skipped)"
-}
+### 3. The breakdown covers more than quotes
+
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --where items:metadata.fileName=first-content.json --length-equals items.0.metadata.counts=4 --equals items.0.metadata.counts.0.entityType=Character --equals items.0.metadata.counts.0.incoming=1 --equals items.0.metadata.counts.1.entityType=Person --equals items.0.metadata.counts.1.incoming=1 --equals items.0.metadata.counts.2.entityType=Quote --equals items.0.metadata.counts.2.incoming=2 --equals items.0.metadata.counts.3.entityType=Source --equals items.0.metadata.counts.3.incoming=1
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --where items:metadata.fileName=second-content.json --length-equals items.0.metadata.counts=2 --equals items.0.metadata.counts.0.entityType=Quote --equals items.0.metadata.counts.0.resolvedToExisting=1 --equals items.0.metadata.counts.1.entityType=Source --equals items.0.metadata.counts.1.unchanged=1
 ```
 
-**Expected:** `resolvedToExisting total` is **non-zero**, and every listed row's own parts add up:
-`incoming = added + modified + unchanged + resolvedToExisting + skipped`.
-
-Both halves are needed, for the same reason as everywhere else in this suite: a non-zero count alone is
-satisfied by a build that classified *everything* as a no-op, and the adding-up check alone by a build
-that produced no actions at all.
-
-**Measured 2026-09-09 against a freshly built image:** one confirmation reports
-`resolvedToExisting = 21` where the pre-fix run reported `modified = 21` for the same file.
-
-**Canary, 2026-09-08, against a pre-fix image built from `18418c29`:** red,
-`resolvedToExisting total = 0`, because the field did not exist and those rows were counted as
-`modified`. The assertion cannot pass without the fix.
-
-### 3. Confirm the breakdown covers more than quotes
-
-```powershell
-$payload = $confirmations[0].metadata | ConvertFrom-Json
-"file=$($payload.fileName)"
-$payload.counts | ForEach-Object { "$($_.entityType): incoming=$($_.incoming) added=$($_.added) modified=$($_.modified) unchanged=$($_.unchanged)" }
-```
-
-**Expected:** a non-empty `file`, at least one non-quote `entityType` line, and no line reading
-`incoming=0`: a type the file did not touch is omitted rather than stored as a row of zeros.
-
-**`added=0 modified=0` is expected here, not a failure.** This step once required that no line read
-that way, which held only while a reseed deleted before importing. Since #372 and #373 a reseed of
-unchanged content imports into what is already stored, so every row lands in `unchanged` or
-`resolvedToExisting` and a touched type legitimately reports zero adds and zero modifications,
-measured 2026-09-22: `Quote: incoming=97 … unchanged=76`. Whether a type was touched is `incoming`,
-which is what this step now reads.
-
-**Do not require `Quote` on every file.** Measured on this document's first run: of the four bundled
-files, `quotinator-series-universe.json` reports `Source: added=69` and carries no `Quote` line at all.
-That file is also the clearest evidence for why the breakdown exists: under the quote-only counts this
-issue replaced, it would have confirmed itself as "0 added, 0 updated", reporting a silent no-op for a
-file that had just added 69 Sources.
+**Expected:** both commands exit `0`: every type a file carried is listed with how many came in, although none of them was
+added or modified, and a type the file did not carry is left out rather than listed as zeros.
 
 ### 4. Reseed again, and confirm it does not duplicate
 
-```powershell
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19511/api/v1/admin/database/reseed" | Out-Null
-
-"confirmations after second reseed = $(@(Get-Confirmations).Count) (expected $expected)"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18511/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18511/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-reseed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-reseed.json --equals-json totalCount=C:\repos\Quotinator\.claude\temp\qt-notif-11-out\reseed.json#totalCount --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --length-equals items=2
 ```
 
-**Expected:** the same count as step 2.
-
-These notifications deliberately never expire, so a count that grows on every reseed is an unbounded
-list nothing clears. Reseeding unchanged content produces the same per-file result, which is the same
-confirmation the operator is already looking at.
+**Expected:** every command exits `0`: the same two active confirmations, and no row more than before. They never expire, so a
+count that grew on every reseed would be a list nothing clears.
 
 ### 5. Dismiss, reseed, and confirm it confirms afresh
 
-```powershell
-$all = (Invoke-RestMethod "http://localhost:19511/api/v1/notifications?pageSize=0").items
-@($all | Where-Object { $_.metadataKind -eq 'reseedFileApplied' -and -not $_.isDismissed }) |
-  ForEach-Object { Invoke-RestMethod -Method Post -Headers $headers `
-    "http://localhost:19511/api/v1/notifications/$($_.id)/dismiss" | Out-Null }
-
-"confirmations after dismissal = $(@(Get-Confirmations).Count)"
-
-Invoke-RestMethod -Method Post -Headers $headers `
-  "http://localhost:19511/api/v1/admin/database/reseed" | Out-Null
-
-"confirmations after dismiss-then-reseed = $(@(Get-Confirmations).Count) (expected $expected)"
+```
+dotnet script scripts/testing/dismiss-notifications.csx -- --url http://localhost:18511/api/v1
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18511/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18511/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json --greater-than-json totalCount=C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-reseed.json#totalCount --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --length-equals items=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --where items:metadata.fileName=first-content.json --length-equals items=1
 ```
 
-**Expected:** `confirmations after dismissal = 0`, then the step 2 count again.
+**Expected:** every command exits `0`: the script leaves none active, and the reseed writes one per file again.
 
-This is the positive control step 4 needs. Without it, "does not duplicate" is indistinguishable from
-"only ever writes once", and a confirmation the operator had dealt with would silently suppress every
-later reseed, the failure mode dedupe-while-active exists to avoid.
+This is the positive control step 4 needs. Without it, "does not duplicate" cannot be told from "only ever writes once", and a
+confirmation the operator had dealt with would suppress every later one.
 
-### 6. Confirm the reseed's own dismissal did not sweep them away
+### 6. The reseed's own dismissal left them alone
 
-```powershell
-@(Get-Confirmations) | ForEach-Object { "isDismissed=$($_.isDismissed) expiresAt=$($_.expiresAt)" }
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json --where items:metadataKind=reseedfileapplied --where items:isDismissed=false --length-equals items=2 --absent items.0.dismissTriggerKey --absent items.0.expiresAt --absent items.1.dismissTriggerKey --absent items.1.expiresAt
 ```
 
-**Expected:** every line reads `isDismissed=False` with an empty `expiresAt`.
+**Expected:** it exits `0`. `POST /admin/database/reseed` dismisses every notification a reseed settles once it returns. A
+confirmation carrying that trigger would be wiped out by the very reseed that wrote it, which only a live call shows. That the
+response names the trigger where there is one is asserted in [`12`](12-running-action-state.md), step 1.
 
-`POST /admin/database/reseed` dismisses every `Reseed`-triggered notification once the reseed returns.
-A confirmation carrying that trigger would be wiped out by the very reseed that wrote it, and the only
-place that shows is a live call where both run in order.
+### 7. They reach the startup popup after a restart
 
-### 7. Confirm all four seeding variants, from real configuration
+The popup on the home page is the other surface an active notification appears on. It is shown once per process run, so this
+needs a restart, and it is part of the page as served, so this needs no browser.
 
-Steps 1 to 6 only ever exercise one of the four states seeding can be in. Which files a reseed sees comes
-from configuration and from what is on disk, and neither is reachable from a unit test: a unit test
-hands the initializer a batch list directly, so it can never prove that
-`Quotinator__IncludeDefaultSources=false` actually produces an empty one, nor that a file dropped in
-`{dataDir}/imports/` becomes a user-imports batch.
-
-Each variant gets its own container, because the state is fixed at startup.
-
-**Each variant needs its own bind directory, not just its own container.** `destroy` deliberately
-leaves a bind directory in place, *"Its bind directory is this test's own to delete"*, so two
-variants pointed at one directory share a **database**, and the second starts with the first's quotes
-and notifications already in it. That is the opposite of what this step is for.
-
-```powershell
-function New-BindRoot($name) {
-  $root = Join-Path $env:TEMP "qt-notif-11-bind-$name"
-  if (Test-Path $root) { Remove-Item -LiteralPath $root -Recurse -Force }
-  $imports = Join-Path $root "imports"
-  New-Item -ItemType Directory -Force $imports | Out-Null
-  Copy-Item data/sources/quotinator-curated.json $imports -Force
-  Copy-Item data/sources/manifest.json $imports -Force -ErrorAction SilentlyContinue
-  $root
-}
-
-function Confirmations($port) {
-  $items = (Invoke-RestMethod "http://localhost:$port/api/v1/notifications?pageSize=0").items
-  @($items | Where-Object { $_.metadataKind -eq 'reseedFileApplied' -and -not $_.isDismissed })
-}
-function ReseedAndCount($name, $port, $extra) {
-  $key = @{ "X-Api-Key" = "t2-302" }
-  dotnet script scripts/testing/test-env.csx -- create --name $name --port $port `
-    --image quotinator:local --env Quotinator__AdminApiKey=t2-302 @extra
-# Seeding finishes before the ready banner, and every start logs it, including one with no files.
-  while (-not (docker logs $name 2>&1 | Select-String -SimpleMatch 'Quotinator ready')) { Start-Sleep 1 }
-  # Dismiss what the cold start wrote, so what is counted next is attributable to the reseed alone.
-  @(Confirmations $port) | ForEach-Object {
-    Invoke-RestMethod -Method Post -Headers $key "http://localhost:$port/api/v1/notifications/$($_.id)/dismiss" | Out-Null
-  }
-  Invoke-RestMethod -Method Post -Headers $key "http://localhost:$port/api/v1/admin/database/reseed" | Out-Null
-  $c = @(Confirmations $port)
-  "$name -> $($c.Count) confirmation(s)"
-  $c | ForEach-Object {
-    $p = $_.metadata | ConvertFrom-Json
-    "    $($p.fileName)  origin=$($p.origin)  counts=$(@($p.counts).Count)"
-  }
-  "    before the stop: thrown=$(@(docker logs $name 2>&1 | Select-String -SimpleMatch '[Runtime - Exception]').Count)"
-  dotnet script scripts/testing/test-env.csx -- destroy --name $name | Out-Null
-}
-
-ReseedAndCount "qt-notif-11a" 19512 @("--env","Quotinator__IncludeDefaultSources=false")
-ReseedAndCount "qt-notif-11b" 19513 @()
-ReseedAndCount "qt-notif-11c" 19514 @("--env","Quotinator__IncludeDefaultSources=false","--bind",(New-BindRoot "c"))
-ReseedAndCount "qt-notif-11d" 19515 @("--bind",(New-BindRoot "d"))
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-notif-11
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --mark C:\repos\Quotinator\.claude\temp\qt-notif-11-out\first-stop.mark
+docker start qt-notif-11
+dotnet script scripts/testing/http.csx -- --url http://localhost:18511/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18511/ --accept text/html --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-both.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-both.html "first-content\.json was reseeded with nothing left to review" --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-both.html "second-content\.json was reseeded with nothing left to review" --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-both.html "(?s)reseeded with nothing left to review.*reseeded with nothing left to review"
 ```
 
-**Expected:**
+**Expected:** every command exits `0`: nothing was thrown before the stop, and the first page served after it confirms both
+files.
 
-| Variant | Container | Confirmations |
-|---|---|---|
-| No files | `11a` | `0`, and `/health` still `healthy` |
-| Bundled only | `11b` | the step 2 count |
-| User imports only | `11c` | one, `origin=User`, naming the file placed in `imports/` |
-| Bundled + user imports | `11d` | the step 2 count plus one |
+**On failure:** read `/notifications` first. If the confirmations are there but not in the popup, the fault is in the popup's
+own query, not in what wrote them.
 
-Every variant also reads `before the stop: thrown=0`.
+### 8. A dismissed one no longer does
 
-**Each variant dismisses its cold start's confirmations before it reseeds**, for the reason step 2 does.
-Without it the counts double: since #372 and #373 a cold start reports a file's rows as added and a
-reseed reports the same rows as unchanged, so the two results differ and each is its own confirmation.
-Measured 2026-09-22 before the dismissal was added: `11b` 10 and `11c` 2, against 5 and 1 with it.
-
-**`11d` must show the same file name twice, once per origin.** Copying a bundled file into `imports/`
-is the ordinary way a user customises one, so both directories hold `quotinator-curated.json`; the two
-confirmations are told apart by `origin`, not by name. Both carry the same seven-type breakdown: the
-bundled copy applied that content first, so the user copy's rows are all unchanged: reported, not
-omitted, since the file did touch those types.
-
-**Read `origin` from the payload, not the count alone.** Before `origin` existed, these two rows were
-distinguishable only by their breakdowns happening to differ, two same-named files that both applied
-nothing shared an identity, and the second was silently suppressed. That is the defect this variant
-found, and asserting only the total would not have caught it.
-
-The zero is as load-bearing as the others. A reseed with nothing configured must be a clean no-op that
-still answers `200`, not an error, and not a confirmation reporting that nothing happened. And `11c`
-is what proves the confirmation is not a bundled-content feature: the clean-apply branch it is written
-from sits immediately after an auto-purge step that *does* branch on origin, so origin is live in this
-code path.
-
-**On failure:** if `11c` reports `0`, check the imports directory actually reached `/data/imports`
-inside the container before concluding the producer is origin-gated: a bind mount that did not land
-looks identical from the API.
-
-**If `11d` reports six rather than five, check the bind directory before anything else.** Found
-2026-09-02 while re-running this document for #302's reopening: `11c` and `11d` shared one bind
-directory, so `11d` inherited `11c`'s database: it started with quotes already present, skipped
-cold-start seeding entirely, and its reseed's five landed on top of `11c`'s one. The symptom is a
-sixth row, `quotinator-curated.json origin=User counts=7`, which no single run produces; the
-container log confirms it by showing a reseed with no cold-start seeding before it. The product was
-correct throughout. This was latent before the reopening for the same reason step 1 was weak: with
-cold start silent there was simply less to leak.
-
-### 8. Confirm they reach the startup modal after a restart
-
-`/notifications` is only one of the two surfaces an active notification appears on. The other is the
-startup popup on the home page, which is shown once per process run, so a reseed cannot populate it in
-the run that performed the reseed, and this step needs a restart.
-
-The modal is server-rendered, so its content is in the HTML of `/` and needs no browser automation.
-
-```powershell
-function Count-Thrown { @(docker logs qt-notif-11 2>&1 | Select-String -SimpleMatch '[Runtime - Exception]').Count }
-"before the restart: thrown=$(Count-Thrown)"
-docker restart qt-notif-11 | Out-Null
-foreach ($i in 1..30) {
-  try { if ((Invoke-RestMethod "http://localhost:19511/api/v1/health").status -eq 'healthy') { break } }
-  catch { Start-Sleep 2 }
-}
-$afterRestart = Count-Thrown
-
-$html = (Invoke-WebRequest "http://localhost:19511/" -UseBasicParsing).Content
-"confirmation text in modal: $($html.Contains('reseeded with nothing left to review'))"
-foreach ($f in 'quotinator-curated.json','vilaboim_movie-quotes.json','NikhilNamal17_popular-movie-quotes.json',
-               'quotinator-series-universe.json','quotinator-seasons.json') {
-  "  $f -> $($html.Contains($f))"
-}
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json --equals items.0.metadataKind=reseedfileapplied --equals items.0.isDismissed=false
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18511/api/v1/notifications/{id}/dismiss" --value id=C:\repos\Quotinator\.claude\temp\qt-notif-11-out\third-reseed.json#items.0.id --out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\dismiss-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-notif-11-out\dismiss-url.txt --expect 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-11-out\first-stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+docker stop -t 15 qt-notif-11
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --mark C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-stop.mark
+docker start qt-notif-11
+dotnet script scripts/testing/http.csx -- --url http://localhost:18511/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18511/ --accept text/html --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-one.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-one.html "reseeded with nothing left to review" --expect-no-text C:\repos\Quotinator\.claude\temp\qt-notif-11-out\home-one.html "(?s)reseeded with nothing left to review.*reseeded with nothing left to review"
 ```
 
-**Expected:** `before the restart: thrown=0`, `confirmation text in modal: True`, and every bundled file
-name present.
+**Expected:** every command exits `0`: the sentence is in the page, and the pattern for having it twice, which matched in step 7,
+no longer matches.
 
-**Read the log before each restart, and count from after it.** A restart is a stop, and the stop writes
-shutdown lines of its own; a count taken across it reports them as thrown. See the index's *Read the
-log before the application stops*.
+**The one left active is the control.** With both dismissed there would be no popup, and a page that shows nothing cannot be
+told from a page that failed to show it. Which of the two is dismissed does not matter, so the document does not say: the first
+command only establishes that it is an active confirmation.
 
-**Negative control, dismiss every confirmation, restart, and confirm the modal drops them:**
+### 9. Nothing unexpected was thrown
 
-```powershell
-@(Get-Confirmations) | ForEach-Object {
-  Invoke-RestMethod -Method Post -Headers $headers `
-    "http://localhost:19511/api/v1/notifications/$($_.id)/dismiss" | Out-Null
-}
-"before the restart: new=$((Count-Thrown) - $afterRestart)"
-docker restart qt-notif-11 | Out-Null
-foreach ($i in 1..30) {
-  try { if ((Invoke-RestMethod "http://localhost:19511/api/v1/health").status -eq 'healthy') { break } }
-  catch { Start-Sleep 2 }
-}
-$afterRestart = Count-Thrown
-$dismissed = (Invoke-WebRequest "http://localhost:19511/" -UseBasicParsing).Content
-"modal shows dismissed confirmations: $($dismissed.Contains('reseeded with nothing left to review'))"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18511/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-11 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-11-out\second-stop.mark --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** `before the restart: new=0`, then `False`. Without this half, the positive assertion above would pass just as happily
-against a page that renders every notification ever written, or against a substring that happens to
-appear somewhere else in the markup.
-
-**The control was "a container that has never reseeded" until 2026-09-02, and #302's reopening
-invalidated it**: a fresh install now confirms each file it seeds, so that container is no longer in
-the state the control needed. Dismissal produces that state instead, and targets the named failure mode
-more directly: an active-only query that is not actually filtering is exactly what shows a dismissed
-row. Note the restart: the modal renders once per process run, so the dismissal must precede one.
-
-**On failure:** check `/notifications` first. If the confirmations are there but not in the modal, the
-fault is in the modal's own active-notification query, not in this issue's producer.
+**Expected:** every command exits `0`. The malformed upload is the positive control for the three zero counts.
 
 ## Observed effect
 
-A seeding run says what it did, per file. A cold start leaves one confirmation for each bundled file
-that applied cleanly, and a reseed does the same, so an operator who asks the application to pick up
-its files again is told the outcome rather than left to infer it from a quote count.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`, all titled *Source file reseeded cleanly*:
 
-The breakdown covers more than quotes. Each confirmation lists the entity types the file carried, and
-the rows resolved to an existing value are totalled and add up against their own parts, so a file that
-contributed characters, people or sources shows that rather than reporting a single number.
+| Confirmation | Incoming | Added | Already stored | Resolved to existing |
+|---|---|---|---|---|
+| First file, cold start | 5 | 5 | 0 | 0 |
+| First file, reseed | 5 | 0 | 5 | 0 |
+| Second file, cold start and reseed alike | 2 | 0 | 1 | 1 |
 
-Running it again does not duplicate the confirmations, and dismissing them and reseeding confirms
-afresh. The reseed's own dismissal does not sweep them away: every confirmation reads as not dismissed
-with no expiry, which is what lets them survive long enough to be read. After a restart they reach the
-startup modal, where an operator sees them without going looking.
+The first file's 5 are 1 character, 1 person, 2 quotes and 1 source. The number of notifications was the same after the first
+reseed and the second, and higher by the two confirmations after the dismissal and the third. After a restart the popup named both files, and
+after one was dismissed, only the other. No exception was logged before either stop or after it, until the malformed upload
+logged its `JsonReaderException`.
 
 ## Canary
 
-Per `docs/testing-policy.md`'s *Red first applies to automated tests, not only unit tests*. Run against
-`aed54b2d` (#302's last commit before its first `feat`) via `git worktree add` and
-`docker build -t quotinator:canary302`, 2026-09-01:
+Build `aed54b2d`, the last commit before [#302](https://github.com/DutchJaFO/Quotinator/issues/302)'s first code change, under
+a distinct tag, and run steps 1 and 2 with that image in place of `quotinator:local`, going on after a failure.
 
-| Step | Assertion | Pre-work result |
-|---|---|---|
-| 1 | `confirmations after first seed = 0` | **passes, and that is a weakness, see below** |
-| 2 | `confirmations after reseed >= 1` | **fails**: `0`, no producer exists |
+Both must fail: nothing on that build writes a confirmation, so neither the cold start nor the reseed leaves one. Step 2's last
+command fails as well, for a reason of its own: on that build the stored quote has lost the character the second file leaves
+out.
 
-**Step 1 passes on a build with no feature at all, because it asserts an absence.** It cannot
-distinguish "correctly suppressed on the first seed" from "this was never built", so on its own it is
-not evidence of anything, the same trap `docs/testing-policy.md` records for negative/absence
-assertions generally. Step 2 is what gives step 1 its meaning: only once confirmations are known to
-appear on a reseed does their absence on a first seed say something. **Do not reorder or drop step 2**
-believing step 1 covers the behaviour.
+**Where the canary has been run, 2026-12-25.** Both steps failed on `aed54b2d` with no confirmation at all, after the cold start
+and after the reseed, which answered `200`. The quote kept its wording and had no character.
 
-Container, image and worktree removed afterwards.
-
-### Step 1's own canary, after the 2026-09-02 inversion
-
-The weakness above was resolved by removing the behaviour, not by strengthening the assertion around
-it. Step 1 now asserts a presence, so it has a red of its own, and unlike the original it needed no
-worktree, because the gate was still in place on `HEAD` at the moment the inverted step was written:
-
-| Step | Assertion | Result against the gated build |
-|---|---|---|
-| 1 | one confirmation per cleanly-applied file at cold start | **fails**: `quotes seeded = 799`, `confirmations after first seed = 0` |
-
-That is the T1 finding reproduced exactly: the seeding ran, four files applied, and nothing was said.
+Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-"before the stop: new=$((Count-Thrown) - $afterRestart)"
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-11
-Remove-Item -LiteralPath (Join-Path $env:TEMP "qt-notif-11-bind-c") -Recurse -Force
-Remove-Item -LiteralPath (Join-Path $env:TEMP "qt-notif-11-bind-d") -Recurse -Force
+```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-11 --bind C:\repos\Quotinator\.claude\temp\qt-notif-11-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-11-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-11-out
 ```
 
-**Expected:** `new=0`. The two folders are step 7's; they were named `qt-notif-11-bind` here until
-2026-09-22, a folder nothing creates, so both were left behind by every run.
+**Expected:** the container and both directories are gone.

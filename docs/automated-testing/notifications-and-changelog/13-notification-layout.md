@@ -9,10 +9,10 @@
 
 **Beyond the profile.** Two containers of this test's own:
 
-- `qt-layout-13`, publishing `19313`, with `Quotinator__IncludeDefaultSources=false`, starting on an empty
-  database with two files in `{dataDir}/imports/`, read in the order of this test's own
+- `qt-layout-13`, publishing `18513`, with `Quotinator__IncludeDefaultSources=false`, starting on an empty
+  database with two source files in `{dataDir}/imports/`, read in the order of this test's own
   [manifest](fixtures/notification-layout/manifest.json) under `review`;
-- `qt-layout-13d`, publishing `19314`, with `--read-only-data`, for the degraded case only.
+- `qt-layout-13d`, publishing `19513`, with `--read-only-data`, for the degraded case only.
 
 | File | Holds |
 |---|---|
@@ -60,15 +60,15 @@ malformed upload's `JsonReaderException`, logged by the same channel.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-layout-13-data --delete C:\repos\Quotinator\.claude\temp\qt-layout-13-out --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\notification-layout\manifest.json C:\repos\Quotinator\.claude\temp\qt-layout-13-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-content.json C:\repos\Quotinator\.claude\temp\qt-layout-13-data\imports\reset-content.json --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\notification-layout\conflicting-layout.json C:\repos\Quotinator\.claude\temp\qt-layout-13-data\imports\conflicting-layout.json
-dotnet script scripts/testing/test-env.csx -- create --name qt-layout-13 --port 19313 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-layout-13-data --env Quotinator__IncludeDefaultSources=false
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19313/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\notifications-1.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-layout-13 --port 18513 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-layout-13-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18513/api/v1/notifications?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\notifications-1.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\notifications-1.json --where items:metadataKind=reseedfileapplied --length-equals items=1 --equals items.0.metadata.fileName=reset-content.json --length-equals items.0.metadata.counts=10
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\notifications-1.json --where items:metadataKind=importreviewpending --length-equals items=1 --equals items.0.metadata.fileName=conflicting-layout.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --pattern "\[Runtime - Exception\]" --exactly 0
 docker stop -t 15 qt-layout-13
 dotnet script scripts/testing/execute-sql.csx -- --db C:\repos\Quotinator\.claude\temp\qt-layout-13-data\quotinatordata.db --sql "UPDATE System_Notification SET Title = NULL, Body = 'First line of this test.' || char(10) || 'Second line of this test.' WHERE MetadataKind = 'Announcement';"
 docker start qt-layout-13
-dotnet script scripts/testing/http.csx -- --url http://localhost:19313/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18513/api/v1/health --wait-for 200 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --mark C:\repos\Quotinator\.claude\temp\qt-layout-13-out\after-start.mark
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --open
 ```
@@ -83,7 +83,7 @@ have nothing to act on. Stop either way.
 ### 2. Confirm the title is its own element, not a prefix inside the body
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:19313/notifications --script-file scripts/testing/page-scripts/notification-titles-and-bodies.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-titles.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:18513/notifications --script-file scripts/testing/page-scripts/notification-titles-and-bodies.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-titles.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-titles.json --equals inPopup=false --greater-than rows=1 --equals severalTitles=0 --equals titlesInsideBody=0
 ```
 
@@ -110,7 +110,7 @@ wrapping with explicit breaks. The assertion is the A/B: the same cell measured 
 `normal`.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:19313/notifications --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-line-breaks.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:18513/notifications --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-line-breaks.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\page-line-breaks.json --equals whiteSpace=pre-line --equals breaksHonoured=true
 ```
 
@@ -127,9 +127,9 @@ height nothing overflows and the fit assertions pass without testing anything; a
 dialog taller than a maximum it declares, because any declared cap is larger than the dialog.
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/notifications#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-short.png --height 420 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-short.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/notifications#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-short.png --height 420 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-short.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-short.json --equals inPopup=false --equals expanders=0 --equals openButtons=2 --equals listsAnywhere=0 --equals detailRows=10 --equals "headings=Entity / Incoming / Added / Updated / Skipped / Unchanged / Resolved / Reported" --equals viewportHeight=420 --equals withinViewport=true --equals bodyScrolls=true --equals headerVisible=true --equals footerVisible=true --equals usesOldBespokeMarkup=false
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/notifications#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-tall.png --height 1274 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-tall.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/notifications#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-tall.png --height 1274 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-tall.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\dialog-tall.json --equals viewportHeight=1274 --equals withinViewport=true --equals contradicts=false
 ```
 
@@ -139,12 +139,13 @@ its header and footer reachable; and at `1274` a dialog no taller than any maxim
 
 **Assert fit to the viewport, not a fixed figure.** The dialog's height is Bootstrap's:
 `.modal-dialog-centered` sets `min-height: calc(100% - 3.5rem)` and `.modal-dialog-scrollable` fixes
-the height to match, so the dialog is `viewport − 56px` whenever it overflows and the body scrolls
-within it.
+the height to match, so the dialog is `viewport − 56px`, and its body scrolls within it when the breakdown
+is longer than that.
 
 **A component may not state a limit it does not keep**, which is what #422 removed: before it, `ModalDialog`
 declared `max-height: 95vh` that a larger `min-height` always overrode, and `1274` high read a dialog of
-`1218` against a declared `1210.3px`.
+`1218` against a declared `1210.3px`. It declares no maximum now, so `contradicts=false` holds unless one comes
+back.
 
 **A table, not a list** (developer, 2026-09-02): every entry has the same shape, so columns line the
 numbers up where a bulleted sentence per row does not. `listsAnywhere` guards the regression.
@@ -160,9 +161,9 @@ dialog and the popup expands in place (developer, 2026-09-02).
 ### 6. Confirm the action buttons say what they do, and ask before acting
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/notifications#conflicting-layout.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/notification-decide-choices.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\choices.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/notifications#conflicting-layout.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/notification-decide-choices.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\choices.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\choices.json --equals anyReadsRun=false --equals "before=Details, Decide, Dismiss" --equals "after=Details, Keep existing, Take incoming, Cancel, Dismiss"
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19313/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-6.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18513/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-6.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-6.json --equals totalCount=1
 ```
 
@@ -181,11 +182,11 @@ button reads `Run` either, which is how this step once passed on the pre-work bu
 ### 7. Confirm a resolved notification says how it was resolved
 
 ```
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/notifications#conflicting-layout.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\taken.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/notifications#conflicting-layout.json%20was%20reseeded,%20but" --script-file scripts/testing/page-scripts/review-take-incoming.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\taken.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\taken.json --equals found=true --equals offered=true --equals rowGone=true
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/notifications#conflicting-layout.json%20was%20reseeded,%20but" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\resolved.png --script-file scripts/testing/page-scripts/notification-statuses-under-all.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\resolved.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/notifications#conflicting-layout.json%20was%20reseeded,%20but" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\resolved.png --script-file scripts/testing/page-scripts/notification-statuses-under-all.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\resolved.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\resolved.json --equals allSelected=true --equals rows=1 --equals statuses=Done --equals "resolutions=Took the values from the file"
-dotnet script scripts/testing/http.csx -- --url "http://localhost:19313/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-7.json
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18513/api/v1/import/actions?status=Pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-7.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\pending-7.json --equals totalCount=0
 ```
 
@@ -199,14 +200,14 @@ resolution line is what corrects it.
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --since-mark C:\repos\Quotinator\.claude\temp\qt-layout-13-out\after-start.mark --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --close
 docker restart qt-layout-13
-dotnet script scripts/testing/http.csx -- --url http://localhost:19313/api/v1/health --wait-for 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18513/api/v1/health --wait-for 200 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --mark C:\repos\Quotinator\.claude\temp\qt-layout-13-out\after-restart.mark
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --open
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:19313/ --script-file scripts/testing/page-scripts/notification-titles-and-bodies.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-titles.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:18513/ --script-file scripts/testing/page-scripts/notification-titles-and-bodies.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-titles.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-titles.json --equals inPopup=true --greater-than rows=1 --equals untitled=1 --equals severalTitles=0 --equals emptyTitles=0 --equals titlesInsideBody=0 --equals emptyBodies=0
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:19313/ --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-line-breaks.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url http://localhost:18513/ --script-file scripts/testing/page-scripts/notification-line-breaks.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-line-breaks.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-line-breaks.json --equals whiteSpace=pre-line --equals breaksHonoured=true
-dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:19313/#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-detail.png --height 420 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-detail.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --url "http://localhost:18513/#reset-content.json%20was%20reseeded" --out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-detail.png --height 420 --script-file scripts/testing/page-scripts/notification-detail-fit.js --result-out C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-detail.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-layout-13-out\popup-detail.json --equals inPopup=true --greater-than expanders=0 --equals openButtons=0 --equals allCollapsedAtFirst=true --equals detailRows=10 --equals "headings=Entity / Incoming / Added / Updated / Skipped / Unchanged / Resolved / Reported" --equals viewportHeight=420 --equals withinViewport=true --equals bodyScrolls=true --equals footerVisible=true --equals contradicts=false
 ```
 
@@ -227,13 +228,13 @@ application is a second container, on a data directory it cannot write.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --since-mark C:\repos\Quotinator\.claude\temp\qt-layout-13-out\after-restart.mark --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:19313/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18513/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-layout-13 --since-mark C:\repos\Quotinator\.claude\temp\qt-layout-13-out\after-restart.mark --pattern "thrown: JsonReaderException" --at-least 1
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-layout-13-out\browser-session.json --close
-dotnet script scripts/testing/test-env.csx -- create --name qt-layout-13d --port 19314 --image quotinator:local --read-only-data --wait-listening
-dotnet script scripts/testing/http.csx -- --url http://localhost:19314/api/v1/health --expect 503 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19314/notifications --accept text/html --expect 200 --status
-dotnet script scripts/testing/http.csx -- --url http://localhost:19314/about --accept text/html --expect 200 --status
+dotnet script scripts/testing/test-env.csx -- create --name qt-layout-13d --port 19513 --image quotinator:local --read-only-data --wait-listening
+dotnet script scripts/testing/http.csx -- --url http://localhost:19513/api/v1/health --expect 503 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19513/notifications --accept text/html --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:19513/about --accept text/html --expect 200 --status
 ```
 
 **Expected:** nothing thrown since the restart, and the malformed upload answers `422` with its exception
@@ -248,8 +249,8 @@ nothing. A `500` from `/notifications` while `/about` answers `200` means the pa
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from #454's branch (image `9c44eab00d51`), on .NET 11
-(`aspnet:11.0`), every command run as written, one at a time. Every step and the cleanup passed.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
 
 | Check | On `/notifications` | In the startup modal |
 |---|---|---|

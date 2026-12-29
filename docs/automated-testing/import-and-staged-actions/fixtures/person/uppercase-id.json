@@ -1,0 +1,18 @@
+{
+  "quotes": [
+    {
+      "id": "f0000005-0000-4000-8000-000000000008",
+      "quote": "A second #173 smoke test filler quote.",
+      "originalLanguage": "en",
+      "source": "Smoke Test Film",
+      "date": "2026",
+      "author": "Smoke Test Person AddOnly",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "people": [
+    { "id": "F0000007-0000-4000-8000-000000000007", "name": "Smoke Test Person AddOnly", "dateOfBirth": "1985-05-05" }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "quotes": [
+    {
+      "id": "f6abcde1-0000-4000-8000-00000000abc3",
+      "quote": "A test line, because the import refuses a file without a quote.",
+      "originalLanguage": "en",
+      "source": "Xyzzyexplicit Lowercase Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "stageDirections": [
+    { "id": "f6abcde4-0000-4000-8000-00000000abc4", "text": "[Xyzzyexplicit: the lights go down]", "translations": {} }
+  ],
+  "soundCues": [
+    { "id": "F6ABCDE5-0000-4000-8000-00000000ABC5", "text": "[Xyzzyexplicit: a distant horn]", "translations": {} }
+  ],
+  "conversations": [
+    {
+      "id": "F6ABCDE6-0000-4000-8000-00000000ABC6",
+      "description": "Xyzzyexplicit exchange",
+      "lines": [
+        { "order": 1, "type": "stage_direction", "stageDirectionId": "F6ABCDE4-0000-4000-8000-00000000ABC4" },
+        { "order": 2, "type": "sound_cue", "soundCueId": "f6abcde5-0000-4000-8000-00000000abc5" }
+      ]
+    }
+  ]
+}

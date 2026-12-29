@@ -1,0 +1,14 @@
+{
+  "quotes": [
+    {
+      "id": "F0000210-0000-4000-8000-000000000210",
+      "quote": "A test quote whose file writes its id in uppercase.",
+      "originalLanguage": "en",
+      "source": "Xyzzycasing Film",
+      "date": "2026",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}

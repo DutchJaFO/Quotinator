@@ -9,11 +9,12 @@
 
 **Beyond the profile.** Three containers of this test's own, one after another on their own ports. Two use
 the suite's shared key ring, which `test-env.csx` mounts at `/data/keys` by default; one uses `--own-keys`.
+No quote is read, so all three start without any (`Quotinator__IncludeDefaultSources=false`).
 
-A request carrying an antiforgery cookie protected by a key the application does not have cannot be read,
-and the application issues a new cookie in the same response. This is the Knowledgebase entry *The log
-reports that an antiforgery token could not be decrypted*, provoked on purpose. Every browser-driven test
-must never see it, which is what the shared key ring is for, and what step 3 proves.
+An antiforgery cookie protected by a key the application does not have cannot be read, and the application
+issues a new cookie in the same response. This is the situation of the Knowledgebase entry *The log reports
+that an antiforgery token could not be decrypted*; the log itself is not read here. No browser-driven test
+may ever meet it, which is what the shared key ring is for, and what step 3 proves.
 
 **The test brings the cookie it validates** (developer, 2026-11-21: *if it has to validate a cookie then it
 needs a cookie to validate*). Every request is made by `http.csx`, which saves the cookies a response sets
@@ -34,7 +35,7 @@ so nothing is left behind for another test, and no page is closed that the test 
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-api-06-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-a --port 18106
+dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-a --port 18106 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url http://localhost:18106/notifications --no-key --accept text/html --expect 200 --status --cookies-out C:\repos\Quotinator\.claude\temp\qt-api-06-out\a.cookies
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-api-06-out\a.cookies "\.AspNetCore\.Antiforgery\."
 ```
@@ -61,7 +62,7 @@ the comparison in steps 3 and 4 would mean nothing. Stop: do not run step 3.
 ### 3. A new container on the shared ring reads that cookie
 
 ```
-dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-b --port 18107
+dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-b --port 18107 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url http://localhost:18107/notifications --no-key --accept text/html --expect 200 --status --cookie-file C:\repos\Quotinator\.claude\temp\qt-api-06-out\a.cookies --cookies-out C:\repos\Quotinator\.claude\temp\qt-api-06-out\b.cookies
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-no-text C:\repos\Quotinator\.claude\temp\qt-api-06-out\b.cookies "\.AspNetCore\.Antiforgery\."
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-api-06-b
@@ -77,7 +78,7 @@ keys. Stop: do not run step 4.
 ### 4. A container with its own key ring replaces the cookie
 
 ```
-dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-c --port 18108 --own-keys
+dotnet script scripts/testing/test-env.csx -- create --name qt-api-06-c --port 18108 --own-keys --image quotinator:local --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url http://localhost:18108/notifications --no-key --accept text/html --expect 200 --status --cookie-file C:\repos\Quotinator\.claude\temp\qt-api-06-out\a.cookies --cookies-out C:\repos\Quotinator\.claude\temp\qt-api-06-out\c.cookies
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-api-06-out\c.cookies "\.AspNetCore\.Antiforgery\."
 ```
@@ -104,12 +105,10 @@ cookie on every page rather than once. Stop.
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from `121ac942`, on .NET 11 (`aspnet:11.0`), every
-command run as written, one at a time: 17 commands in the steps and 4 in the cleanup, all exiting `0`. Every
-request answered `200`. Step 1's first visit set one cookie, an antiforgery cookie.
-The revisit in step 2, the shared-ring container in step 3 and the revisit in step 5 each set none. The
-own-keys container in step 4 set one: the replacement antiforgery cookie. The same was measured on .NET 10,
-2026-12-12, against image `649b9dcf026c` on `66f56664`.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup passed.
+Every request answered `200`. Step 1's first visit set one cookie, an antiforgery cookie. The revisit in step
+2, the shared-ring container in step 3 and the revisit in step 5 each set none. The own-keys container in step
+4 set one: the replacement antiforgery cookie.
 
 ## Canary
 

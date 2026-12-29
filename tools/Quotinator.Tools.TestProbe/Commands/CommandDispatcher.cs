@@ -9,6 +9,7 @@ internal static class CommandDispatcher
     {
         ["wait-field"] = new WaitFieldCommand(),
         ["json"] = new JsonCommand(),
+        ["json-set"] = new JsonSetCommand(),
         ["file"] = new FileCommand(),
         ["log"] = new LogCommand(),
         ["url"] = new UrlCommand(),

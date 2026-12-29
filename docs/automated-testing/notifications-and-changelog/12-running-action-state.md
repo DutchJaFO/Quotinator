@@ -7,205 +7,175 @@
 
 ## Preconditions
 
-**Beyond the profile.** One container of this test's own, `qt-367`, publishing `19367`, on the current
-build, created with `--env Quotinator__AdminApiKey=t2-367`.
+Beyond the profile: one container, `qt-notif-12`, publishing `18512`, on a bind directory, started with
+`Quotinator__IncludeDefaultSources=false`. Two files in `{dataDir}/imports/`, read in the order of this document's own
+[manifest](fixtures/running-action/manifest.json):
 
-A reseed run from `/notifications` takes about 20 seconds (19 measured 2026-09-22), during which the
-row used to keep reading `Active` with a live action button, so the natural reading was that the click had done nothing, and a
-second confirmed click performed a second full reseed. This proves the row reports the run while it is
-happening, that the control is withdrawn for its duration, and that a process dying mid-run leaves
-nothing stranded.
+- `reset-content.json`, [the reset document's own file](../database-lifecycle/fixtures/reset-content.json): four quotes, loaded
+  at once.
+- `slow-content.json`, written by `scripts/testing/slow-import.csx`: as many quotes as the step needs its reseed to last. The
+  list of files is fixed when the application starts, their content is read at every reseed, so the container starts with a
+  slow file of one quote and each step writes the size it needs.
+
+A reseed run from `/notifications` can take many seconds, during which the row used to keep reading `Active` with a live
+action button. The natural reading was that the click had done nothing, and a second confirmed click ran a second full reseed.
 
 ## Determinism
 
-**The state is deliberately not persisted, so every assertion here is about one process.** #367's
-executing state is a process-scoped in-memory registry, not a column; see its
-[plan](../../milestones/notification-system/367-executing-notification-state-plan.md) for why a stored
-marker was rejected. Step 4 is the test of that choice: what a restart clears is exactly what a stored
-column would have left behind.
-
-**Only the page path claims the registry.** `POST /admin/database/reseed` runs the same reseed without
-going through `/notifications`, so it never marks anything executing. Steps 1 to 3 must be driven through
-the page; an API call would pass while proving nothing.
-
-**Expect the click to need retrying.** These controls need the Blazor circuit, and a click issued
-before it connects is silently swallowed. The console shows `WebSocket connected to .../_blazor` when
-it is ready. Measured here: three clicks were lost this way before the first landed, and the page
-briefly showed Blazor's own `Retry`/`Resume` disconnect overlay. Clicking through the DOM
-(`document.querySelectorAll('button')`) is more reliable than coordinates, because the pane rescales
-and stale coordinates miss.
-
-**The log is read before each stop, except step 4's.** Step 4's restart interrupts a run on purpose, so
-what it logs is part of what that step observes; the cleanup reads what came after it, with the tab
-closed first so no page reconnects.
+- **The state is deliberately not stored, so every assertion is about one process.** It is an in-memory registry, not a column;
+  see #367's [plan](../../milestones/notification-system/367-executing-notification-state-plan.md) for why. Step 4 is the test
+  of that choice: what a restart clears is what a stored column would have left behind.
+- **Only the page claims that registry.** `POST /admin/database/reseed` runs the same reseed and marks nothing, so steps 2 and
+  4 start it from the page.
+- **The click is repeated until the page answers it.** A click issued before the page's connection to the server is up is
+  swallowed. The page script presses the option until its **Confirm** appears.
+- **The page is read in the command that starts the run.** A separate command could come after the run.
+- **How often a reseed ran is counted in import batches**: a reset leaves none, and every reseed adds one per file.
+- **The log is read before each stop, except step 4's.** That one interrupts a run on purpose, so what it logs is not counted;
+  the last step reads from the mark set after it.
 
 ## Steps
 
 ### 1. Produce an action worth running
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-367 --port 19367 `
-  --image quotinator:local --env Quotinator__AdminApiKey=t2-367
-
-$h = @{ "X-Api-Key" = "t2-367" }
-function Get-OpenReseedAlerts {
-  $items = (Invoke-RestMethod "http://localhost:19367/api/v1/notifications?pageSize=0").items
-  @($items | Where-Object { $_.dismissTriggerKey -eq 'reseed' -and -not $_.isDismissed }).Count
-}
-Invoke-RestMethod -Method Post -Headers $h "http://localhost:19367/api/v1/admin/database/reset" | Out-Null
-$deadline = (Get-Date).AddSeconds(30)
-while ((Get-OpenReseedAlerts) -lt 1 -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
-Get-OpenReseedAlerts
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-12-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-12-out --copy C:\repos\Quotinator\docs\automated-testing\notifications-and-changelog\fixtures\running-action\manifest.json C:\repos\Quotinator\.claude\temp\qt-notif-12-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\database-lifecycle\fixtures\reset-content.json C:\repos\Quotinator\.claude\temp\qt-notif-12-data\imports\reset-content.json
+dotnet script scripts/testing/slow-import.csx -- --out C:\repos\Quotinator\.claude\temp\qt-notif-12-data\imports\slow-content.json --quotes 1
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-12 --port 18512 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-12-data --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/slow-import.csx -- --out C:\repos\Quotinator\.claude\temp\qt-notif-12-data\imports\slow-content.json --quotes 100
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18512/api/v1/admin/database/reset --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\reset.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\reset.json --where items:metadataKind=reseedrecommended --length-equals items=1 --equals items.0.isDismissed=false --equals items.0.dismissTriggerKey=reseed
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/import/batches?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-reset.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-reset.json --equals totalCount=0
 ```
 
-**Expected:** `1`: a reseed recommendation, whose action takes long enough for the state to be
-observable. Polled for, at most 30 s, rather than waited on for a fixed time.
+**Expected:** every command exits `0`: one active recommendation to reseed, and no import batch.
 
-### 2. Confirm the row reports the run while it is running
+### 2. The row reports the run while it is running
 
-In the browser: open `http://localhost:19367/notifications`, then drive the click and read the state in
-one script, since the window is about 20 seconds and a separate read can miss it:
-
-```js
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const btn = t => [...document.querySelectorAll('tbody button')].find(b => b.textContent.trim() === t);
-let tries = 0;
-while (!btn('Confirm') && tries++ < 20) { btn('Back up, then reseed')?.click(); await sleep(500); }
-btn('Confirm').click();
-let badge = null;
-for (let i = 0; i < 20 && !badge; i++) { await sleep(150); badge = document.querySelector('.badge.bg-info')?.textContent.trim(); }
-({ badge, buttonsInRow: [...document.querySelectorAll('tbody button')].map(b => b.textContent.trim()) })
+```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --open
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --url "http://localhost:18512/notifications#The%20database%20holds%20no%20quotes|Back%20up,%20then%20reseed|settle" --script-file scripts/testing/page-scripts/notification-option-running.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\running.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\running.json --equals confirmOffered=true --greater-than buttonsBefore=0 --contains badge=Running --length-equals buttons=0 --equals animationName=spinner-border --equals iterations=infinite --equals playState=running --equals spinnerHidden=true --equals spinnersAfter=0
 ```
 
-**The button is the option's own label, *Back up, then reseed*.** Since #348 a reseed offers each option
-that can run as its own button, and on this container a backup can be taken, so that is the only one.
-Until #411 this step said **Run**, and until #348 *Reseed the database*: labels the page no longer shows.
-The loop repeats the first click until **Confirm** appears, for the reason in Determinism.
+**Expected:** every command exits `0`: the badge reads **Running…** with a spinning icon, the row offers no button at all, and
+no icon spins once the run has settled.
 
-**Expected:** the Status badge reads **Running…** with a spinning icon, and the row offers **no controls
-at all**: neither *Back up, then reseed* nor Dismiss: `Running…` and `[]`.
+**Dismiss must be gone too, not merely without effect.** Left live, a click on it waits behind the running action and is applied
+after the action recorded `resolved`, overwriting it with `dismissed`: the row then claims that the user declined something that
+ran. Step 3 reads the reason, not just the button's absence here.
 
-**Dismiss must be gone, not merely inert.** Leaving it live corrupts the recorded outcome: Blazor
-serialises circuit events, so the click queues behind the running handler and is applied *after* the
-action has recorded `Resolved`, overwriting it with `Dismissed`. The action still completes, so the row
-ends up claiming the user declined something that ran: the defect #304's reason column exists to
-prevent. Verify the reason in step 3, not just the button's absence here.
+**The animation is asserted, because a picture cannot tell a spinning icon from a still one.** It is hidden from a screen
+reader because the badge's text already says it.
 
-**A screenshot cannot tell a spinning icon from a static arc**, so assert the animation itself rather
-than trusting the picture:
+**On failure:** a row still reading `Active` with its buttons is the original defect. Check that the handler lets the page
+render before it awaits the action: `StateHasChanged` alone only queues a render. Every unit test still passes in that state,
+which is why this step exists.
 
-```js
-const s = document.querySelector('.badge .spinner-border');
-const cs = getComputedStyle(s);
-({ animationName: cs.animationName, iteration: cs.animationIterationCount,
-   playState: s.getAnimations()[0]?.playState, ariaHidden: s.getAttribute('aria-hidden') })
+### 3. The run happened exactly once, and settled
+
+```
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/import/batches?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-run.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-run.json --equals totalCount=2
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\run.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\run.json --where items:metadataKind=reseedrecommended --length-equals items=1 --equals items.0.isDismissed=true --equals items.0.dismissReason=resolved
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\quotes-run.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\quotes-run.json --equals totalCount=104
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --url "http://localhost:18512/notifications#The%20database%20holds%20no%20quotes" --script-file scripts/testing/page-scripts/notification-statuses-under-all.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\status.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\status.json --equals allSelected=true --equals rows=1 --contains statuses=Done
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-12 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** `spinner-border`, `infinite`, `running`, and `aria-hidden="true"`: the badge's own text
-already says it is running, so the icon must not be announced a second time. After the run settles,
-`document.querySelectorAll('.spinner-border').length` is `0`: an animation left spinning on a finished
-row says the opposite of the truth.
+**Expected:** every command exits `0`: one batch per file, so one reseed; the recommendation resolved, not dismissed; the 4 and
+100 quotes of the two files; and the row under **All** reading **Done**.
 
-**On failure:** a row still reading `Active` with a live Run button is the original defect. Check that
-the handler flushes a render *before* awaiting the executor; `StateHasChanged` alone only queues one,
-and without the yield the circuit stays on the previous frame for the whole action. Every unit test
-still passes in that state, which is why this step exists.
+**The batches show that one confirmed click ran one reseed.** Nothing here tries to start a second: what prevents it is that the
+row offers no button to click, which step 2 asserts.
 
-### 3. Confirm the run happened exactly once, and settles
+**The recommendation settles only once the reseed has returned.** Until #348 the reseed's own content load closed it one second
+into the run, so the quotes are read as soon as the page says the run is over.
 
-```powershell
-$deadline = (Get-Date).AddSeconds(90)
-while ((Get-OpenReseedAlerts) -gt 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
-(docker logs qt-367 2>&1 | Select-String "reseed requested").Count
-$items = (Invoke-RestMethod "http://localhost:19367/api/v1/notifications?pageSize=0").items
-@($items | Where-Object { $_.dismissTriggerKey -eq 'reseed' }) |
-  ForEach-Object { "dismissed=$($_.isDismissed) reason=$($_.dismissReason)" }
-(Invoke-RestMethod "http://localhost:19367/api/v1/quotes?page=1&pageSize=1").totalCount
+### 4. A restart during a run strands nothing
+
+```
+dotnet script scripts/testing/slow-import.csx -- --out C:\repos\Quotinator\.claude\temp\qt-notif-12-data\imports\slow-content.json --quotes 1000
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18512/api/v1/admin/database/reset --expect 200 --status
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --url "http://localhost:18512/notifications#The%20database%20holds%20no%20quotes|Back%20up,%20then%20reseed" --script-file scripts/testing/page-scripts/notification-option-running.js --result-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\interrupted.json
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --close
+docker stop -t 15 qt-notif-12
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-12 --mark C:\repos\Quotinator\.claude\temp\qt-notif-12-out\stop.mark
+docker start qt-notif-12
+dotnet script scripts/testing/http.csx -- --url http://localhost:18512/api/v1/health --wait-for 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\interrupted.json --contains badge=Running --length-equals buttons=0
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\quotes-interrupted.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\quotes-interrupted.json --greater-than totalCount=3
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\interrupted-notifications.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\interrupted-notifications.json --where items:metadataKind=reseedrecommended --where items:isDismissed=false --length-equals items=1
+dotnet script scripts/testing/http.csx -- --url http://localhost:18512/notifications --accept text/html --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\notifications.html
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-12-out\notifications.html "The database holds no quotes" --expect-text C:\repos\Quotinator\.claude\temp\qt-notif-12-out\notifications.html "Back up, then reseed" --expect-no-text C:\repos\Quotinator\.claude\temp\qt-notif-12-out\notifications.html "Running"
 ```
 
-**Expected:** exactly `1` reseed request, the alert `dismissed=True reason=resolved`, and a full seed's
-quote count (`795`). On the page with **All** selected, that row reads **Done**, not **Running…** and
-not **Dismissed**.
+**Expected:** every command exits `0`. The row was running when the application was stopped, and the first file's four quotes are
+there, so the run had started. The recommendation is still active, and a finished run would have resolved it, as in step 3: the
+run was interrupted. After the restart the row is back with its action on offer, and nothing says **Running**.
 
-The count is the assertion that matters: the control being withdrawn is what makes a second click
-impossible, and a second `reseed requested` would mean the withdrawal is cosmetic.
+**On failure:** a resolved recommendation means the run finished before the stop, and the step proves nothing: write a larger
+file. A row still
+reading **Running…** means the state outlived the process that owned the run, and the notification can never be run again.
 
-**Wait for the alert, and nothing else.** The action records its outcome only after the reseed has
-returned, so the alert closing is the end of the run. The quote count is what proves it: read the moment
-the alert closes, it must already be a full seed. Until #348 the reseed's own content load closed the
-alert one second into an 18-second run, so this step waited on a log line instead; a count below `795`
-here means that defect is back. The wait is bounded at 90 s.
+### 5. Nothing unexpected was thrown
 
-### 4. Confirm a restart during a run strands nothing
-
-Reset again for a fresh action and wait for its alert as in step 1, start it from the page with step 2's
-script, then restart the process mid-run:
-
-```powershell
-docker restart qt-367 | Out-Null
-foreach ($i in 1..40) {
-  try { if ((Invoke-RestMethod "http://localhost:19367/api/v1/health").status -eq 'healthy') { break } }
-  catch { Start-Sleep 2 }
-}
-$html = (Invoke-WebRequest "http://localhost:19367/notifications" -UseBasicParsing).Content
-"page contains 'Running' : $($html -match 'Running')"
-(Invoke-RestMethod "http://localhost:19367/api/v1/quotes?page=1&pageSize=1").totalCount
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-12 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-12-out\stop.mark --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18512/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-12 --since-mark C:\repos\Quotinator\.claude\temp\qt-notif-12-out\stop.mark --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** `False`, and a quote count well below a full seed (measured: `13`, only the first bundled
-file had landed), confirming the run really was interrupted rather than finishing first. A restart that
-completed the reseed proves nothing about stranding.
-
-**On failure:** a row still reading **Running…** after a restart means the state outlived the process
-that owned the run: the notification is now permanently unrunnable, with no Run control and no way
-back. That is the failure mode a stored column would have had, and this step is what keeps the
-in-memory choice honest if anyone later persists it.
+**Expected:** every command exits `0`. The malformed upload is the positive control for both zero counts.
 
 ## Observed effect
 
-While a notification's action is running, the row says so. The status badge reads **Running…** with a
-spinning icon, and the row offers no controls at all, so the operator cannot start the same action a
-second time while the first is still going.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`. The row offered 3 buttons before the run. During it the
+badge read *Running…*, the row offered none, and the icon was animated by `spinner-border`, `infinite` and `running`. No icon
+spun afterwards. The run left 2 batches, of 4 and 100 quotes, 104 quotes in all, and the recommendation `resolved` and *Done*.
 
-It settles by itself. The action runs exactly once, the alert ends up dismissed with its reason
-recorded as resolved, and the content the action produced is there to confirm it.
+The interrupted run left the first file's 4 quotes. After the restart the recommendation was active, with its action on offer. No
+exception was logged before the stop or after it, until the malformed upload logged its `JsonReaderException`.
 
-A restart in the middle strands nothing. The row does not come back still claiming to be running, and
-the partial content left behind is visible as a count well below a full seed rather than presented as a
-finished run. Nothing is logged as an exception across the restart, so an interrupted action reads as
-interrupted rather than as a fault.
+The run took 112 s, beside other tests. A run has to last long enough to be read and to be interrupted: the page read of step 2
+took 12.5 s of that, and step 4's stop, which waits its 15 s for the long run, 19 s.
 
 ## Canary
 
-Per `docs/testing-policy.md`'s *Red first applies to automated tests, not only unit tests*: run against
-the finished build, this document establishes that something happens, not that it would have caught the
-absence it exists for. It was therefore run against `b67292cb` (#367's plan commit, before any
-implementation) via `git worktree add`, `docker build -t quotinator:canary367`, and the same steps.
+Build `b67292cb`, #367's plan commit, before any of its implementation, under a distinct tag, and run steps 1 and 2 with that
+image in place of `quotinator:local`. That build's table shows no titles and labels the option **Run**, so step 2's address ends in
+`#The%20database%20was%20reset|Run|settle` there: with the original ending the step fails on not finding the row and says nothing
+about the run.
 
-Measured on the pre-work build, 2026-09-01:
+Step 1 must pass: it only sets up. Step 2 must fail on `badge`, on `buttons` and on what it reads of the icon during the run,
+with `confirmOffered` reading `true`: that build's row says nothing about the run and keeps its buttons.
 
-| Step | Assertion | Pre-work result |
-|---|---|---|
-| 1 | a runnable reseed alert exists | passes: setup only, correctly insensitive |
-| 2 | badge reads `Running…` | **fails**: reads `Active` |
-| 2 | a spinner is present | **fails**: `spinner-border` count `0` |
-| 2 | the row offers no controls | **fails**: `["Run", "Dismiss"]`, both live |
-| 3 | the outcome records `resolved` | **fails**: records `dismissed`, with the reseed completed (799 quotes) |
+Then show that there was a run to report. This must pass, since step 1 found no batch:
 
-Step 1 passing on the pre-work build is the correct outcome, not a weakness: it stages the fixture and
-is meant to be insensitive to this issue's change. Every step that asserts #367's own behaviour failed.
+```
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18512/api/v1/import/batches?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-canary.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-12-out\batches-canary.json --greater-than totalCount=0
+```
 
-Container, image and worktree were removed afterwards.
+**Where the canary has been run, 2026-12-25.** On `b67292cb` step 1 passed and step 2 failed: the badge read *Active* and the row
+still offered **Run** and **Dismiss**, without an icon. Two batches were there afterwards, of a reseed that had taken 9 s.
+
+Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-Close the browser tab, then read what was logged since step 4's restart, before the container goes:
-
-```powershell
-$log = docker logs qt-367 2>&1
-$restartAt = @(for ($k = 0; $k -lt $log.Count; $k++) { if ($log[$k] -like '*Quotinator starting*') { $k } })[-1]
-"thrownSinceRestart=$(@(for ($k = $restartAt; $k -lt $log.Count; $k++) { if ($log[$k] -like '*Runtime - Exception*') { $k } }).Count)"
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-367
+```
+dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-12-out\browser-session.json --close
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-12 --bind C:\repos\Quotinator\.claude\temp\qt-notif-12-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-12-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-12-out
 ```
 
-**Expected:** `thrownSinceRestart=0`.
+**Expected:** the browser session, the container and both directories are gone. After a run that got past step 4, the first
+command reports that no session is open and exits `1`.

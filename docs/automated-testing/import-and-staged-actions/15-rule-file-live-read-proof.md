@@ -7,149 +7,113 @@
 
 ## Preconditions
 
-**This test runs two containers**, because it edits a bundled rule file and rebuilds the image between
-them: each run must read the image as it stands at that point. Everything else about each run is
-Fresh: same admin key, same first-boot seed.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`. Its content is this
+test's own, from [`fixtures/rule-live-read/`](fixtures/rule-live-read/stored.json), in `{dataDir}/imports/`:
 
-**One deliberate departure from the profile: `Quotinator__AutoPurgeBundledImportActions=false`, on both
-runs** (confirmed live 2026-08-08, #249). Fresh pins the application's own default, `true`, and under
-that default every bundled batch's `Import_Action` rows, including the one whose `MergedFields` this
-test queries, are purged immediately after a successful seed, so the row is already gone by the time
-you inspect it.
+| File | Holds |
+|---|---|
+| `manifest.json` | the policy `review`, and `rules.json` as the rule file of `conflicting.json` |
+| `stored.json` | one quote, with *The line as the first file has it.* |
+| `conflicting.json` | the same quote, with *The line as the second file has it.* |
+| `no-rules.json`, `keep-rule.json`, `replace-rule.json` | three forms of `rules.json`: no rule, `Keep` and `Replace` for that text |
 
-**This test mutates a bundled rule file temporarily.** Both edits must be reverted before committing;
-they exist to prove the mechanism, not to change data.
+It also runs with `Quotinator__AutoPurgeUserImportActions=false`. By default the actions of a file that was imported
+completely are removed straight away, and steps 2 and 3 read them.
 
 ## Determinism
 
-- **The image must be rebuilt after each rule-file edit.** Bundled files ship inside the image, so
-  editing on the host without rebuilding tests nothing.
-- **The auto-purge flag is not optional.** Omitting it makes the final query return no rows at all,
-  which reads exactly like a failed assertion rather than a missing precondition.
-- **A second `MergedFields` row may legitimately appear**, for vilaboim's own cross-file duplicate of
-  the same quote id, resolved by its own unmodified rule. Each bundled file's rule file governs only
-  that file's batch, so the second row is expected and unaffected.
-- **Both edits are made by `scripts/testing/conflict-rule.csx`, not by hand.** Until #339's PowerShell
-  conversion this document asked the reader to delete a rule, restore it and change a value: three
-  manual edits in a folder called `automated-testing`. The script fails loudly when the rule it is
-  asked for is absent, so a mis-typed id ends the step rather than leaving the file unchanged and the
-  result looking like the mechanism not working.
-- **The edits are reverted with `git checkout`, not by editing back.** The script re-indents the whole
-  file as it writes, so a hand-reversal would leave formatting noise; git restores the exact bytes.
+- **One container, never restarted.** Each step puts another rule file in place, empties the database with a Reset, and
+  imports the same files again with a Reseed. A lookup that keeps what it read earlier in the same process therefore
+  gives the previous step's outcome. Two containers cannot show that: the second has nothing to remember.
+- **Three outcomes, each different from the one before.** No rule leaves the conflict pending, `Keep` settles it with the
+  first text, `Replace` with the second.
+- **The text is compared with the fixture that holds it**, and never with the other one's.
 
 ## Steps
 
-### 1. Remove the rule and confirm the conflict returns
+### 1. Start without a rule, and find the conflict pending
 
-```powershell
-$rules = 'data/sources/nikhilnamal17-conflict-rules.json'
-$auntieMame = '088603c0-b35a-1b48-977d-ca08489a0cbb'
-
-dotnet script scripts/testing/conflict-rule.csx -- --file $rules --entity-id $auntieMame --remove
-
-docker build -f docker/Dockerfile -t quotinator:local .
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-15 --port 18615 `
-  --env Quotinator__AutoPurgeBundledImportActions=false
-
-$pending = (Invoke-RestMethod "http://localhost:18615/api/v1/import/actions?status=pending&pageSize=0").items
-"pending=$(@($pending).Count)"
-$pending | Where-Object { $_.entityId -eq $auntieMame } | Select-Object entityType, actionType, ambiguousFields
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-15-data --delete C:\repos\Quotinator\.claude\temp\qt-import-15-out --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\manifest.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\manifest.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\stored.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\stored.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\conflicting.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\conflicting.json --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\no-rules.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\rules.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-15 --port 18615 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-import-15-data --env Quotinator__IncludeDefaultSources=false --env Quotinator__AutoPurgeUserImportActions=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18615/api/v1/import/actions?status=pending&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-15-out\pending-none.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-15-out\pending-none.json --length-equals items=1 --equals items.0.entityType=Quote --equals items.0.actionType=Modify --equals items.0.entityId=b1810001-0000-4000-8000-000000000001 --length-equals items.0.ambiguousFields=1 --equals items.0.ambiguousFields.0=quoteText
 ```
 
-**Expected:** with the rule removed, that quote's conflict stages `Pending` again, with
-`ambiguousFields` of `date`.
+**Expected:** every command exits `0`: the quote's conflict is pending, on `quoteText` only.
 
-That proves the mechanism consults the file's content on every seed rather than a cached decision from
-an earlier run.
+**On failure:** without a conflict there is nothing for a rule to settle, and the steps below prove nothing. Stop.
 
-**On failure:** an empty listing means either the rule was never removed (the script prints what it
-did, so check that line) or the image was not rebuilt from the edited file.
+### 2. Put a `Keep` rule in place, and import again
 
-### 2. Restore the rule as `Replace`, rebuild, and seed a second container
-
-```powershell
-git checkout -- $rules
-dotnet script scripts/testing/conflict-rule.csx -- --file $rules --entity-id $auntieMame `
-  --field date --resolution Replace
-
-docker build -f docker/Dockerfile -t quotinator:local .
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-15-replace --port 19615 `
-  --env Quotinator__AutoPurgeBundledImportActions=false
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\keep-rule.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\rules.json
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18615/api/v1/admin/database/reset --expect 200 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18615/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18615/api/v1/import/actions?entityType=Quote&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-15-out\actions-keep.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-15-out\actions-keep.json --where items:actionType=Unchanged --length-equals items=1 --equals items.0.status=Applied --equals-json items.0.incomingFields.quoteText=docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/stored.json#quotes.0.quote
+dotnet script scripts/testing/http.csx -- --url http://localhost:18615/api/v1/quotes/b1810001-0000-4000-8000-000000000001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-15-out\quote-keep.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-15-out\quote-keep.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/stored.json#quotes.0.quote
 ```
 
-**Expected:** the script reports `resolution Keep -> Replace`, and the health poll returns, so the second
-container has completed its own first-boot seed against the rebuilt image.
+**Expected:** every command exits `0`: the second file's quote is recorded as `Unchanged`, because the rule gave it the
+text already stored, and the stored quote still has the first file's text.
 
-### 3. Read the recorded merge decision from the audit trail
+**On failure:** no `Unchanged` action, but a pending `Modify`, means the rule file was read as it stood in step 1.
 
-**Stop the container first**: a copy taken while the app is writing can be torn, and a torn copy reads
-as "no rows", which is indistinguishable from the assertion failing:
+### 3. Put a `Replace` rule in place, and import again
 
-```powershell
-docker stop -t 15 qt-import-15-replace
-docker cp qt-import-15-replace:/data/quotinatordata.db .claude/temp/inspect-181.db
-docker cp qt-import-15-replace:/data/quotinatordata.db-wal .claude/temp/inspect-181.db-wal 2>$null
-docker cp qt-import-15-replace:/data/quotinatordata.db-shm .claude/temp/inspect-181.db-shm 2>$null
-
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db ".claude/temp/inspect-181.db" `
-  --sql "SELECT MergedFields FROM Import_Action WHERE EntityId='088603c0-b35a-1b48-977d-ca08489a0cbb' AND ActionType='Modify'"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --copy C:\repos\Quotinator\docs\automated-testing\import-and-staged-actions\fixtures\rule-live-read\replace-rule.json C:\repos\Quotinator\.claude\temp\qt-import-15-data\imports\rules.json
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18615/api/v1/admin/database/reset --expect 200 --status
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18615/api/v1/admin/database/reseed --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18615/api/v1/import/actions?entityType=Quote&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-15-out\actions-replace.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-15-out\actions-replace.json --where items:actionType=Modify --length-equals items=1 --equals items.0.status=Applied --equals-json items.0.mergedFields.quoteText=docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/conflicting.json#quotes.0.quote
+dotnet script scripts/testing/http.csx -- --url http://localhost:18615/api/v1/quotes/b1810001-0000-4000-8000-000000000001 --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-15-out\quote-replace.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-15-out\quote-replace.json --equals-json quote=docs/automated-testing/import-and-staged-actions/fixtures/rule-live-read/conflicting.json#quotes.0.quote
 ```
 
-**Expected:** with `resolution` changed to `Replace`, the row for the batch matching NikhilNamal17's own
-rule file shows `"date":"2005"`, the incoming value, Replace having won, changed from `"date":"1958"` under
-the original `Keep`.
+**Expected:** every command exits `0`: the second file's quote is an applied `Modify`, and its recorded outcome and the
+stored quote both have the second file's text.
 
-**On failure:** no rows at all is not a failed assertion: it is the auto-purge flag not having taken
-effect. `Quotinator__AutoPurgeBundledImportActions=false` is required on both runs, and without it this
-row is purged straight after the seed. Stop and re-run the container with the flag set.
-
-**`GET /quotes/{id}` will not show the change**, and that is correct rather than a failure. `date` is
-Source-derived, read via JOIN from `Quotinator_Source.Date`, and the Source was already fixed at the
-film's correct year by whichever occurrence was seen first. **A per-quote rule only ever affects that
-Quote's own `MergedFields` audit trail, never a Source-owned field's real stored value**, the same
-limitation #181's own Step 10 addendum documents.
+**On failure:** no `Modify`, and the first file's text, means the `Keep` rule of step 2 is still being used.
 
 ## Observed effect
 
-**Measured 2026-07-25**. The `MergedFields` value is the load-bearing observation: the endpoint
-response is unchanged either way, so only the audit trail distinguishes a rule that applied from one
-that did not.
+**Measured 2026-12-29** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
+
+| Rule | The second file's quote | Stored text |
+|---|---|---|
+| None | `Modify`, pending on `quoteText` | not read |
+| `Keep` | `Unchanged`, applied | the first file's |
+| `Replace` | `Modify`, applied | the second file's |
+
+**A rule for a field that belongs to the Source, 2026-07-25.** This document used a rule for `date` on a bundled
+quote until #473. Such a rule changes only the action's `mergedFields`, never the date `GET /quotes/{id}` shows: that
+one is the Source's own. `quoteText` belongs to the quote, so here the stored quote shows the outcome as well.
 
 ## Canary
 
-**Steps 1 and 2 are each other's control, which is why this document edits the rule file twice.** Step
-1 removes the rule and the conflict must return; step 2 restores it as `Replace` and the merge must be
-recorded. A lookup that had cached its decision satisfies neither, and a lookup that always re-read but
-always resolved the same way satisfies only one. The claim is the pair.
+**The control is inside the run.** Each step's outcome differs from the previous one's, so a lookup that keeps what it
+read first passes step 1 and fails step 2, and one that always settles a conflict the same way passes one of steps 2
+and 3 at most.
 
-For the pre-fix form, build the commit before
-[#181](https://github.com/DutchJaFO/Quotinator/issues/181)'s first code change, under a distinct tag:
-there step 1's conflict does not return, because the decision was taken from a cache rather than from
-the file as it then stood.
+For the form without rule files, build `ef063340~1`, the commit before
+[#181](https://github.com/DutchJaFO/Quotinator/issues/181)'s first code change, under a distinct tag, and run steps 1
+to 3 against it. That build ignores the manifest's `ruleFile`, so step 1 passes, and the conflict stays pending in
+steps 2 and 3: no `Unchanged` in step 2, and in step 3 a pending `Modify` and still the first file's text. Its Reset
+keeps the actions recorded earlier and imports the files itself, so step 3 lists five of them.
 
-**Build the canary under its own tag and rebuild `quotinator:local` from the reverted file afterwards.**
-This document mutates a bundled rule file and rebuilds the image, so a canary that reused the shared
-tag would leave the mutation baked in for every document that runs next.
+**Where the canary has been run, 2026-12-29.** On `ef063340~1`: step 1 passed, and steps 2 and 3 failed as described.
+
+Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
+```
 dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-15
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-15-replace
-Remove-Item .claude/temp/inspect-181.db, .claude/temp/inspect-181.db-wal, `
-            .claude/temp/inspect-181.db-shm -ErrorAction SilentlyContinue
-
-git checkout -- $rules
-git status --porcelain $rules
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-15-data --delete C:\repos\Quotinator\.claude\temp\qt-import-15-out
 ```
 
-**Both rule-file edits are reverted by that `git checkout`**, and the empty `git status` output is the
-confirmation, not an assumption that the file is back.
-
-**Then rebuild the image, and only then move on.** The last build above baked the mutated `Replace`
-rule into `quotinator:local`, and reverting the file on the host does not touch the image. Every
-sibling test running that tag would otherwise be running a rule file that does not exist in the repo:
-
-```powershell
-docker build -f docker/Dockerfile -t quotinator:local .
-```
+**Expected:** the container and both directories are gone.

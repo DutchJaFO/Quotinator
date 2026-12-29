@@ -1,0 +1,6 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "designated.json", "name": "test/reseed-preserves" }
+  ]
+}

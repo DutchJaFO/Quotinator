@@ -588,33 +588,33 @@ public partial class RepositoryStructureTests
     }
 
     /// <summary>
-    /// Every runnable code block in the T2 suite, the index included, is PowerShell, and carries no
-    /// construct that only a Unix shell provides.
+    /// No code block in the T2 suite, the index included, names a shell or carries one's logic: every step
+    /// is a single command, and what it needs beyond that is a tested C# tool (ADR 010).
     /// </summary>
     /// <remarks>
-    /// PowerShell is this project's shell, and ADR 010 forbids Unix text-processing one-liners outright.
-    /// The suite was nonetheless written in bash, which cost two false defect reports during #339's own
-    /// full run: Git Bash's path conversion mounted a directory inside the Docker VM where
-    /// <c>dotnet script</c> mounted the Windows one, and an unprotected <c>-e Quotinator__DataDir=/data</c>
-    /// was rewritten to <c>C:/Program Files/Git/data</c>. Without a guard the next document written here
-    /// is written in whatever its author last had in a terminal, which is how that state arose.
+    /// The suite was written in bash first, which cost two false defect reports during #339's own full run
+    /// through Git Bash's path conversion, and then in PowerShell, whose polling loops and field tests
+    /// stopped #327's run. Without a guard the next document written here is written in whatever its author
+    /// last had in a terminal, which is how both states arose.
     ///
     /// Only fenced code is checked. Prose naming a construct is a record of a past defect, several such
     /// records being load-bearing in the index, and banning the word rather than the command would delete
-    /// them. A fence containing <c>sh -c</c> is exempt for the same reason in reverse: what follows runs
-    /// inside a Linux container, where a Unix shell is the only shell there is.
+    /// them. A <c>sh -c</c> command is exempt for the same reason in reverse: what follows runs inside a
+    /// Linux container, where a Unix shell is the only shell there is.
     /// </remarks>
     [TestMethod]
-    public void EveryAutomatedTestingCodeBlock_IsPowerShell()
+    public void NoAutomatedTestingDocument_CarriesAPowerShellBlock()
     {
         Assert.IsTrue(Directory.Exists(AutomatedTestingDir),
             $"{AutomatedTestingRelativePath} does not exist.");
 
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
             [.. LoadSuiteDocuments(), LoadSuiteIndex()]);
 
+        int documents = failures.Select(f => f.Split(':')[0]).Distinct().Count();
+
         Assert.IsEmpty(failures,
-            "Every command in the T2 suite is PowerShell (ADR 010, and #339's own run):\n"
+            $"Every step in the T2 suite is a single command (ADR 010); {documents} documents carry a shell:\n"
             + string.Join("\n", failures));
     }
 

@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    {
+      "id": "a4110005-0000-4000-8000-00000000000a",
+      "quote": "Quotinator 411 resurrection line one.",
+      "originalLanguage": "en",
+      "source": "Quotinator 411 Resurrection Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    },
+    {
+      "id": "a4110005-0000-4000-8000-00000000000b",
+      "quote": "Quotinator 411 resurrection line two.",
+      "originalLanguage": "en",
+      "source": "Quotinator 411 Resurrection Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ]
+}

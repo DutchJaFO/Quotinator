@@ -7,14 +7,14 @@
 
 ## Preconditions
 
-**Beyond the profile.** One container, `qt-notif-16` on `18516`, run on two images against the same
-volume: `ghcr.io/dutchjafo/quotinator:1.8.3` first, which creates and seeds a released-shape database,
-then this build, which migrates it.
+**Beyond the profile.** One container, `qt-notif-16` on `18516`, run on two images against the same bind
+directory: `ghcr.io/dutchjafo/quotinator:1.8.3` first, which creates a released-shape database, then this
+build, which migrates it. Both run with `Quotinator__IncludeDefaultSources=false`, and the content is this
+test's own: one quote, from
+[`review-quote.json`](../import-and-staged-actions/fixtures/review-quote.json) in the `imports/` folder.
 
 **The previous published tag is the prior image, deliberately**, not the milestone base image. This is
-the upgrade users are about to perform, and it is the only arrangement that shows a description
-resolved by a *newer* build for a migration an *older* one applied, which is the property requirement 3
-rests on: nothing about a migration's description is persisted.
+the upgrade users are about to perform.
 
 The companion case, a database created from scratch, cannot share a database with this one and has its
 own document: [*A created database says so*](15-a-created-database-says-so.md).
@@ -29,21 +29,24 @@ written into this document would go stale the moment any milestone adds a migrat
 step names a migration number or a phase's starting version**: see the index's *Never assert a specific
 migration number or schema version*.
 
-**No step asserts a total notification count.** The upgrade also writes what's-new notifications and
+**No step asserts a total notification count.** The upgrade also writes a what's-new notification and
 carries 1.8.3's own announcement forward. Every assertion here counts occurrences of the one kind this
 document is about.
 
-**Three numbers are read together, because the count alone cannot fail usefully.** A correct run and a
-run that resolved every description to the same fallback produce the same count; only the number of
-*distinct* bodies separates them, and only a check for empty bodies catches a description that resolved
-to nothing.
+**The count is read together with what the notifications say, because the count alone cannot fail usefully.** A
+correct run and a run that resolved every description to the same fallback produce the same count; only the
+number of *distinct* bodies separates them, and only a check that every description is there and none is empty
+catches one that resolved to nothing. That check reads the payload's `description`: the body wraps it in a fixed
+sentence, so a body is never empty whatever the description is.
 
 **`databasecreated` must be absent, and that is correct rather than a miss.** The 1.8.3 container
 created this database, and 1.8.3 has no such producer.
 
 **Read the log before every stop**, per the index's *Read the log before the application stops*:
-`reenter` replaces the container, so step 1 reads its `[Runtime - Exception]` count before step 2
-re-enters, and step 2 counts only what was logged since.
+`reenter` replaces the container, so step 4 reads its `[Runtime - Exception]` count before it re-enters.
+**The 1.8.3 run's exceptions are not counted**: that release writes no such line, so a count there could not
+fail. Step 4 ends by uploading a malformed file, which makes the application throw, and finds that in the log:
+the positive control, showing that this build logs what it throws.
 
 **Pages are read through one browser session**, opened in step 3 once step 2's upgrade has been waited
 on, and closed in step 4 after its first log read and before its restart. The 1.8.3 run in step 1 and the
@@ -54,20 +57,19 @@ run after step 4's restart read no page and have none.
 ### 1. Create a released-shape database on the previous published tag
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-16 --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-16
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-16 --port 18516 --image ghcr.io/dutchjafo/quotinator:1.8.3
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-16 --delete C:\repos\Quotinator\.claude\temp\qt-notif-16-data --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-16 --copy docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json C:\repos\Quotinator\.claude\temp\qt-notif-16-data\imports\quote.json
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-16 --port 18516 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-16-data --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18516/api/v1/quotes?pageSize=1" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-16\quotes.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\quotes.json --greater-than totalCount=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\quotes.json --equals totalCount=1
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18516/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-16\released.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\released.json --where items:metadataKind=migrationapplied --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\released.json --where items:metadataKind=databasecreated --length-equals items=0
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
 **Expected:** every command exits `0`. The readiness poll inside `create` establishes that 1.8.3 started
-healthy; the quote count is greater than zero, so this is a database with content to migrate rather than
-an empty one; neither `migrationapplied` nor `databasecreated` appears, because neither producer exists
-in that release; and nothing was thrown.
+healthy; the one quote is there, so this is a database with content to migrate rather than an empty one;
+and neither `migrationapplied` nor `databasecreated` appears, because neither producer exists in that
+release.
 
 **On failure:** if 1.8.3 cannot be pulled, stop and report it rather than substituting another tag.
 The index's *Users skip versions* records that an unpullable tag is the trigger to revisit the approach,
@@ -77,28 +79,28 @@ not a reason to quietly change what the test upgrades from.
 
 The expectation is derived from this container's own log rather than written down: `--sum-out` adds up the
 counts the log's `applying {Count} pending {Phase} migration(s)` lines report, and saves the total for the
-`json` commands after it.
+`json` commands after it. No endpoint reports the migrations a startup applied until
+[#525](https://github.com/DutchJaFO/Quotinator/issues/525), so this is read from the log.
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-16-data --env Quotinator__IncludeDefaultSources=false
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "applying (\d+) pending" --sum-out C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json --greater-than sum=0
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18516/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum --distinct-length-equals-json items:body=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --where items:body= --length-equals items=0
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --where items:metadata.description --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --where items:metadata.description= --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --where items:metadata.phase=App --present items.0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=migrationapplied --where items:metadata.phase=Data --present items.0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\upgraded.json --where items:metadataKind=databasecreated --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
 ```
 
-**Expected:** every command exits `0`. Nothing thrown before the stop; the log's sum is greater than zero;
-the `migrationapplied` notifications number exactly that sum, one per migration, and their bodies take that
-same number of distinct values, so no two say the same thing; none has an empty body, so every one names
-what its migration did rather than only its version; both `App` and `Data` appear among the phases,
-because this upgrade spans both lists; `databasecreated` does not appear; and nothing was thrown since
-the upgrade.
+**Expected:** every command exits `0`. The log's sum is greater than zero; the `migrationapplied` notifications
+number exactly that sum, one per migration, and their bodies take that same number of distinct values, so no
+two say the same thing; every one carries a description and none is empty, so every one names what its
+migration did rather than only its version; both `App` and `Data` appear among the phases, because this upgrade
+spans both lists; `databasecreated` does not appear; and nothing was thrown since the upgrade.
 
 **On failure:** a matching count with fewer distinct bodies than it means descriptions are resolving to
 the wrong migration or to a shared fallback, which the count alone cannot distinguish from a correct run.
@@ -155,36 +157,33 @@ so the image shows that instead and says nothing about the layout.
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-notif-16\browser-session.json --close
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-16-data --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18516/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-16\again.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-16\again.json --where items:metadataKind=migrationapplied --length-equals-json items=C:\repos\Quotinator\.claude\temp\qt-notif-16\applied.json#sum
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18516/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
 **Expected:** every command exits `0`: nothing thrown before the stop, the browser session is closed before
-the restart, and the `migrationapplied` count is
-step 2's sum, unchanged. Nothing was pending this time, so nothing was applied and nothing is reported;
-and even had the producer run, each migration's identity is its phase and version, so none of them could
-be written twice. Nothing was thrown by the replaced container.
+the restart, and the `migrationapplied` count is step 2's sum, unchanged. Nothing was thrown since the
+restart until the malformed upload, which was.
 
 **On failure:** a higher count is a dedupe failure. A lower one means notification rows are being
 removed by a restart, which nothing in this path should do.
 
 ## Observed effect
 
-**Measured 2026-12-24** against `quotinator:local` built from `5a3358af` (image `0312dd8972ec`), on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time, the pages read through one browser session
-opened in step 3 and closed in step 4 after its first log read and before its restart.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
 
-1.8.3 started healthy with `799` quotes and wrote one notification of its own, carrying no
-`metadataKind` at all (that release predates typed metadata). Upgrading to this build, the log's two
-`applying … pending` lines summed to `31`; the `migrationapplied` notifications numbered `31`, with `31`
-distinct bodies, none empty, across both the `App` and `Data` phases. Both surfaces rendered all `31` with
-no empty title, no detail dialog and no in-place detail, each against a `1400` viewport, among `33` rows in
-all: one `whatsnew` and the carried-forward `announcement`. The cropped row was `Migration applied (Data
-v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup. A second restart
-left the count at `31`. `databasecreated` never appeared, as 1.8.3 created that database. Nothing was
-thrown at any read.
+1.8.3 started healthy with the one quote. Upgrading to this build, the log's two `applying … pending` lines
+summed to `31`; the `migrationapplied` notifications numbered `31`, with `31` distinct bodies and `31`
+descriptions, none empty, across both the `App` and `Data` phases. Both surfaces rendered all `31` with
+no detail dialog and no in-place detail, each against a `1400` viewport. The cropped row was `Migration applied
+(Data v4)` on both surfaces, `visible`, offering `Dismiss` alone on the page and no button in the popup. A
+second restart left the count at `31`. `databasecreated` never appeared, as 1.8.3 created that database.
+Nothing was thrown before the malformed upload, whose `JsonReaderException` was logged once.
 
 The counts are observed output, not assertions: the expectation is the log's own sum, and it moves
 whenever a migration is added.
@@ -192,8 +191,8 @@ whenever a migration is added.
 **Against the pre-issue build the same upgrade read `migrations this run says it applied: 28` and
 `migrationapplied notifications: 0`.** The derived expectation being non-zero there is what makes this
 document's own comparison meaningful: a broken log pattern would have produced `0` against `0` and
-passed while measuring nothing. The count differing between the two runs, 28 then 29, is this build's
-own new migration, and the expectation tracked it without the document being edited.
+passed while measuring nothing. The count has grown since, from 28 to 31, with the migrations added, and the
+expectation tracked it without the document being edited.
 
 ## Canary
 
@@ -215,12 +214,8 @@ Remove the container, image and worktree afterwards.
 ## Cleanup
 
 ```
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-16 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-16
-docker image rm ghcr.io/dutchjafo/quotinator:1.8.3
-dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-16
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-16 --bind C:\repos\Quotinator\.claude\temp\qt-notif-16-data
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-16-data --delete C:\repos\Quotinator\.claude\temp\qt-notif-16
 ```
 
-**Expected:** the `log` command exits `0`, nothing thrown before the stop. The named volume goes with the
-container, so no database survives this document. The pulled 1.8.3 image is removed because nothing else
-in the suite depends on it being present rather than pullable, and the output directory is removed.
+**Expected:** the container and both directories are gone. The 1.8.3 image stays: other documents use it.

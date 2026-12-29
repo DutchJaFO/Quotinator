@@ -9,7 +9,8 @@
 
 **Beyond the profile.** One container of this test's own, `qt-backup-08`, publishing `18388`, on a bind
 directory, so the host can write and remove a sparse filler file inside the `backups/` folder the
-container is measuring.
+container is measuring. Both starts use `Quotinator__IncludeDefaultSources=false`: no step depends on what
+the database holds, so it holds no quotes.
 
 The pressure is established in two distinct bands, and every assertion below depends on which one is in
 force:
@@ -18,8 +19,8 @@ force:
   warning is raised.
 - **Past the ceiling**, where a backup is refused.
 
-Step 3 confirms the reserve was actually reached rather than inferring it from the filler having been
-written, and step 10 does the same for the ceiling.
+Step 3 reads from the application that the reserve was reached rather than inferring it from the filler
+having been written. Step 10 reads the ceiling from the refusal and from the error it raises.
 
 ## Determinism
 
@@ -35,22 +36,24 @@ written, and step 10 does the same for the ceiling.
   fast and does not depend on the host's write throughput.
 - **The notification list has no filter, so each reading narrows it with `--where`.** A warning is
   counted by `metadataKind` and with `isDismissed=false`, since the endpoint returns the full history and
-  a resolved warning is still listed. Every count of `0` has a reading of the same filter, elsewhere in
-  this document, that finds a row.
+  a resolved warning is still listed. Every count of `0` open warnings or errors has a reading of the same
+  filter, elsewhere in this document, that finds a row; step 6 says what stands behind its own.
 - **The warning is one row however often its condition is checked**, so every count below is of open
   rows, never of checks performed.
 - **Pages are read through one browser session**, opened in step 7 once step 5's restart has been waited
   on, and closed at the end of step 11, after the log read and before the cleanup's stop. Step 5's stop
   has no session open.
-- **The log is read before each stop.**
+- **The log is read before each stop**, in steps 5 and 11. Step 11 then uploads a malformed file, which
+  makes the application throw, and finds that in the log: the positive control, showing that this build logs
+  what it throws.
 
 ## Steps
 
-### 1. Seed a healthy database
+### 1. Create a healthy database
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-backup-08 --delete C:\repos\Quotinator\.claude\temp\qt-backup-08-out --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-08\backups --create-directory C:\repos\Quotinator\.claude\temp\qt-backup-08-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-backup-08 --port 18388 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-08
+dotnet script scripts/testing/test-env.csx -- create --name qt-backup-08 --port 18388 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-08 --env Quotinator__IncludeDefaultSources=false
 ```
 
 **Expected:** the environment reports healthy.
@@ -69,9 +72,9 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 **Expected:** every command exits `0`: the folder is empty and a backup can be taken, one is taken at a
 non-zero cost, and no quota warning is open.
 
-**This is the positive control for the whole document.** Everything below asserts that a warning is
-raised, and a build that raised it unconditionally would satisfy all of it without this step. Step 4's
-reading of the same filter finds the row, which is what makes this `0` evidence.
+**This is the positive control for steps 3 to 7.** They assert that a warning is raised, and a build that
+raised it unconditionally would satisfy them without this step. Step 4's reading of the same filter finds
+the row, which is what makes this `0` evidence.
 
 **On failure:** a warning already open here, or a refused create, means the environment is not clean and
 nothing below is measuring the reserve.
@@ -112,7 +115,7 @@ the field, as step 8 reads (`underquota`), so its absence here is a reading and 
 sends. The field is omitted rather than sent as `null`, which is why `--absent` and not `--equals ...=null`.
 
 **Both halves matter and neither implies the other.** A build that refused the backup would fail the
-first `json`; a build that took it silently would fail the second.
+create; a build that took it silently would fail the second `json`.
 
 **On failure:** a `409` on the create is the pre-#348 model, where the quota refused rather than warned.
 
@@ -120,7 +123,7 @@ first `json`; a build that took it silently would fail the second.
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-08 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-08 --port 18388 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-08
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-backup-08 --port 18388 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-backup-08 --env Quotinator__IncludeDefaultSources=false
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18388/api/v1/notifications?pageSize=0" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-restarted.json
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-restarted.json --where items:metadataKind=backupquotareached --where items:isDismissed=false --length-equals items=1 --absent items.0.resolution
 ```
@@ -128,9 +131,9 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 **Expected:** nothing thrown before the stop, and exactly one open warning after the restart.
 
 **Two failures are distinguishable here, which is why the count is reported rather than a boolean.** `0`
-means the startup check did not run or did not raise; `2` means it raised a second warning for a
-condition already open, which is what an identity built from the bytes in use would do, since the folder
-grew by a backup in step 4.
+means the restart lost or cleared a warning whose condition still holds; `2` means it raised a second
+warning for a condition already open. The row is the one step 4 raised, so this step does not show that a
+start would raise a warning that is not there yet.
 
 ### 6. A Reset from the reserve is not refused, and what it offers carries the caution
 
@@ -185,7 +188,7 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 ```
 
 **Expected:** every command exits `0`: the filler is deleted through the API, the reserve is no longer in
-use, no quota warning is open, and the newest resolved one is resolved as `underquota`.
+use, no quota warning is open, and the resolved one is resolved as `underquota`.
 
 **The container was not restarted between the deletion and the read**, which is the point: the deletion
 itself re-checked the condition.
@@ -233,8 +236,9 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 is open, and exactly one open `error` names what the folder holds and the maximum it has passed.
 
 **Three separate facts, and none implies the others.** The refusal is the attempt being stopped. The
-quota warning's `0` is the reserve warning gone, since it says backups are still being taken and that is
-false here. The error's `1` is the band reporting: exceeding the maximum always reports, whether or not
+quota warning's `0` is the reserve warning not raised, since it says backups are still being taken and that
+is false here; step 9 had already cleared the last one, so an open warning crossing the ceiling is not
+covered. The error's `1` is the band reporting: exceeding the maximum always reports, whether or not
 anything attempted a backup.
 
 **On failure:** a `201` on the create means nothing enforces the ceiling and the reserve has become
@@ -254,11 +258,14 @@ dotnet script scripts/testing/http.csx -- --url "http://localhost:18388/api/v1/n
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-remedied.json --where items:metadataKind=backupmaxexceeded --where items:isDismissed=false --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-backup-08-out\notifications-remedied.json --where items:metadataKind=backupquotareached --where items:isDismissed=false --length-equals items=0
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-08 --pattern "\[Runtime - Exception\]" --exactly 0
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18388/api/v1/import --file docs/automated-testing/startup-and-degradation/fixtures/malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-backup-08 --pattern "thrown: JsonReaderException" --at-least 1
 dotnet script scripts/testing/capture-page.csx -- --session C:\repos\Quotinator\.claude\temp\qt-backup-08-out\browser-session.json --close
 ```
 
 **Expected:** every command exits `0`: a backup can be taken again and one is, neither the error nor the
-quota warning is open, nothing was thrown, and the browser session is closed.
+quota warning is open, nothing was thrown until the malformed upload, which was, and the browser session is
+closed.
 
 **This closes the loop the warning promises.** Its body tells the operator to delete older backups or
 raise the quota, and says the notice clears itself once the folder is back under. This step performs the
@@ -267,24 +274,22 @@ first of those and checks both halves: the notices are gone and a backup is poss
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local` built from `4d2f0471`, on .NET 11 (`aspnet:11.0`),
-every command run as written, one at a time, the page read through one browser session
-opened in step 7 and closed after step 11's log read, before the cleanup's stop: every step and the
-cleanup passed, with the readings in the table below. Step 7's crop holds the whole row, the caution
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`: every step and the cleanup
+passed, with the readings in the table below. Step 7's crop holds the whole row, the caution
 directly under *Back up, then reseed*.
 
 | Step | Observed |
 |---|---|
-| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `4722688` bytes; `0` open quota warnings |
-| 3 | `reserveInUse = true` and `canBackUp = true`, `81176658` bytes left below the ceiling |
-| 4 | a second backup of `4722688` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 951.1 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
+| 2 | `canBackUp = true`, `reserveInUse = false`, `usedBytes = 0`; a backup of `458752` bytes; `0` open quota warnings |
+| 3 | `reserveInUse = true` and `canBackUp = true`, `85440594` bytes left below the ceiling |
+| 4 | a second backup of `458752` bytes; `1` open `warning`, `resolution` absent, body *The backups folder holds 943.0 MB, past its operating quota of 921.6 MB. Backups are still being taken, from the reserve below the ceiling of 1.00 GB, …* |
 | 5 | `0` exceptions; `1` open warning after the restart, `resolution` absent |
 | 6 | reset `200`; `1` open warning, `resolution` absent; the reseed row *The database holds no quotes* with `backupCaution = true` and `["backupthenreseed"]`; `0` rows offering an action without the caution |
 | 7 | `innerHeight = 1100`, `cautioned = 1`, buttons *Back up, then reseed* and *Dismiss*, `visible = true` |
-| 8 | `reserveInUse = false`; `0` open, the newest resolved one `underquota` |
+| 8 | `reserveInUse = false`; `0` open, the resolved one `underquota` |
 | 9 | refresh `raised`, `1` open, `resolution` absent; refresh `cleared`, `0` open |
 | 10 | `409 BudgetExceeded`; `0` open quota warnings; `1` open `error`, `resolution` absent |
-| 11 | `canBackUp = true`, a backup taken; `0` open errors, `0` open quota warnings; `0` exceptions; the session closed |
+| 11 | `canBackUp = true`, a backup taken; `0` open errors, `0` open quota warnings; `0` exceptions, then `1` `JsonReaderException` from the malformed upload; the session closed |
 
 **A run against an image built from `7f83e92a`, the model #348 replaced, inverted all four of the
 observations this document turns on:** step 3 reported `canBackUp=False` while `fits=True` and 81 MB
@@ -307,10 +312,14 @@ reading, so a build that warned about everything or about nothing fails step 2 b
 accidentally satisfy steps 4 to 11.
 
 For the pre-fix form, build `4cfe1006`, the commit before step 8 of
-[#348](https://github.com/DutchJaFO/Quotinator/issues/348)'s plan, as `quotinator:canary348`, and run
-steps 3 to 6 against it. The reserve band is what #348 introduced, so `reserveInUse` has no meaning
-there: step 3 cannot report the band it names, and step 4's warning does not exist, which is what
-makes the band observable rather than merely configured.
+[#348](https://github.com/DutchJaFO/Quotinator/issues/348)'s plan, as `quotinator:canary-348`, and run
+steps 1 to 6 against it, going on past a step that fails. That build refuses at the quota instead of warning
+there: steps 1 and 2 pass, step 3 reads `canBackUp=false` with room left below the ceiling, step 4's backup
+and step 6's Reset are refused `409`, and no quota warning exists in steps 4 to 6. Step 6's last command
+passes there on an empty list, which is why the command before it must find a row.
+
+**Where the canary has been run, 2026-12-25.** Against `4cfe1006`: as above, with `85440594` bytes left below
+the ceiling when `canBackUp` read `false`.
 
 Steps 8 to 11 were reworked after the reserve bands were first measured and found wrong, so run them
 against the current build only; a pre-fix reading of a band that did not exist yet is not evidence

@@ -72,7 +72,9 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-impo
 
 **Expected:** at least one seed batch, their record counts adding up to more than `0`, and every one of
 them `applied`; at least one report line; an empty pending and an empty stale list; and a log line stating
-that source-alias staleness was **evaluated**.
+that source-alias staleness was **evaluated**. The report lines are read from the log until
+[#555](https://github.com/DutchJaFO/Quotinator/issues/555), the evaluation line until
+[#347](https://github.com/DutchJaFO/Quotinator/issues/347).
 
 **Each reading rules out a different way of producing those empty lists**, the same way
 [`16`](16-conflict-rule-staleness.md) sets out for conflict rules:
@@ -101,8 +103,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Qu
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-import-17 --since-mark C:\repos\Quotinator\.claude\temp\qt-import-17-out\before-reseed.mark --pattern "alias staleness evaluated" --at-least 1
 ```
 
-**Expected:** the reseed answers `200` with one report per batch the first seed created and every count
-adding up to `0`; both lists stay empty; and the evaluation line appears again, **since the mark**, so it
+**Expected:** the reseed answers `200` with one report per batch the first seed created, whose
+pending, stale, modified and blocked counts each add up to `0`; both lists stay empty; and the evaluation line appears again, **since the mark**, so it
 is the reseed's own line and not the first boot's.
 
 Every real bundled alias's canonical Source either already exists under its exact recorded title, or was
@@ -114,7 +116,7 @@ own status code is what separates "nothing was stale" from "the reseed never ran
 
 ## Observed effect
 
-**Measured 2026-12-23** against `quotinator:local`, a `4d2f0471` build. Step 2: `5` seed batches, all
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`. Step 2: `5` seed batches, all
 `applied`, holding `795` records; `5` report lines; the pending and the stale list both empty. The log held
 `0` evaluation lines, so step 2 failed there, the #347 gap, and step 3 was not run. The same reseed counts
 were read on this build by [`16`](16-conflict-rule-staleness.md)'s step 3, all `0`.
@@ -132,14 +134,14 @@ tests alone.**
 
 ## Canary
 
-Build the commit before [#153](https://github.com/DutchJaFO/Quotinator/issues/153)'s first code
-change, under a distinct tag, and run steps 2 and 3 against it. An alias is stale only on a genuine
-rename and never on first creation, which is the distinction #153 drew, so that build reports
-staleness on creation too.
-
 **[`34`](34-an-alias-to-a-renamed-source-stages-stale.md) is the control.** Both steps here read lists that
 must be empty; `34` renames the Source an alias resolves to and reads the alias as stale through the same
 list.
+
+**Step 2 fails on every build until [#347](https://github.com/DutchJaFO/Quotinator/issues/347)** makes the
+evaluation observable, so every build before that fix is this document's canary. The build before
+[#153](https://github.com/DutchJaFO/Quotinator/issues/153) shows nothing more: that issue added the check, so
+nothing there can be stale. The false positives under *Observed effect* were in #153's own first version.
 
 ## Cleanup
 

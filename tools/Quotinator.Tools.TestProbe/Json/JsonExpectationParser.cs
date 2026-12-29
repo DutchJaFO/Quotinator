@@ -14,6 +14,7 @@ internal static class JsonExpectationParser
     private static readonly Dictionary<string, JsonExpectationKind> FromOtherFileByOption = new()
     {
         ["--equals-json"] = JsonExpectationKind.EqualTo,
+        ["--not-equals-json"] = JsonExpectationKind.NotEqualTo,
         ["--greater-than-json"] = JsonExpectationKind.GreaterThan,
         ["--length-equals-json"] = JsonExpectationKind.LengthEquals,
         ["--distinct-length-equals-json"] = JsonExpectationKind.DistinctLengthEquals,
@@ -32,15 +33,18 @@ internal static class JsonExpectationParser
         ["--length-equals"] = JsonExpectationKind.LengthEquals,
         ["--sum-equals"] = JsonExpectationKind.SumEqualTo,
         ["--sum-greater-than"] = JsonExpectationKind.SumGreaterThan,
+        ["--lower-case"] = JsonExpectationKind.LowerCase,
+        ["--line-count"] = JsonExpectationKind.LineCount,
     };
 
     /// <summary>
     /// The expectations named by <c>--equals</c>, <c>--contains</c>, <c>--present</c>, <c>--absent</c>,
     /// <c>--not-empty</c>, <c>--greater-than</c>, <c>--equals-field</c>, <c>--length-equals-field</c>,
-    /// <c>--length-equals</c>, <c>--sum-equals</c>, <c>--sum-greater-than</c>, <c>--equals-xml</c>, <c>--equals-json</c>, <c>--greater-than-json</c>,
-    /// <c>--length-equals-json</c> and <c>--distinct-length-equals-json</c>, in no particular order, and one
-    /// error per option that could not be read.
-    /// <c>--equals-xml</c> and the four <c>-json</c> forms compare against a value read from the named file
+    /// <c>--length-equals</c>, <c>--sum-equals</c>, <c>--sum-greater-than</c>, <c>--lower-case</c>,
+    /// <c>--line-count</c>, <c>--equals-xml</c>, <c>--equals-json</c>, <c>--not-equals-json</c>,
+    /// <c>--greater-than-json</c>, <c>--length-equals-json</c> and <c>--distinct-length-equals-json</c>, in no
+    /// particular order, and one error per option that could not be read.
+    /// <c>--equals-xml</c> and the five <c>-json</c> forms compare against a value read from the named file
     /// now, so a value the repository owns, or one an earlier step saved, is never copied into a document.
     /// </summary>
     /// <param name="args">The command's arguments, without the command name.</param>
@@ -70,7 +74,7 @@ internal static class JsonExpectationParser
 
             string argument = args[++index];
 
-            if (kind is JsonExpectationKind.Present or JsonExpectationKind.Absent or JsonExpectationKind.NotEmpty)
+            if (kind is JsonExpectationKind.Present or JsonExpectationKind.Absent or JsonExpectationKind.NotEmpty or JsonExpectationKind.LowerCase)
             {
                 expectations.Add(new JsonExpectation(kind, argument, null));
                 continue;
@@ -113,7 +117,7 @@ internal static class JsonExpectationParser
             }
 
             if (kind is JsonExpectationKind.GreaterThan or JsonExpectationKind.LengthEquals or JsonExpectationKind.DistinctLengthEquals
-                    or JsonExpectationKind.SumEqualTo or JsonExpectationKind.SumGreaterThan
+                    or JsonExpectationKind.SumEqualTo or JsonExpectationKind.SumGreaterThan or JsonExpectationKind.LineCount
                 && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
             {
                 problems.Add($"{option} needs a number after '=', got '{value}'");

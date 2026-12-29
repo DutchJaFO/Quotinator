@@ -1,0 +1,8 @@
+{
+  "quotes": [
+    { "id": "b1530011-0000-4000-8000-000000000011", "quote": "A line of the first spelling.", "originalLanguage": "en", "source": "Xyzzycandidate Lighthouse", "date": "1981", "type": "movie", "genres": [], "translations": {} },
+    { "id": "b1530012-0000-4000-8000-000000000012", "quote": "A line of the second spelling.", "originalLanguage": "en", "source": "Xyzzycandidate: Lighthouse!", "date": "1981", "type": "movie", "genres": [], "translations": {} },
+    { "id": "b1530013-0000-4000-8000-000000000013", "quote": "A line of the canonical title.", "originalLanguage": "en", "source": "Xyzzycovered Pier", "date": "1982", "type": "movie", "genres": [], "translations": {} },
+    { "id": "b1530014-0000-4000-8000-000000000014", "quote": "A line of the title an alias covers.", "originalLanguage": "en", "source": "Xyzzycovered Pier!", "date": "1982", "type": "movie", "genres": [], "translations": {} }
+  ]
+}

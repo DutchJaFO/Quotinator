@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "quotes.json", "name": "test/repeated-conflict-quotes" },
+    { "file": "sources.json", "name": "test/repeated-conflict-sources" }
+  ]
+}

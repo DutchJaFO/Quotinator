@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "entityId": "5d2b8f10-4c7e-4a91-8e36-1f0a11300201",
+      "existingRecord": { "quoteText": "First test line owned by the confirmation document." },
+      "incomingRecord": { "quoteText": "First test line, worded differently by the second file." },
+      "fields": [
+        {
+          "field": "quoteText",
+          "recordedIncomingValue": "First test line, worded differently by the second file.",
+          "resolution": "Keep"
+        }
+      ]
+    }
+  ]
+}

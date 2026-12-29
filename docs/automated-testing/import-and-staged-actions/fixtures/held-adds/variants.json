@@ -1,0 +1,58 @@
+{
+  "quotes": [
+    {
+      "id": "a4100002-0000-4000-8000-00000000000b",
+      "quote": "A line from the earlier season.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Series",
+      "date": "2015",
+      "type": "tv",
+      "genres": []
+    },
+    {
+      "id": "a4100003-0000-4000-8000-00000000000c",
+      "quote": "A line from the later season.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Series",
+      "date": "2017",
+      "type": "tv",
+      "genres": []
+    },
+    {
+      "id": "a4100004-0000-4000-8000-00000000000d",
+      "quote": "A line a keep rule was written for.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Rule Film",
+      "date": "2002",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a4100005-0000-4000-8000-00000000000e",
+      "quote": "A line this test stores first.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Stored Film",
+      "date": "2001",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a4100006-0000-4000-8000-00000000000f",
+      "quote": "A line the file states twice.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Twice Film",
+      "date": "2003",
+      "type": "movie",
+      "genres": []
+    },
+    {
+      "id": "a4100007-0000-4000-8000-00000000001a",
+      "quote": "A line the file states twice.",
+      "originalLanguage": "en",
+      "source": "Xyzzyheld Twice Film",
+      "date": "2003",
+      "type": "movie",
+      "genres": []
+    }
+  ]
+}

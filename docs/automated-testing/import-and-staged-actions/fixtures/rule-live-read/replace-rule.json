@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "entityId": "b1810001-0000-4000-8000-000000000001",
+      "existingRecord": { "quoteText": "The line as the first file has it." },
+      "incomingRecord": { "quoteText": "The line as the second file has it." },
+      "fields": [
+        {
+          "field": "quoteText",
+          "recordedIncomingValue": "The line as the second file has it.",
+          "resolution": "Replace"
+        }
+      ]
+    }
+  ]
+}

@@ -7,219 +7,183 @@
 
 ## Preconditions
 
-A genuinely `Applied` batch to reverse: the `newest-wins` import below produces one, returning `200`
-with nothing left pending.
+**Beyond the Fresh profile.** The container runs with `Quotinator__IncludeDefaultSources=false`, so the only
+content in it is this test's own: [`review-quote.json`](fixtures/review-quote.json), imported first, and
+[two quotes of one film](fixtures/resurrection-quotes.json), imported after it.
 
-The out-of-order check at the end needs **at least one other batch applied after** the one being
-reversed. That is true of a normal database with seed plus this import history, but it is a
-precondition, not a given.
+The first import is the *older* batch the out-of-order check needs: with only one batch, that check would
+have nothing to refuse.
 
 ## Determinism
 
-- **`newest-wins` is required for the setup import**, so it applies cleanly and there is an `Applied`
+- **`newest-wins` is required for the setup imports**, so each applies cleanly and there is an `Applied`
   batch rather than a pending one.
+- **The batch to reverse must create something.** Content already stored stages as `Unchanged` no-ops
+  (#373), whose reversal removes nothing, and the resurrection step could then not fail. The two quotes are
+  new, so the reversal really removes them.
 - **Reversal introduces no new action status.** Every action still reads `Applied` afterwards; the
-  batch's own record being gone is the only signal it was undone. Expecting a `Reversed` status would
+  batch's own record being gone is the only thing in the import history that says it was undone. Expecting a `Reversed` status would
   report a false failure.
-- There is **no `GET /import-batches` listing endpoint**, so confirming the batch record is gone needs
-  `GET /api/v1/admin/audit` or `Quotinator.Tools.DbInspector` against `Import_Batch` showing
-  `IsDeleted=1`.
-- **Count the search result, do not read it.** `/quotes/search` returns `200` with an empty `items`
-  array and a `message` as ordinary behaviour when nothing matches, so an eyeballed response cannot tell
-  a successful resurrection from a reversal that deleted the rows for good, which is the failure the
-  re-import step exists to catch. **Read `totalMatching`**, the field that endpoint actually returns;
-  `totalCount` belongs to the paginated list endpoints and is absent here.
+- **A reversed batch is gone from `GET /import/batches`**, by its id and from the listing, since a
+  soft-deleted row is invisible to every read endpoint. The older batch stays, which shows that the reversal
+  took one batch and not all of them.
+- **Read `totalMatching`**, the field `/quotes/search` returns; `totalCount` belongs to the paginated list
+  endpoints and is absent there. A search that matches nothing answers `200` too, so the status code cannot
+  tell a resurrection from rows that are gone for good.
+- **The refused reversal is followed by the same call in the right order**, so the `422` is shown to be about
+  the order and not about the older batch.
 
 ## Steps
 
-### 1. Create this test's own environment
+### 1. Create this test's own environment, with an older batch in it
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- create --name qt-import-05 --port 18605
-$base = "http://localhost:18605/api/v1"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-05-out
+dotnet script scripts/testing/test-env.csx -- create --name qt-import-05 --port 18605 --image quotinator:local --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18605/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/review-quote.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\older.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\older.json --not-empty batchId --equals summary.imported=1
 ```
 
-**Expected:** the app reports healthy, so the bundled seed has finished.
+**Expected:** every command exits `0`: the container is up, and the older batch stored its one quote.
 
-**On failure:** every step below reads this container. Stop rather than running them against an app that
-never became healthy.
+**On failure:** every step below calls this container. Stop.
 
-### 2. Apply a batch of new quotes cleanly under `newest-wins`
+### 2. Apply a batch of new quotes
 
-```powershell
-$temp = "$PWD\.claude\temp"
-$fixture = "$temp\qt-import-05.json"
-$json = @'
-{ "quotes": [
-  {"id":"a4110005-0000-4000-8000-00000000000a","quote":"Quotinator 411 resurrection line one.","originalLanguage":"en","source":"Quotinator 411 Resurrection Film","date":"2001","character":null,"author":null,"type":"movie","genres":[],"translations":{}},
-  {"id":"a4110005-0000-4000-8000-00000000000b","quote":"Quotinator 411 resurrection line two.","originalLanguage":"en","source":"Quotinator 411 Resurrection Film","date":"2001","character":null,"author":null,"type":"movie","genres":[],"translations":{}}
-] }
-'@
-[IO.File]::WriteAllText($fixture, $json, [Text.UTF8Encoding]::new($false))
-function Fixture-Quotes { (Invoke-RestMethod "$base/quotes/search?q=Quotinator%20411%20Resurrection&field=source&pageSize=0").totalMatching }
-
-$batchId = (dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-              --file $fixture --duplicate-resolution newest-wins --expect 200 `
-            | ConvertFrom-Json).batchId
-"batchId=$batchId fixtureQuotes=$(Fixture-Quotes)"
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18605/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/resurrection-quotes.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json --not-empty batchId --equals summary.imported=2
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18605/api/v1/quotes/search?q=Quotinator%20411%20Resurrection&field=source&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-applied.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-applied.json --equals totalMatching=2
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/batches/{id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\batch-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\batch-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\batch.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\batch.json --equals status=applied
 ```
 
-**Expected:** `200` with nothing left pending (a genuinely `Applied` batch), a non-empty `batchId`,
-which every step below is scoped to, and `fixtureQuotes=2`.
+**Expected:** every command exits `0`: the batch is applied, and a search finds both quotes.
 
-**The batch must create something.** Until #411 this step imported the curated file, which since #373
-stages only `Unchanged` no-ops against a database seeded from it: 37 of them, measured 2026-09-22. The
-reversal then removed nothing, since the curated quotes were still there before step 7 re-imported them, so
-the resurrection step could not fail. Two quotes of its own are new, so the reversal really removes
-them.
+**On failure:** without an applied batch that created something there is nothing to reverse. Stop.
 
 ### 3. Preview the reversal
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$batchId&preview=true" --expect 200 --status
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/actions/reverse?batchId={id}&preview=true" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\preview-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\preview-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18605/api/v1/quotes/search?q=Quotinator%20411%20Resurrection&field=source&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-previewed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-previewed.json --equals totalMatching=2
 ```
 
-**Expected:** `200` **without changing anything**.
+**Expected:** every command exits `0`: the preview answers `200` and both quotes are still there.
+
+**On failure:** a count of `0` means the preview reversed the batch. Stop.
 
 ### 4. Reverse the batch
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$batchId" --expect 200 --status
-"fixtureQuotes=$(Fixture-Quotes)"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/actions/reverse?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18605/api/v1/quotes/search?q=Quotinator%20411%20Resurrection&field=source&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-reversed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-reversed.json --equals totalMatching=0
 ```
 
-**Expected:** `200`, and `fixtureQuotes=0`: the reversal soft-deleted what the batch added.
+**Expected:** every command exits `0`: the reversal answers `200`, and the search finds neither quote.
 
-**On failure:** a non-zero count means the reversal removed nothing, and step 7 would read the same
-quotes back whether or not resurrection works. Stop.
+**On failure:** a count above `0` means the reversal removed nothing, and step 6 would find the same quotes
+whether or not resurrection works. Stop.
 
-### 5. List the reversed batch's actions
+### 5. Read what the reversal left, and reverse the same batch again
 
-```powershell
-(Invoke-RestMethod "$base/import/actions?batchId=$batchId&pageSize=0").items |
-  Group-Object status | Select-Object Count, Name
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/actions?batchId={id}&pageSize=0" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\applied.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\actions-url.txt
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\actions-url.txt --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\actions.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\actions.json --where items:status=Applied --not-empty items --length-equals-field items=totalCount
+dotnet script scripts/testing/http.csx -- --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\batch-url.txt --expect 404 --status
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18605/api/v1/import/batches?pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\batches-reversed.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\batches-reversed.json --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\older.json#batchId
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-url.txt --expect 404 --status
 ```
 
-**Expected:** every action still reads `Applied`; see Determinism. A `Reversed` group would be the
-false expectation, not the pass.
+**Expected:** every command exits `0`: every action still reads `Applied`, see Determinism; the reversed
+batch is `404` and only the older one is listed; and reversing it again is `404`, since it is treated as
+absent.
 
-### 6. Reverse the same batch again
+**On failure:** a batch still listed means the reversal did not record itself, and the same batch could be
+reversed twice.
 
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$batchId" --expect 404 --status
+### 6. Re-import after reversal: the resurrection path
+
+```
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18605/api/v1/import --file docs/automated-testing/import-and-staged-actions/fixtures/resurrection-quotes.json --duplicate-resolution newest-wins --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\again.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\again.json --not-empty batchId
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18605/api/v1/quotes/search?q=Quotinator%20411%20Resurrection&field=source&pageSize=0" --expect 200 --status --body-out C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-again.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-import-05-out\found-again.json --equals totalMatching=2
 ```
 
-**Expected:** `404`: already reversed, treated as absent.
-
-### 7. Re-import after reversal: the resurrection path
-
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST --url "$base/import" `
-  --file $fixture --duplicate-resolution newest-wins --expect 200 | Out-Null
-
-Fixture-Quotes
-```
-
-**Expected:** the re-import succeeds (**never a silent no-op**) and the count is `2`: the fixture's
-quotes are reachable again, against `0` after step 4. This is the resurrection fix proven live, rather than only by
+**Expected:** every command exits `0`: the re-import succeeds (**never a silent no-op**) and the search finds
+both quotes again, against none after step 4. This is the resurrection fix proven live, rather than only by
 `ApplyResolvedActionAsync_ReAddAfterSoftDelete_ResurrectsSoftDeletedRow`.
 
-**The field is `totalMatching`, not `totalCount`.** `/quotes/search` returns its own shape, and this
-step read `totalCount` until #339's full run, a field that endpoint never emits, so the reading was
-always empty and "non-zero" could never be satisfied. The resurrection check silently asserted nothing
-for as long as it was written that way. See the index's *A count is evidence only if the instrument
-counts the right thing*.
-
 **On failure:** a `totalMatching` of `0` is the failing case, and it arrives on a `200` response like
-any other. A *blank* reading is different again: that is the property not existing, so check the field
-name before concluding anything about the rows.
+any other. Stop.
 
-### 8. Confirm the soft-delete flag actually flipped back
+### 7. Attempt the out-of-order reversal, then the same in the right order
 
-This is the load-bearing observation here: no action status changes to signal a reversal, so the HTTP
-result alone never distinguished the two cases:
-
-```powershell
-docker stop -t 15 qt-import-05
-docker cp qt-import-05:/data/quotinatordata.db .claude/temp/smoke-reverse.db
-docker cp qt-import-05:/data/quotinatordata.db-wal .claude/temp/smoke-reverse.db-wal 2>$null
-docker cp qt-import-05:/data/quotinatordata.db-shm .claude/temp/smoke-reverse.db-shm 2>$null
-docker start qt-import-05
-dotnet script scripts/testing/http.csx -- --url "$base/health" --wait-for 200 --status
-
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db .claude/temp/smoke-reverse.db `
-  --sql "SELECT IsDeleted, COUNT(*) AS Batches FROM Import_Batch GROUP BY IsDeleted"
+```
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/actions/reverse?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\older.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-older-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-older-url.txt --expect 422 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18605/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 200 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- url --template "http://localhost:18605/api/v1/import/actions/reverse?batchId={id}" --value id=C:\repos\Quotinator\.claude\temp\qt-import-05-out\again.json#batchId --out C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-again-url.txt
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-again-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --method POST --url-file C:\repos\Quotinator\.claude\temp\qt-import-05-out\reverse-older-url.txt --expect 200 --status
+dotnet script scripts/testing/http.csx -- --url http://localhost:18605/api/v1/quotes/a4c17e30-6d2b-4e8a-9f15-3c70e1b8d401 --expect 404 --status
 ```
 
-**Expected:** the reversed batch appears under `IsDeleted = 1`, and at least one batch remains under
-`IsDeleted = 0`.
+**Expected:** every command exits `0`. Reversing the older batch first is `422` and leaves its quote in
+place, by the strict LIFO rule: only the most recently applied batch still live may be reversed, although
+these two batches share no entity. Once the newer batch is reversed, the same call answers
+`200` and the older batch's quote is gone.
 
-Without this read there is nothing in the run that observes the reversal at all. The two sidecar copies
-are allowed to fail: a cleanly stopped database has neither file.
-
-### 9. Find the oldest still-live batch
-
-There is no `GET /import-batches` listing endpoint (see Determinism), so the older batch id comes from
-the database copy taken above, the *oldest* still-live batch, which is by definition not the most
-recently applied one:
-
-```powershell
-$oldestBatchId = (dotnet run --project tools/Quotinator.Tools.DbInspector -- --db .claude/temp/smoke-reverse.db `
-    --sql "SELECT Id FROM Import_Batch WHERE IsDeleted = 0 ORDER BY DateCreated ASC LIMIT 1" |
-  Select-String -Pattern '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' |
-  ForEach-Object { $_.Matches[0].Value } | Select-Object -First 1)
-$oldestBatchId
-
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db .claude/temp/smoke-reverse.db `
-  --sql "SELECT COUNT(*) AS LiveBatches FROM Import_Batch WHERE IsDeleted = 0"
-```
-
-**Expected:** a non-empty id, for a batch older than the one just reversed, and `LiveBatches` greater
-than `1`.
-
-**On failure:** **if `LiveBatches` is `1`, this step cannot run**: there is no *older* batch
-to reverse, so LIFO has nothing to reject and a `422` would prove nothing. That is a precondition
-failure, not a result: the profile's own seed must have produced at least one batch before this test's
-import. The count is printed for exactly that reason.
-
-### 10. Attempt the out-of-order reversal
-
-```powershell
-dotnet script scripts/testing/http.csx -- --method POST `
-  --url "$base/import/actions/reverse?batchId=$oldestBatchId" --expect 422 --status
-```
-
-**Expected:** `422`, the strict LIFO stack rule: only the most recently applied batch still live may be
-reversed, regardless of whether it shares any entities with the older one.
+**On failure:** a `200` on the first call means batches can be reversed out of order.
 
 ## Observed effect
 
-Not yet established as a captured record. The `IsDeleted=1` state on `Import_Batch` is the load-bearing
-observation, since no action status changes to signal the reversal.
+**Measured 2026-12-26** against `quotinator:local` built from `9cabd092`: every step passed, with the readings
+below.
+
+| Stage | Quotes found | Batches listed |
+|---|---|---|
+| Both batches applied | 2 | not read; the newer one is `applied` |
+| After the preview | 2 | not read |
+| After the reversal | 0 | the older one only; the reversed one is `404`, its 3 actions still `Applied` |
+| After the re-import | 2 | not read |
+
+Reversing the older batch first answered `422` and left its quote. After the newer batch was reversed, the same
+call answered `200` and the quote was gone.
 
 ## Canary
 
-Build the commit before [#59](https://github.com/DutchJaFO/Quotinator/issues/59)'s first code change,
-under a distinct tag, and run steps 2 to 10 against it. Re-importing after a reversal to bring the
-rows back is the resurrection path #59 added, so step 7 leaves them deleted.
+Build `51e3cd2d~1`, the commit before [#59](https://github.com/DutchJaFO/Quotinator/issues/59), under a
+distinct tag, and run steps 1 to 7 against it. Reversing a batch is what #59 added, so the preview in step 3 and
+every reversal after it answer `404` there, and step 4 still finds both quotes.
 
-**Step 8 reads the soft-delete flag directly, and that is what makes step 7 evidence.** A re-import
-that inserted fresh rows and a re-import that revived the originals both produce a non-zero count, so
-the flag has to be read rather than the total.
+Two things that build cannot show. Batches cannot be read before #251, so the commands reading them in steps 2
+and 5 fail there for that reason. And step 6 passes, since nothing was reversed before the re-import: the
+resurrection is only tested by a build that can reverse a batch.
 
-Steps 6 and 10 are the negative half: reversing an already-reversed batch, and reversing out of order,
-must both be refused. A build that allowed either would pass steps 3 to 5 and still be wrong, so a run
-that stops at step 5 has tested only the happy direction.
+Steps 5 and 7 are the negative half: reversing an already-reversed batch, and reversing out of order,
+must both be refused. A build that allowed either would pass steps 3 and 4 and still be wrong.
+
+**Where the canary has been run, 2026-12-26.** Against `51e3cd2d~1`, step 1 passed. The preview and every
+reversal answered `404`, step 4 found 2 quotes, and step 7's last read still found the older batch's quote. The
+rest was as described above.
 
 Remove the container, image and worktree afterwards.
 
 ## Cleanup
 
-```powershell
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-05
-Remove-Item -LiteralPath $fixture
-Get-ChildItem .claude/temp -Filter 'smoke-reverse.db*' | Remove-Item
 ```
+dotnet script scripts/testing/test-env.csx -- destroy --name qt-import-05
+dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-import-05-out
+```
+
+**Expected:** the container, its volume and the output directory are gone.

@@ -63,7 +63,10 @@ uses, since a pipe is shell logic.
 | `--length-equals <path>=<number>` | the field is an array with exactly `<number>` elements |
 | `--sum-equals <path>=<number>` | the numbers at `<path>` add up to exactly `<number>`. A `*` segment stands for every element of an array or every property of an object (`reports.*.entityTypes.*.stale`). A path that reaches no value, or an element without the field, does not hold: a sum of nothing is not a zero |
 | `--sum-greater-than <path>=<number>` | the same sum is greater than `<number>` |
+| `--lower-case <path>` | every value at `<path>` is text holding at least one letter and no upper-case one; `*` stands for every element, as for `--sum-equals` (`items.*.id`). Text without a letter does not hold, since it reads the same in either casing and proves nothing |
+| `--line-count <path>=<number>` | the field is text of exactly `<number>` lines; an empty text has none |
 | `--equals-json <path>=<file>#<path>` | the field's value is exactly the value at `<path>` in another JSON file, so two readings saved at different moments are compared without copying either into a document (`0.Recorded=before.json#0.Recorded`) |
+| `--not-equals-json <path>=<file>#<path>` | the field exists and its value is anything but the value at `<path>` in another JSON file, for a reading that must have changed |
 | `--greater-than-json <path>=<file>#<path>` | the field is a number greater than the value at `<path>` in another JSON file |
 | `--length-equals-json <path>=<file>#<path>` | the field is an array with as many elements as the number at `<path>` in another JSON file (`files=capture.json#0.DataFiles`) |
 | `--distinct-length-equals-json <array>:<field>=<file>#<path>` | `<field>` takes as many distinct values across the elements of `<array>` as the number at `<path>` in another JSON file, and every element carries it: two rows saying the same thing are counted once (`items:body=sum.json#sum`) |
@@ -83,6 +86,22 @@ alongside a reading of the same filter that finds a row.
 
 Every option is repeatable. A `<path>` is segments joined by dots: a property name, or a zero-based index
 into an array (`database.quotes`, `items.0.quote`).
+
+### `json-set`: change a saved response before sending it back
+
+```bash
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json-set --file .claude/temp/qt-export.json --set 0.decision=keep --out .claude/temp/qt-decided.json
+```
+
+Copies the document at `--file` to `--out` with each `--set <path>=<value>` made. `--set` is repeatable and
+the source file is left as it was.
+
+- Only text or `null` can be changed, and the new value is always text. Everything after the first `=` is
+  the value.
+- A property its object does not carry is added, and the output says so. The API leaves an empty field out of
+  a response, so a row without a decision has no `decision` to replace.
+- A missing parent, an index past the end, or a value of another kind fails, naming the path. When any edit
+  fails, nothing is written.
 
 ### `file`: set up and check files for a test
 

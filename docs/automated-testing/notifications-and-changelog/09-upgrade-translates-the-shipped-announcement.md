@@ -7,171 +7,123 @@
 
 ## Preconditions
 
-Beyond the profile: the prior side is the **published `ghcr.io/dutchjafo/quotinator:1.8.3` tag**, not
-the milestone base image. That version wrote the operation-id-rename announcement in English with no
-translation table to put anything else in, which is the state this upgrade has to repair: the base
-image already has the repair in it and would prove nothing.
+Beyond the profile: the prior side is the **published `ghcr.io/dutchjafo/quotinator:1.8.3` tag**, not the milestone base
+image. That version wrote the operation-id-rename announcement in English with nowhere to put another language, which is the
+state this upgrade has to repair: the base image already has the repair in it and would prove nothing.
 
-One container name, `qt-notif-09`, publishing `18509`, over one bind directory the document creates and
-removes: first the released image, then the current build.
+One container name, `qt-notif-09`, publishing `18509`, over one bind directory the document creates and removes: first the
+released image, then the current build. Both run with `Quotinator__IncludeDefaultSources=false`, since nothing here is about
+quotes.
 
 ## Determinism
 
 - **The subject is one notification identified by a known cause**: the announcement, selected by
-  `metadataKind = announcement`. Nothing counts notifications: how many exist depends on which
-  producers ran and what the changelog flags for the running version.
-- **The upgrade must be the thing that adds the translations**, so step 2 confirms the released
-  database has none before the current build touches it. Without that, a pass cannot distinguish the
-  backfill working from the translations having been there all along.
-- **The original English text must survive unchanged.** Each producer's content hash is taken over it,
-  so a backfill that rewrote it would leave the notification unrecognisable to the dedupe and it would
-  re-announce, a failure that appears one boot later, which is why step 5 restarts.
-- **Each translated title is compared with the translation file it comes from** (`--equals-json` against
-  `UI.nl.json` and `UI.de.json`), so the document holds no copy of the text that could drift from it.
-- **Every count is scoped to the announcement, never taken over a whole table.** Other producers write
-  their own notifications and their own translations, so an unscoped count answers a different question
-  than the one being asked and grows whenever a producer is added.
-- **Column names differ across the upgrade.** v1.8.3 stores the text in `Message`; #312's rename makes
-  it `Body`. Step 2 uses the first, step 6 the second.
-- **The database file is read only with no container running**, so nothing holds it and no `-wal` holds
-  part of it.
-- **Never assert a migration number or schema version.** Assert the translations are present and the
-  original is unchanged; both survive a migration consolidation, a version number does not.
-- **The log is read only for exceptions, before each stop.**
+  `metadataKind = announcement`. No total is asserted.
+- **The announcement is waited for, not assumed.** 1.8.3 writes it during its own startup, and it is the only notification
+  that release writes on a healthy start, so its first row is the announcement. Step 1 asserts the text.
+- **The upgrade must be the thing that adds the translations.** Step 1 shows the released build returns the text with no
+  language at all, so a pass cannot come from translations that were there all along.
+- **The row is identified by its `id`**, a GUID the released build generated. Its English text is not expected to be the text
+  that release wrote: later migrations reword it and lay it out over several lines in place. What must hold is that it stays
+  the same row and is not announced again.
+- **Each title and body is compared with the translation file it comes from**, so the document holds no copy of the text.
 
 ## Steps
 
-### 1. Create the released baseline
+### 1. Create the released database and wait for its announcement
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- file --delete C:\repos\Quotinator\.claude\temp\qt-notif-09 --delete C:\repos\Quotinator\.claude\temp\qt-notif-09-out --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-09 --create-directory C:\repos\Quotinator\.claude\temp\qt-notif-09-out
-dotnet script scripts/testing/test-env.csx -- create --name qt-notif-09 --port 18509 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-09
-dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-09 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-09 --bind C:\repos\Quotinator\.claude\temp\qt-notif-09
+dotnet script scripts/testing/test-env.csx -- create --name qt-notif-09 --port 18509 --image ghcr.io/dutchjafo/quotinator:1.8.3 --bind C:\repos\Quotinator\.claude\temp\qt-notif-09 --env Quotinator__IncludeDefaultSources=false
+dotnet run --project tools/Quotinator.Tools.TestProbe -- wait-field --url "http://localhost:18509/api/v1/notifications?pageSize=0" --field items.0.type --in warning --out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json --contains items.0.message=GetAllImportBatches --not-empty items.0.id --absent items.0.language --absent items.0.isTranslated
 ```
 
-**Expected:** the released image reports healthy, nothing is thrown before the stop, and the container is
-removed, leaving its database in the bind directory.
+**Expected:** every command exits `0`: the released build has written the announcement, and returns it with no language.
 
-### 2. Confirm the released database has the announcement and no translations
+**On failure:** no announcement means there is nothing for the upgrade to translate. A `language` means the prior image is
+not the released tag. Stop either way.
 
-```
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-09\quotinatordata.db --sql "SELECT COUNT(*) AS Announcements FROM System_Notification WHERE Message LIKE '%GetAllImportBatches%'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released-announcements.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released-announcements.json --equals 0.Announcements=1
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-09\quotinatordata.db --sql "SELECT COUNT(*) AS TranslationTable FROM sqlite_master WHERE type = 'table' AND name = 'System_NotificationTranslation'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released-translation-table.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released-translation-table.json --equals 0.TranslationTable=0
-```
-
-**Expected:** both `json` commands exit `0`: one announcement, and no translation table at all in the
-released schema.
-
-**The column is `Message` here, not `Body`.** v1.8.3 predates the rename, so a query naming `Body` fails
-with `no such column`, which reads as a broken step rather than as the schema difference it is.
-
-**On failure:** `0` announcements means there is nothing for the upgrade to translate, and every check
-below would pass by doing no work. A translation table already present means the prior image is not the
-released tag this test needs. Stop either way.
-
-### 3. Upgrade to the current build
+### 2. Upgrade to the current build
 
 ```
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-09 --port 18509 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-09
-dotnet script scripts/testing/http.csx -- --url http://localhost:18509/api/v1/health --expect 200 --status
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-09 --port 18509 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-09 --env Quotinator__IncludeDefaultSources=false
 ```
 
-**Expected:** the current build reports healthy, and `/health` answers `200`.
+**Expected:** it exits `0`: the current build reports healthy on the released database.
 
-**On failure:** anything but `200` means the upgrade did not complete, and the remaining steps would read
-an unrelated state. Stop.
-
-### 4. Confirm the announcement resolves in every language
+### 3. Confirm the announcement resolves in every language
 
 ```
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18509/api/v1/notifications?pageSize=0&lang=en" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-en.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-en.json --where items:metadataKind=announcement --length-equals items=1 --equals items.0.language=en --equals items.0.isTranslated=false --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameTitle
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-en.json --where items:metadataKind=announcement --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json#items.0.id --equals items.0.language=en --equals items.0.isTranslated=false --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameTitle --equals-json items.0.body=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameBody
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18509/api/v1/notifications?pageSize=0&lang=nl" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-nl.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-nl.json --where items:metadataKind=announcement --length-equals items=1 --equals items.0.language=nl --equals items.0.isTranslated=true --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.nl.json#NotificationOperationIdRenameTitle
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-nl.json --where items:metadataKind=announcement --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json#items.0.id --equals items.0.language=nl --equals items.0.isTranslated=true --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.nl.json#NotificationOperationIdRenameTitle --equals-json items.0.body=src/Quotinator.Api/i18ntext/UI.nl.json#NotificationOperationIdRenameBody
 dotnet script scripts/testing/http.csx -- --url "http://localhost:18509/api/v1/notifications?pageSize=0&lang=de" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-de.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-de.json --where items:metadataKind=announcement --length-equals items=1 --equals items.0.language=de --equals items.0.isTranslated=true --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.de.json#NotificationOperationIdRenameTitle
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-de.json --where items:metadataKind=announcement --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json#items.0.id --equals items.0.language=de --equals items.0.isTranslated=true --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.de.json#NotificationOperationIdRenameTitle --equals-json items.0.body=src/Quotinator.Api/i18ntext/UI.de.json#NotificationOperationIdRenameBody
 ```
 
-**Expected:** every `json` command exits `0`: one announcement in each language; in English it is the
-original, untranslated; in Dutch and German it is translated, and its title is exactly that language's
-translation file entry.
+**Expected:** every command exits `0`: in each language it is the one row the released build wrote. English is the original,
+untranslated; Dutch and German are translated, each title and body exactly that language's own.
 
-**On failure:** a Dutch or German title equal to the English, with `isTranslated=true`, means no translation
-row was written and each read fell through to the original while still echoing the requested language: the
-backfill did not match the announcement row.
+**On failure:** English text for `nl` or `de` means no translation row was written and the read fell through to the original:
+the backfill did not match the announcement.
 
-### 5. Restart, and confirm the second boot does not announce again
+### 4. Start again, and confirm nothing was added
 
 ```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-09 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-09 --port 18509 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-09
-dotnet script scripts/testing/http.csx -- --url "http://localhost:18509/api/v1/notifications?pageSize=0&lang=en" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-after-restart.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-after-restart.json --where items:metadataKind=announcement --length-equals items=1
+dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-09 --port 18509 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-09 --env Quotinator__IncludeDefaultSources=false
+dotnet script scripts/testing/http.csx -- --url "http://localhost:18509/api/v1/notifications?pageSize=0&lang=en" --expect 200 --body-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\restarted-en.json
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\restarted-en.json --equals-json totalCount=C:\repos\Quotinator\.claude\temp\qt-notif-09-out\notifications-en.json#totalCount
+dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\restarted-en.json --where items:metadataKind=announcement --length-equals items=1 --equals-json items.0.id=C:\repos\Quotinator\.claude\temp\qt-notif-09-out\released.json#items.0.id --equals-json items.0.title=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameTitle --equals-json items.0.body=src/Quotinator.Api/i18ntext/UI.en-GB.json#NotificationOperationIdRenameBody
+```
+
+**Expected:** every command exits `0`: the same number of notifications as before the restart, and still the one
+announcement, unchanged.
+
+**On failure:** a second announcement means the stored text no longer matches what the producer's content hash covers, so the
+dedupe stopped recognising it.
+
+### 5. Nothing unexpected was thrown
+
+```
 dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-09 --pattern "\[Runtime - Exception\]" --exactly 0
-dotnet script scripts/testing/test-env.csx -- destroy --name qt-notif-09 --bind C:\repos\Quotinator\.claude\temp\qt-notif-09
+dotnet script scripts/testing/http.csx -- --method POST --url http://localhost:18509/api/v1/import --file C:\repos\Quotinator\docs\automated-testing\startup-and-degradation\fixtures\malformed-import.json --duplicate-resolution review --expect 422 --status
+dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-notif-09 --pattern "thrown: JsonReaderException" --at-least 1
 ```
 
-**Expected:** nothing thrown before either stop, the restarted build reports healthy, and the `json` command
-exits `0`: still exactly one announcement.
-
-**On failure:** a second announcement means the stored English no longer matches what the producer's content
-hash covers, so the dedupe stopped recognising it.
-
-### 6. Confirm the English text was kept and each translation written once
-
-```
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-09\quotinatordata.db --sql "SELECT COUNT(*) AS Announcements FROM System_Notification WHERE Body LIKE '%GetAllImportBatches%'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\upgraded-announcements.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\upgraded-announcements.json --equals 0.Announcements=1
-dotnet run --project tools/Quotinator.Tools.DbInspector -- --db C:\repos\Quotinator\.claude\temp\qt-notif-09\quotinatordata.db --sql "SELECT COUNT(*) AS Translations, COUNT(DISTINCT t.Language) AS Languages FROM System_NotificationTranslation t JOIN System_Notification n ON LOWER(n.Id) = LOWER(t.NotificationId) WHERE n.MetadataKind = 'Announcement'" --json-out C:\repos\Quotinator\.claude\temp\qt-notif-09-out\upgraded-translations.json
-dotnet run --project tools/Quotinator.Tools.TestProbe -- json --file C:\repos\Quotinator\.claude\temp\qt-notif-09-out\upgraded-translations.json --equals 0.Translations=2 --equals 0.Languages=2
-```
-
-**Expected:** both `json` commands exit `0`: the original row still carries the text the released build
-wrote, and the announcement has two translations, one per translated language, after two boots.
-
-**The count is scoped to the announcement by joining its notification.** Other producers write
-translations of their own (the what's-new notification has a row per language too), so an unscoped count
-over the whole table would read as the backfill having duplicated.
-
-**On failure:** `Announcements = 0` means the backfill moved or rewrote the original text. `Translations`
-above `Languages` means the backfill appended on the second boot instead of skipping what it had written.
+**Expected:** every command exits `0`. The malformed upload is the positive control for this zero count and for step 4's,
+which read the same build before its container was replaced. The released build is not counted: it predates that log line, so
+a zero there would say nothing.
 
 ## Observed effect
 
-**Measured 2026-11-17** against `quotinator:local` built from `2fd67742`, upgrading a `1.8.3` database.
+**Measured 2026-12-25** against `quotinator:local` built from `9cabd092`. The announcement kept the id 1.8.3 gave it in every
+reading:
 
-| Stage | Reading |
-|---|---|
-| Released `1.8.3` | One announcement (`Message` holding `GetAllImportBatches`); no `System_NotificationTranslation` table |
-| After the upgrade, `lang=en` | One announcement, `language=en`, `isTranslated=false`, *Two API operation IDs were renamed* |
-| `lang=nl` | `language=nl`, `isTranslated=true`, *Twee API-bewerkings-ID's zijn hernoemd* |
-| `lang=de` | `language=de`, `isTranslated=true`, *Zwei API-Operations-IDs wurden umbenannt* |
-| After a second boot | Still one announcement |
-| The file, stopped | The original row still carries its text (`Announcements = 1`); `Translations = 2` over `Languages = 2` |
+| Build | `lang` | `language` | `isTranslated` | Title |
+|---|---|---|---|---|
+| 1.8.3 | none | absent | absent | absent |
+| Current | `en` | `en` | `false` | *Two API operation IDs were renamed* |
+| Current | `nl` | `nl` | `true` | *Twee API-bewerkings-ID's zijn hernoemd* |
+| Current | `de` | `de` | `true` | *Zwei API-Operations-IDs wurden umbenannt* |
 
-No exception was logged before any of the three stops.
+After the restart there was still 1 announcement, and as many notifications as before it. No exception was logged before the
+restart or after it, until the malformed upload logged 1 `JsonReaderException`.
 
-A user upgrading from v1.8.3 keeps the notification that release wrote, in the words it wrote, and gains
-Dutch and German versions of it without the notification reappearing as new.
 ## Canary
 
-Build the commit before [#319](https://github.com/DutchJaFO/Quotinator/issues/319)'s first code
-change, under a distinct tag, and run steps 3 to 6 against it. Translating a notification a released
-build already wrote is what #319 added, so step 4's Dutch and German `json` commands fail on
-`isTranslated` and `title`: each returns the English text.
+Build `0ac256f6`, the commit before [#319](https://github.com/DutchJaFO/Quotinator/issues/319)'s first code change, under a
+distinct tag, and run steps 1 to 3 with that image in place of `quotinator:local`. Step 3 must fail: that build has nowhere
+to store a second language, so the response carries no `language`.
 
-**Step 2 is the control and is read before the upgrade**: the released database has the announcement
-and no translations. Without it, step 4 succeeding would not establish that the upgrade did anything,
-since a database that already had translations would answer the same way.
-
-**Step 6 is a guard against the obvious wrong fix.** Translating the row must not move or rewrite its
-English text, so a build that achieved step 4 by replacing the original fails here. Step 5 is the same
-shape for a second boot, which must not announce again.
+Step 1 is the control on both builds: a genuine 1.8.3 database holding the announcement.
 
 Remove the container, image and worktree afterwards.
+
+**Where the canary has been run, 2026-12-25.** Step 1 passed. In step 3 the English and Dutch checks failed: `language` and
+`isTranslated` were absent, and the Dutch request returned the English title. The German check was not run.
 
 ## Cleanup
 

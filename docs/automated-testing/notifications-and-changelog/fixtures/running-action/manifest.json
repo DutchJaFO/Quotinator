@@ -1,0 +1,7 @@
+{
+  "duplicateResolution": { "default": "review" },
+  "files": [
+    { "file": "reset-content.json", "name": "test/running-action-first" },
+    { "file": "slow-content.json", "name": "test/running-action-slow" }
+  ]
+}

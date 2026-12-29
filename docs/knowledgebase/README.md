@@ -35,6 +35,7 @@ per `knowledgebase.md`'s bootstrapping rule, entries come first and codes are as
 | [A reseed loaded nothing, and the notification recommending it closed as if it had worked](a-reseed-recommendation-does-not-say-what-it-would-load.md) | No | 1.9.0-alpha, the only version measured |
 | [Notifications written at the same moment are listed out of order](notifications-written-together-list-out-of-order.md) | No | 1.9.0-alpha, the only version measured |
 | [The audit export gives every row the export's own moment as its creation date](audit-export-dates-are-the-export-moment.md) | No | 1.9.0-alpha, the only version measured |
+| [In the audit export, an imported change's old value is text that has to be decoded twice](imported-changes-are-recorded-in-different-forms.md) | No | 1.9.0-alpha, the only version measured |
 | [An expanded file breakdown in the startup popup is cut off on the right](an-expanded-popup-row-is-cut-off-on-the-right.md) | No | 1.9.0-alpha, the only version measured |
 | [Two "A task was canceled" errors appear about three minutes after a page was closed](two-task-cancelled-exceptions-three-minutes-after-a-page-closes.md) | No | 1.9.0-alpha, the only version measured |
 | [A page capture starts a fresh browser because the page produced no frames](a-page-capture-stops-producing-frames.md) | No | test tooling, not the application |

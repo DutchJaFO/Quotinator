@@ -1,0 +1,22 @@
+{
+  "quotes": [
+    {
+      "id": "a1111175-0000-4000-8000-000000000001",
+      "quote": "The one line of the film whose characters are under test.",
+      "originalLanguage": "en",
+      "source": "Xyzzyidentity Harbour",
+      "date": "1980",
+      "type": "movie",
+      "genres": [],
+      "translations": {}
+    }
+  ],
+  "characters": [
+    {
+      "id": "f5111175-0000-4000-8000-000000000001",
+      "name": "Character After Renaming",
+      "sourceTitle": "Xyzzyidentity Harbour",
+      "sourceType": "movie"
+    }
+  ]
+}

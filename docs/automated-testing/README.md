@@ -189,8 +189,8 @@ document nobody has run risks writing a bug into the test:
    defect in it.
 
 The first run shows whether the document is viable. It is never the document's T2 result, which only the
-converted document gives. Much of this suite predates the first rule and is written in PowerShell; that is a known
-deviation, corrected by #473, never worked around at run time with a wrapper or a runner of one's own.
+converted document gives. A step that breaks the first rule is never worked around at run time with a wrapper or a
+runner of one's own.
 
 ### An endpoint is read before the database is
 
@@ -299,9 +299,9 @@ command* below):
 **Does it match what the application actually emits?** Two live cases. `import-and-staged-actions/16`
 and `17` counted `"operation":"Purge"` while the audit trail records `"operation":"Purged"`, the
 trailing quote makes the pattern exclude the only value that exists, so both read `0` where 8 and 4
-traces are present. `import-and-staged-actions/05` counts `"totalCount"` in a `/quotes/search`
-response, and that endpoint returns `totalMatching`; the count is empty forever, so its resurrection
-check silently asserts nothing.
+traces are present. `import-and-staged-actions/05` counted `"totalCount"` in a `/quotes/search`
+response, and that endpoint returns `totalMatching`; the count was always empty, so its resurrection
+check silently asserted nothing.
 
 **Does it match case the way the assertion needs?** PowerShell's `Select-String` and `-eq` are
 case-**in**sensitive by default. A check for a case-variant duplicate written that way matched the
@@ -383,7 +383,17 @@ proves depending on it, is looking for exceptions at a convenient moment, not te
   keeps its `applying (\d+) pending` sum until [#525](https://github.com/DutchJaFO/Quotinator/issues/525)
   reports the migrations a startup applied.
 
-No new document adds a log read on the strength of this exception.
+**Three documents keep log reads that a response already covers, until their own issue removes them** (developer
+direction, 2026-12-29):
+
+- [`backup/06`](backup/06-a-startup-that-cannot-take-a-backup-loads-nothing.md), steps 2 and 5, until
+  [#553](https://github.com/DutchJaFO/Quotinator/issues/553).
+- [`database-lifecycle/01`](database-lifecycle/01-file-resource-capture-and-reconstruction.md), step 1, until
+  [#554](https://github.com/DutchJaFO/Quotinator/issues/554).
+- [`import-and-staged-actions/17`](import-and-staged-actions/17-source-alias-staleness.md), step 2's read of the
+  file reports, until [#555](https://github.com/DutchJaFO/Quotinator/issues/555).
+
+No new document adds a log read on the strength of these exceptions.
 
 **Where a test does read the log, it reads it before anything stops or restarts the container,
 `docker stop`, `docker restart`, or `test-env.csx destroy`** (developer direction, 2026-09-19). Stopping
@@ -993,7 +1003,7 @@ central allocation table has to be maintained:
 | `identity-and-casing/` | `1820x` |
 | `database-lifecycle/` | `1830x` |
 | `startup-and-degradation/` | `1840x` |
-| `notifications-and-changelog/` | `1850x` |
+| `notifications-and-changelog/` | `1850x`, `1851x` |
 | `import-and-staged-actions/` | `186xx` |
 
 So `api-surface/02` publishes `18102:8080` and `import-and-staged-actions/14` publishes `18614:8080`.
@@ -1229,7 +1239,7 @@ an entry needs; a happy-path-only test has nothing to contribute.
 
 ## Observed effects awaiting measurement
 
-**32 of 92 documents describe their effect without having measured it.** Each row below names the
+**1 of 93 documents describes its effect without having measured it.** Each row below names the
 quantity its next run must read, so the measurement is a specific act rather than a vague intention to
 look. A document leaves this list by recording `**Measured <date>**` in its own section, and
 `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` fails if it does so while its row is still
@@ -1240,38 +1250,9 @@ asserts what it should; what is missing is a reading an entry can quote.
 
 | Document | What its next run must measure |
 |---|---|
-| [api-surface/03-unicode-aware-search-toggle.md](api-surface/03-unicode-aware-search-toggle.md) | The `matching` figure each of the two containers returns for the same accented query |
-| [api-surface/05-a-thrown-exception-is-logged.md](api-surface/05-a-thrown-exception-is-logged.md) | The `ERR` line the rejected upload writes, with its exception id |
-| [identity-and-casing/01-canonicalize-explicit-ids-at-capture.md](identity-and-casing/01-canonicalize-explicit-ids-at-capture.md) | The id as echoed back, and what the container logs while resolving a file-authored explicit id |
-| [identity-and-casing/02-quote-id-case-insensitive-lookup.md](identity-and-casing/02-quote-id-case-insensitive-lookup.md) | What the container logs while resolving either casing |
-| [identity-and-casing/03-conversation-line-quote-id-fk-safety.md](identity-and-casing/03-conversation-line-quote-id-fk-safety.md) | The foreign-key violation count either side of the mismatched line |
-| [identity-and-casing/04-read-time-presentation-of-string-typed-ids.md](identity-and-casing/04-read-time-presentation-of-string-typed-ids.md) | The `checked` field count each of the three reads inspects |
-| [identity-and-casing/05-generic-repository-select-list-wrapping.md](identity-and-casing/05-generic-repository-select-list-wrapping.md) | The `items` and `checked` counts per generic-repository-backed endpoint |
-| [import-and-staged-actions/02-two-phase-decide-apply-reversal.md](import-and-staged-actions/02-two-phase-decide-apply-reversal.md) | The preview's own count, and the rows the reversal restores |
-| [import-and-staged-actions/03-batch-id-mode-alias.md](import-and-staged-actions/03-batch-id-mode-alias.md) | The staged state before the apply and after it |
-| [import-and-staged-actions/04-discard.md](import-and-staged-actions/04-discard.md) | The action states either side of the discard, and the refusal body when it is refused |
-| [import-and-staged-actions/05-reverse-and-resurrection.md](import-and-staged-actions/05-reverse-and-resurrection.md) | The `IsDeleted` flag either side of the resurrection |
-| [import-and-staged-actions/07-stagedirection-soundcue-modify.md](import-and-staged-actions/07-stagedirection-soundcue-modify.md) | The stored `text` after each of the three imports |
-| [import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md](import-and-staged-actions/08-person-modify-and-lowercase-id-reversal.md) | The stored `dateOfBirth` after each import, and the `IsDeleted` flip |
-| [import-and-staged-actions/09-character-source-many-to-many-identity.md](import-and-staged-actions/09-character-source-many-to-many-identity.md) | The baseline link count, and the delta each import produces |
-| [import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md](import-and-staged-actions/12-character-modify-and-explicit-id-on-add.md) | The id stored for the explicit-uppercase Add, and the Source matched through a differently-cased title |
-| [import-and-staged-actions/13-bulk-decide-via-file-export-import.md](import-and-staged-actions/13-bulk-decide-via-file-export-import.md) | The round trip's own row counts in both wire formats, and the malformed row's report |
-| [import-and-staged-actions/21-reseed-preserves-existing-data.md](import-and-staged-actions/21-reseed-preserves-existing-data.md) | The quote count either side of each reseed, and the surviving batch list |
-| [import-and-staged-actions/22-season-attached-quote-served-through-the-api.md](import-and-staged-actions/22-season-attached-quote-served-through-the-api.md) | The Season reference as served by the list, by `GET /{id}`, and by search |
-| [import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md](import-and-staged-actions/23-complete-row-blocks-only-on-a-real-write.md) | The action state and stored text after the reseed that writes nothing |
-| [import-and-staged-actions/24-complete-row-still-blocks-a-real-write.md](import-and-staged-actions/24-complete-row-still-blocks-a-real-write.md) | The blocked action count and the stored text after the `Replace` rule |
-| [import-and-staged-actions/25-an-already-reported-conflict-does-not-accumulate.md](import-and-staged-actions/25-an-already-reported-conflict-does-not-accumulate.md) | The unresolved count across the three seeds, and the `AlreadyReported` total |
-| [import-and-staged-actions/26-a-new-conflict-is-still-staged.md](import-and-staged-actions/26-a-new-conflict-is-still-staged.md) | The outstanding conflict count before the declaration and after it |
-| [import-and-staged-actions/27-orphaned-review-row-offers-only-dismiss.md](import-and-staged-actions/27-orphaned-review-row-offers-only-dismiss.md) | The controls the page offers, and the alert's state after the dismiss |
-| [import-and-staged-actions/28-review-throws-nothing.md](import-and-staged-actions/28-review-throws-nothing.md) | The exception line count before the reads and after them |
-| [import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md](import-and-staged-actions/29-a-case-only-change-is-shown-for-review.md) | The refusal body, and the text stored after taking the incoming value |
-| [import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md](import-and-staged-actions/30-deciding-an-add-answers-an-outcome.md) | The held reason each Add reports, and each refusal body |
 | [import-and-staged-actions/31-bundled-files-match-their-converters.md](import-and-staged-actions/31-bundled-files-match-their-converters.md) | Each bundled file compared with what its converter produces, once #400 gives the step a command |
-| [notifications-and-changelog/02-notification-metadata-and-provenance.md](notifications-and-changelog/02-notification-metadata-and-provenance.md) | The stored payload and its provenance, as read, with the date of the reading |
-| [notifications-and-changelog/05-legacy-notification-provenance.md](notifications-and-changelog/05-legacy-notification-provenance.md) | The order of the version-history rows, and the fresh database's absence of a released row |
-| [notifications-and-changelog/08-notification-text-resolves-per-language.md](notifications-and-changelog/08-notification-text-resolves-per-language.md) | The text each language returns for the same notification |
-| [notifications-and-changelog/11-clean-reseed-confirmation.md](notifications-and-changelog/11-clean-reseed-confirmation.md) | The confirmation count per file, and the breakdown's own totals against its parts |
-| [notifications-and-changelog/12-running-action-state.md](notifications-and-changelog/12-running-action-state.md) | The badge text and the control set while the action runs, and the quote count after an interrupted run |---
+
+---
 
 ## Where things live
 
@@ -1389,13 +1370,14 @@ different question in each.
 | 07 | [The changelog lives in its own on-disk database and survives a restart](notifications-and-changelog/07-changelog-served-from-its-own-database.md) | yes |
 | 08 | [A notification's title and body resolve to the requested language](notifications-and-changelog/08-notification-text-resolves-per-language.md) | no |
 | 09 | [Upgrading translates the notification a released build already wrote](notifications-and-changelog/09-upgrade-translates-the-shipped-announcement.md) | no |
-| 10 | [A reset recommends a reseed, and running it resolves the condition](notifications-and-changelog/10-reseed-recommendation-and-action.md) | no |
+| 10 | [A reset recommends a reseed, and a reseed resolves the recommendation](notifications-and-changelog/10-reseed-recommendation-and-action.md) | no |
 | 11 | [A reseed confirms each file that applied cleanly, once per result](notifications-and-changelog/11-clean-reseed-confirmation.md) | no |
 | 12 | [A running notification action says so, and cannot be started twice](notifications-and-changelog/12-running-action-state.md) | no |
 | 13 | [A notification renders its title and body as separate things, and keeps its line breaks](notifications-and-changelog/13-notification-layout.md) | no |
 | 14 | [Every notification kind is produced by its own trigger and renders what its layout promises](notifications-and-changelog/14-every-kind-renders-what-its-layout-promises.md) | no |
 | 15 | [A database created from scratch says so, and a routine restart does not say it again](notifications-and-changelog/15-a-created-database-says-so.md) | no |
 | 16 | [Each applied migration says what it did, one notification per migration](notifications-and-changelog/16-each-applied-migration-says-what-it-did.md) | no |
+| 17 | [A reseed confirms the files its configuration gives it, in each of the four seeding variants](notifications-and-changelog/17-each-seeding-variant-confirms-the-files-it-found.md) | no |
 
 ### `import-and-staged-actions/`
 

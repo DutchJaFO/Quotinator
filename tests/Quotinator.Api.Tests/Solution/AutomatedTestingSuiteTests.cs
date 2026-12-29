@@ -717,43 +717,175 @@ public class AutomatedTestingSuiteTests
 
     #endregion
 
-    #region Every command is PowerShell
+    #region Every step is a single command, in no shell's language
 
     [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_PassesAPowerShellFence()
+    public void CodeBlocksThatCarryAShell_PassesAnUnlabelledFenceOfSingleCommands()
     {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
-            [Document(FirstDocument, Title, "```powershell\nInvoke-RestMethod http://localhost:8080/health\n```")]);
-
-        Assert.IsEmpty(failures, "A PowerShell command in a PowerShell fence is what the suite is written in.");
-    }
-
-    [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_NamesABashFence()
-    {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
-            [Document(FirstDocument, Title, "```bash\ndocker ps\n```")]);
-
-        Assert.HasCount(1, failures, "ADR 010 puts every command in this suite in PowerShell.");
-        Assert.Contains($"{FirstDocument}:3: fence names bash, not powershell", failures[0]);
-    }
-
-    [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_NamesAUnixConstructInsideAPowerShellFence()
-    {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
-            [Document(FirstDocument, Title, "```powershell\ndocker logs quotinator 2>/dev/null\n```")]);
-
-        Assert.HasCount(1, failures, "The fence names PowerShell; the command is not PowerShell.");
-        Assert.Contains($"{FirstDocument}:4: `/dev/null` is not PowerShell", failures[0]);
-    }
-
-    [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_IgnoresAUnixFormInsideAnShDashCFence()
-    {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
             [Document(FirstDocument, Title,
-                "```powershell\ndocker exec quotinator sh -c 'ls /data > /dev/null'\n```")]);
+                "```\ndocker stop -t 15 qt-notif-03\n"
+                + "dotnet script scripts/testing/http.csx -- --url http://localhost:18503/health --expect 200\n```")]);
+
+        Assert.IsEmpty(failures, "Single commands in an unlabelled fence are what the suite is written in.");
+    }
+
+    [TestMethod]
+    [DataRow("powershell")]
+    [DataRow("PowerShell")]
+    [DataRow("pwsh")]
+    [DataRow("PWSH")]
+    [DataRow("ps1")]
+    [DataRow("Ps1")]
+    [DataRow("bash")]
+    [DataRow("sh")]
+    [DataRow("shell")]
+    [DataRow("zsh")]
+    public void CodeBlocksThatCarryAShell_NamesAFenceThatNamesAShell(string language)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```{language}\ndocker ps\n```")]);
+
+        Assert.HasCount(1, failures, "ADR 010: a step is a single command, so no fence names a shell.");
+        Assert.Contains($"{FirstDocument}:3: fence names {language}", failures[0]);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("text")]
+    [DataRow("json")]
+    public void CodeBlocksThatCarryAShell_NamesAUnixCommandInAnyFence(string language)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```{language}\ndocker logs quotinator 2>/dev/null\n```")]);
+
+        Assert.Contains(f => f.StartsWith($"{FirstDocument}:4: `/dev/null`", StringComparison.Ordinal), failures,
+            "The label says nothing about what the line runs.");
+    }
+
+    [TestMethod]
+    [DataRow("curl http://localhost:8080/health", "http.csx")]
+    [DataRow("docker logs quotinator | grep Exception", "TestProbe")]
+    [DataRow("until docker ps", "http.csx --wait-for")]
+    [DataRow("for i in 1 2 3", "one command per line")]
+    public void CodeBlocksThatCarryAShell_NamesTheSuitesOwnToolAsTheReplacement(string command, string instead)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```\n{command}\n```")]);
+
+        string reported = string.Join("\n", failures);
+
+        Assert.Contains(instead, reported);
+        Assert.DoesNotContain("PowerShell", reported, "A PowerShell form is no longer a way to write a step.");
+    }
+
+    [TestMethod]
+    [DataRow("dotnet run --project tools/Probe -- file --delete $dataDir", "$dataDir")]
+    [DataRow("dotnet run --project tools/Probe -- file --delete \"$dataDir\\out\"", "$dataDir")]
+    [DataRow("docker run -v \"$($PWD.Path):/data\" alpine", "$(")]
+    [DataRow("docker run -e KEY=$env:API_KEY alpine", "$env:API_KEY")]
+    [DataRow("$items = 3", "$items")]
+    [DataRow("Invoke-RestMethod http://localhost:8080/health", "Invoke-RestMethod")]
+    [DataRow("start-sleep 5", "start-sleep")]
+    [DataRow("(Get-Content body.json)", "Get-Content")]
+    [DataRow("[regex]::Matches('a', 'b')", "[regex]::")]
+    [DataRow("foreach (1..3) {", "foreach (")]
+    [DataRow("while (docker ps) {", "while (")]
+    [DataRow("for (;;) {", "for (")]
+    [DataRow("if (1) {", "if (")]
+    [DataRow("} else {", "else {")]
+    [DataRow("do {", "do {")]
+    [DataRow("try {", "try {")]
+    [DataRow("& { docker ps }", "& {")]
+    [DataRow("docker run --name quotinator `", "`")]
+    [DataRow("docker logs quotinator | sort", "|")]
+    [DataRow("docker stop quotinator; docker start quotinator", ";")]
+    [DataRow("docker stop quotinator && docker start quotinator", "&&")]
+    [DataRow("docker logs quotinator 2>&1", "2>")]
+    [DataRow("docker logs quotinator > out.txt", ">")]
+    public void CodeBlocksThatCarryAShell_NamesPowerShellLogicInAnyFence(string line, string construct)
+    {
+        foreach (string language in (string[])["", "text", "json"])
+        {
+            List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+                [Document(FirstDocument, Title, $"```{language}\n{line}\n```")]);
+
+            Assert.Contains(
+                f => f.StartsWith($"{FirstDocument}:4: `{construct}` is shell logic", StringComparison.Ordinal), failures,
+                $"Losing the label does not convert a step. In a '{language}' fence: {string.Join("\n", failures)}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow("dotnet run -- json --file page.json --equals \"buttons=Reseed | Dismiss\"", DisplayName = "a quoted pipe")]
+    [DataRow("dotnet run -- json --file page.json --equals 'buttons=Reseed; Dismiss > all && more'", DisplayName = "quoted separators")]
+    [DataRow("dotnet run -- log --pattern \"thrown: (Socket|IO)Exception$\" --exactly 0", DisplayName = "a quoted pattern")]
+    [DataRow("dotnet run -- log --pattern 'cost: $amount'", DisplayName = "a dollar sign no shell expands")]
+    [DataRow("dotnet script http.csx -- --url \"http://localhost:8080/quotes?q=a&field=source\"", DisplayName = "a quoted ampersand")]
+    [DataRow("dotnet script scripts/testing/test-env.csx -- create --name <name> --port <port>", DisplayName = "a script named like a cmdlet, and placeholders")]
+    [DataRow("dotnet run -- json-set --file a.json --set 0.decision=new-item --out b.json", DisplayName = "a value spelled like a cmdlet")]
+    [DataRow("docker ps --format {{.Names}}", DisplayName = "a Docker template")]
+    [DataRow("Set-Cookie: theme=dark", DisplayName = "a response header")]
+    [DataRow("{\"id\":1,\"names\":[\"a\",\"b\"]}", DisplayName = "a JSON body")]
+    public void CodeBlocksThatCarryAShell_PassesASignThatIsNotShellLogic(string line)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```\n{line}\n```")]);
+
+        Assert.IsEmpty(failures, "A guard that fires on an argument's own text gets worked around rather than obeyed.");
+    }
+
+    [TestMethod]
+    [DataRow("js", "for (let i = 0; i < 20 && !badge; i++) { await sleep(150); }")]
+    [DataRow("markdown", "**Smoke:** yes | no")]
+    public void CodeBlocksThatCarryAShell_PassesASpellingThatIsTheLabelledLanguagesOwn(string language, string line)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```{language}\n{line}\n```")]);
+
+        Assert.IsEmpty(failures, "A page script's loop and the template's alternatives are not a shell's.");
+    }
+
+    [TestMethod]
+    [DataRow("js")]
+    [DataRow("markdown")]
+    public void CodeBlocksThatCarryAShell_NamesWhatOnlyPowerShellSpellsInAPageScriptOrMarkdownFence(string language)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```{language}\nGet-Content $file\n```")]);
+
+        Assert.HasCount(2, failures, "The cmdlet and the variable are PowerShell under any label.");
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("text")]
+    public void CodeBlocksThatCarryAShell_NamesAnUnwrappedFilteredCountInAnyFence(string language)
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, $"```{language}\n($items | Where-Object {{ $_.isDismissed }}).Count\n```")]);
+
+        Assert.Contains(f => f.StartsWith($"{FirstDocument}:4: a filtered .Count", StringComparison.Ordinal), failures,
+            "It reports blank for exactly one match, whatever the fence is labelled.");
+    }
+
+    [TestMethod]
+    public void CodeBlocksThatCarryAShell_NamesAUnixCommandBesideAnShDashCCommand()
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title,
+                "```\ndocker exec quotinator sh -c \"ls /data > /dev/null\"\ncurl http://localhost:8080/health\n```")]);
+
+        Assert.HasCount(1, failures, "Only the sh -c command runs inside the container; the next line does not.");
+        Assert.Contains($"{FirstDocument}:5: `curl`", failures[0]);
+    }
+
+    [TestMethod]
+    public void CodeBlocksThatCarryAShell_IgnoresAUnixFormInsideAnShDashCCommand()
+    {
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title,
+                "```\ndocker exec quotinator sh -c 'ls /data > /dev/null'\n```")]);
 
         Assert.IsEmpty(failures,
             "What follows sh -c runs inside a Linux container, where a Unix shell is the only shell "
@@ -761,9 +893,9 @@ public class AutomatedTestingSuiteTests
     }
 
     [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_IgnoresAConstructNamedInProse()
+    public void CodeBlocksThatCarryAShell_IgnoresAConstructNamedInProse()
     {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
             [Document(FirstDocument, Title,
                 "## Preconditions\n\nAn earlier run of this document used grep and curl, which is why "
                 + "step 1 reads the way it does.")]);
@@ -774,10 +906,10 @@ public class AutomatedTestingSuiteTests
     }
 
     [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_NamesAFenceThatIsNeverClosed()
+    public void CodeBlocksThatCarryAShell_NamesAFenceThatIsNeverClosed()
     {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell(
-            [Document(FirstDocument, Title, "```powershell\ndocker ps")]);
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell(
+            [Document(FirstDocument, Title, "```\ndocker ps")]);
 
         Assert.HasCount(1, failures,
             "An unclosed fence swallows the rest of the document, so every rule that tells code from "
@@ -786,9 +918,9 @@ public class AutomatedTestingSuiteTests
     }
 
     [TestMethod]
-    public void CodeBlocksThatAreNotPowerShell_FailsAnEmptyDocumentSet()
+    public void CodeBlocksThatCarryAShell_FailsAnEmptyDocumentSet()
     {
-        List<string> failures = AutomatedTestingSuite.CodeBlocksThatAreNotPowerShell([]);
+        List<string> failures = AutomatedTestingSuite.CodeBlocksThatCarryAShell([]);
 
         Assert.HasCount(1, failures, "The empty set is one failure, not a pass.");
         Assert.Contains(AutomatedTestingSuite.NoDocumentsSupplied, failures[0]);

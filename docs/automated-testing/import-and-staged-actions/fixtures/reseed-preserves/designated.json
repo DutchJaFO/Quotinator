@@ -1,0 +1,10 @@
+{
+  "quotes": [
+    { "id": "6e4d9a20-5b7f-4c13-8a62-2d1e0b210001", "quote": "First test line owned by the reseed document.", "originalLanguage": "en", "source": "Xyzzykeep Film", "date": "2026", "character": "Xyzzykeep Captain", "type": "movie", "genres": ["drama"], "translations": {} },
+    { "id": "6e4d9a20-5b7f-4c13-8a62-2d1e0b210002", "quote": "Second test line owned by the reseed document.", "originalLanguage": "en", "source": "Xyzzykeep Film", "date": "2026", "character": "Xyzzykeep Captain", "type": "movie", "genres": ["drama"], "translations": {} },
+    { "id": "6e4d9a20-5b7f-4c13-8a62-2d1e0b210003", "quote": "Third test line owned by the reseed document.", "originalLanguage": "en", "source": "Xyzzykeep Film", "date": "2026", "character": "Xyzzykeep Captain", "type": "movie", "genres": ["drama"], "translations": {} }
+  ],
+  "people": [
+    { "id": "6e4d9a20-5b7f-4c13-8a62-2d1e0b210101", "name": "Xyzzykeep Person", "dateOfBirth": "1901-02-03" }
+  ]
+}
