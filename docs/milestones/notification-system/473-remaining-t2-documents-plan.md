@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 12)
+**Status:** In progress (step 13)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,7 +9,8 @@
 
 ## Next action
 
-**Execute this plan from step 5.** No question is open.
+**Execute this plan from step 13.** One question is open, for row 4: four log reads older than this issue, in
+`backup/06` (two), `db/01` and `import/17` step 2, name no issue. Do they stay, or go?
 
 ### Decisions, 2026-12-25
 
@@ -739,14 +740,25 @@ The live guard is green: 206 of 206 in `Quotinator.Api.Tests.Solution`. No docum
 
 ### 12. Run what the tool changes touched, and the smoke set
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-29
 
 Every document outside the 61 that uses TestProbe or `http.csx` runs once more on the image from step 4. That is at
 most 32 documents and includes the 21 smoke documents. #503's decision I names the steps expected to fail.
 
+**Results.** 31 documents, against `quotinator:local` built from the unchanged source of `9cabd092`. `import/31` uses
+neither tool.
+
+| Documents | Result |
+|---|---|
+| `api/01`, `02`; `backup/09`, `10`; `db/03`, `04`; `import/01`, `14`, `19`, `32`, `33`, `34`; `notif/01`, `07`; `startup-and-degradation/02` to `16` | Every step passed |
+| `db/05` | Steps 1 to 4 passed. Step 5 failed on #468, excepted: `/version` reads `0` after an import. Step 6 not run |
+| `startup-and-degradation/01` | Steps 1 and 2 passed. Step 3 failed on #548, excepted: four `SocketException` lines where two are expected. Steps 4 to 7 not run |
+
+`startup-and-degradation/06`, `08` and `09` were cut off by a usage limit and run again from step 1.
+
 ### 13. Build, unit tests and T1
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 The full build and test run on Windows and on Linux, then the developer's own start for T1.
 

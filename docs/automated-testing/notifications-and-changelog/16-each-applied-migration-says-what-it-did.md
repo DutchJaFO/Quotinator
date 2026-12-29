@@ -79,7 +79,8 @@ not a reason to quietly change what the test upgrades from.
 
 The expectation is derived from this container's own log rather than written down: `--sum-out` adds up the
 counts the log's `applying {Count} pending {Phase} migration(s)` lines report, and saves the total for the
-`json` commands after it.
+`json` commands after it. No endpoint reports the migrations a startup applied until
+[#525](https://github.com/DutchJaFO/Quotinator/issues/525), so this is read from the log.
 
 ```
 dotnet script scripts/testing/test-env.csx -- reenter --name qt-notif-16 --port 18516 --image quotinator:local --bind C:\repos\Quotinator\.claude\temp\qt-notif-16-data --env Quotinator__IncludeDefaultSources=false
