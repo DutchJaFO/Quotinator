@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** Waiting for release
+**Status:** In progress
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,7 +9,13 @@
 
 ## Next action
 
-**None: the issue is complete and waits for the release.**
+**Compare every step's claims with what its commands check, in all 92 documents**, then bring the list of gaps to the
+developer. The issue was *Waiting for release* until 2026-12-29 and was set back that day: `notif/14` step 5 was recorded
+as passed, while its *Expected* says that two rows are expanded and no command checks it. Under
+[ADR 029](../../architecture-decisions/029-a-failing-t2-step-blocks-the-issue.md) that step fails.
+
+**Until that comparison is done, "passed" in the results below means that every command of the document exited as it
+should.** It does not say that every claim has a command that checks it. Rows 6, 13 and 14 are open for that reason.
 
 ### Decision, 2026-12-29
 
@@ -787,15 +793,15 @@ version 3 to 30 and App version 5 to 9. A Reset and a reseed after that both com
 | 3 | ✅ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
 | 4 | ✅ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue: #347, #525, #553, #554 or #555 |
 | 5 | ✅ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
-| 6 | ✅ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
+| 6 | ❌ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
 | 7 | ✅ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result, or its issue names the document that will | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
 | 8 | ✅ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
 | 9 | ✅ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
 | 10 | ✅ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
 | 11 | ✅ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
 | 12 | ✅ | The guard and the tool options started red, and each document's first run was recorded before it changed | Live | Steps 2 and 3 record the red runs; steps 4 to 11 record the first runs, of which 10 of 60 failed |
-| 13 | ✅ | No regression in the documents that use a changed tool | Live | Step 12's record |
-| 14 | ✅ | T2 passes, apart from the steps #503's decision I excepts: the smoke set and all 61 documents | Live | Rows 6 and 13 |
+| 13 | ❌ | No regression in the documents that use a changed tool | Live | Step 12's record |
+| 14 | ❌ | T2 passes, apart from the steps #503's decision I excepts: the smoke set and all 61 documents | Live | Rows 6 and 13 |
 | 15 | ✅ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
 | 16 | ✅ | T1: the application starts | Live | Step 13, the developer's own start |
 | 17 | ✅ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |

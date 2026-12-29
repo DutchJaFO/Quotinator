@@ -85,7 +85,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 | [#431](https://github.com/DutchJaFO/Quotinator/issues/431) | Let an operator name a backup they create | Planning | T1 ⬜ T2 ⬜ | none |
 | [#438](https://github.com/DutchJaFO/Quotinator/issues/438) | Two automated-test documents no longer match the product: the wait-page document cannot pass as written | Waiting for release | T1 ✅ T2 ✅ | [438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md](438-the-wait-page-document-checks-only-what-is-guaranteed-plan.md) |
 | [#462](https://github.com/DutchJaFO/Quotinator/issues/462) | Add a dummy source server under our control, so source refresh tests do not depend on GitHub | Waiting for release | T1 ✅ T2 ✅ | [462-a-source-server-under-our-control-plan.md](462-a-source-server-under-our-control-plan.md) |
-| [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Run the remaining 60 T2 documents, and convert the 39 that use PowerShell | Waiting for release | T1 ✅ T2 ✅ | [473-remaining-t2-documents-plan.md](473-remaining-t2-documents-plan.md) |
+| [#473](https://github.com/DutchJaFO/Quotinator/issues/473) | Run the remaining 60 T2 documents, and convert the 39 that use PowerShell | In progress | T1 ✅ T2 ⬜ | [473-remaining-t2-documents-plan.md](473-remaining-t2-documents-plan.md) |
 | [#476](https://github.com/DutchJaFO/Quotinator/issues/476) | Four notification payloads store their own fields without declared JSON names, and one stores an enum as a number | Planning | T1 ⬜ T2 ⬜ | none |
 | [#477](https://github.com/DutchJaFO/Quotinator/issues/477) | The notification Reset writes records no app version, because the version row is restored after it | Planning | T1 ⬜ T2 ⬜ | none |
 | [#478](https://github.com/DutchJaFO/Quotinator/issues/478) | A reseed recommendation cannot say what a reseed would load, and resolves itself when it loads nothing | Planning | T1 ⬜ T2 ⬜ | none |
@@ -173,7 +173,7 @@ Full tier definitions and classification rules: [`docs/release-verification.md`]
 #469 ─── (none); soft-relates to #544; blocks #547: Waiting for release
 #472 ─── (none): Waiting for release
 #462 ─── soft-relates to #329, #331, #543: Waiting for release
-#473 ─── (none); blocks #501: Waiting for release
+#473 ─── (none); blocks #501: In progress
 #476 ─── (none): Planning
 #477 ─── (none): Planning
 #478 ─── (none); soft-relates to #390, #476: Planning
@@ -228,7 +228,7 @@ steps in this milestone's documents, and are excepted until this milestone's rel
 | 2 | **#438** ✅ | Waiting for release |
 | 3 | **#469** ✅ | Waiting for release |
 | 4 | **#472** ✅ | Waiting for release |
-| 5 | **#473** ✅ | Waiting for release |
+| 5 | **#473** 🚧 | In progress |
 | 6 | **#501** | Planning |
 | 7 | **#502** | Planning |
 | 8 | **#462** ✅ | Waiting for release |
