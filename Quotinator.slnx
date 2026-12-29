@@ -381,6 +381,7 @@
     <File Path="docs/knowledgebase/the-schema-does-not-match-its-recorded-version.md" />
     <File Path="docs/knowledgebase/notifications-written-together-list-out-of-order.md" />
     <File Path="docs/knowledgebase/audit-export-dates-are-the-export-moment.md" />
+    <File Path="docs/knowledgebase/imported-changes-are-recorded-in-different-forms.md" />
     <File Path="docs/knowledgebase/a-test-environment-reports-removal-that-did-not-happen.md" />
     <File Path="docs/knowledgebase/version-counts-are-stale-after-an-import.md" />
     <File Path="docs/knowledgebase/a-reseed-does-not-see-files-added-after-startup.md" />

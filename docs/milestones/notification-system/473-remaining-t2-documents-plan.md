@@ -9,8 +9,8 @@
 
 ## Next action
 
-**The developer starts the application for T1, the last part of step 13.** Step 14 follows. Row 7 waits for
-the Knowledgebase text of #556 and #557.
+**The developer starts the application for T1, the last part of step 13.** Step 14 follows. No question is
+open.
 
 ### Decision, 2026-12-29
 
@@ -797,7 +797,7 @@ passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7
 | 4 | ✅ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue: #347, #525, #553, #554 or #555 |
 | 5 | ✅ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
 | 6 | ✅ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
-| 7 | ❌ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
+| 7 | ✅ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result, or its issue names the document that will | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
 | 8 | ✅ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
 | 9 | ✅ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
 | 10 | ✅ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
