@@ -1,17 +1,22 @@
 # #81 — Startup notification: what's new after upgrade
 
-**Status:** In progress (T2 passed; waits for #312)
+**Status:** In progress (T2)
 **GitHub issue:** #81
 **Tiers required:** T1, T2
-**Depends on:** #278, #80, #309, #307, #312.
+**Depends on:** #278, #80, #309, #307, #312. T2 is blocked by #473.
 
 ---
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for #312, which this issue depends on and which is still in progress.**
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
-This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
+**T2 was recorded as passed on 2026-12-24. Also wait for #312, which this issue depends on and which is still in progress.**
+
+This issue's T2 scope is the smoke set. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -273,7 +278,7 @@ small internal static helper (matching `NotificationSeeding`'s own shape) rather
 itself as thin as the two existing producers.
 
 ### 4. Live verification (T1, T2)
-**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 **T2 — three real Docker runs, both the negative and positive paths, plus dismissal persistence.**
 
@@ -376,7 +381,7 @@ Verified: full solution `dotnet build --configuration Release` — 0 Warning(s),
 | 5 | ✅ | A version already seeded is not re-seeded on a later restart (dedupe holds across restarts) | Unit test | `WhatsNewNotificationTests.Seed_AlreadySeededVersion_IsNoOp` |
 | 6 | ✅ | Dismissing the what's-new notification persists — it does not reappear on the next restart | Live (T2) | Docker: dismissed the temporarily-flagged v1.8.3 notification, `docker restart`ed the same container, confirmed `isDismissed: true` held and no duplicate was seeded |
 | 7 | ✅ | T1 — app starts in Visual Studio with no error; `StartupSuccessModal` shows the what's-new notification when the running version has flagged changelog highlights | Live | Developer confirmed 2026-08-16: `StartupSuccessModal` shows "Notifications now have their own headline…" (Informatie, no expiry) alongside #279's announcement. Also confirmed at T2 on a fresh container: `title: What's new (unreleased)`, `metadata: {"version":null,"contentHash":"2EE673F9"}` |
-| 8 | ✅ | T2 — Docker build and smoke test | Live | Confirmed both directions: real (unmodified) v1.8.3 content correctly writes nothing (zero flagged highlights); a temporarily-flagged local copy (never committed) correctly writes the notification, visible via `GET /api/v1/notifications`. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**. |
+| 8 | ❌ | T2 — Docker build and smoke test | Live | Confirmed both directions: real (unmodified) v1.8.3 content correctly writes nothing (zero flagged highlights); a temporarily-flagged local copy (never committed) correctly writes the notification, visible via `GET /api/v1/notifications`. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**.. Set back 2026-12-29 (#473); see *Next action* |
 | 9 | ✅ | Full build clean | Build | `dotnet build --configuration Release` — 0 Warning(s), 0 Error(s) |
 | 10 | ✅ | Full test suite green | Build | `dotnet test --configuration Release` (run twice to rule out the startup-latency flakiness found in Step 2) |
 | 11 | ✅ | `GetLastActiveVersionAsync` returns `null` when `System_AppVersion` doesn't exist or is empty | Unit test | `AppVersionTrackerTests.GetLastActiveVersionAsync_TableMissing_ReturnsNull`, `_TableEmpty_ReturnsNull` |

@@ -1,13 +1,20 @@
 # #472: Every successful Reset leaves a reseed recommendation, whichever route ran it
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #472
 **Tiers required:** T1, T2
-**Depends on:** none. T2 was blocked by #438 and #469, whose fixes this branch now carries.
+**Depends on:** none. T2 was blocked by #438 and #469, whose fixes this branch now carries. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Waiting for release; nothing to do until #472 ships in a tagged release.** Then `checklist.md` → *Before
 closing an issue* → *Released*, which includes step 5, deleting the Knowledgebase entry. Every other step is done: T2
@@ -252,7 +259,7 @@ page's Reset leaving the reseed offered, belongs to automated testing: it is hel
 
 ### 9. T2
 
-**Status:** ✅ Done (2026-12-22), with one excepted failure owned by #548
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done (2026-12-22), with one excepted failure owned by #548
 
 **The smoke set ran once, shared by #438, #462, #469 and #472 (developer decision, 2026-12-21)**, whose
 branches carry identical code since `e935bb27`; this branch differs only in this plan and
@@ -313,5 +320,5 @@ An operator sees the change, so whether it also earns a `highlights` entry is de
 | 6 | ✅ | No test document links the Knowledgebase entry | Live | `git grep -n "a-reset-from-a-notification-leaves-no-reseed-recommendation" -- docs/automated-testing` prints nothing and exits `1`; `RepositoryStructureTests` pass |
 | 7 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 8 | ✅ | T1: the application starts | Live | Step 8, the developer's confirmation |
-| 9 | ✅ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 9 | ❌ | T2 passes: the smoke set, every step green | Live | Step 9's record, citing #469's shared run in `17ea02ef`; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. Set back 2026-12-29 (#473); see *Next action* |
 | 10 | ✅ | A degraded page's Reset leaves the recommendation, read live | Live | `startup-and-degradation/06` step 6's `notifications-after-confirm.json` check fails against `quotinator:canary-472` and passes against this branch; step 9's record |

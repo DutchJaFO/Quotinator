@@ -1,13 +1,20 @@
 # #462: A source server under this project's control, so the source refresh is tested without GitHub
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #462
 **Tiers required:** T1, T2
-**Depends on:** none. T2 was blocked by #438, #469, #472, until it passed on 2026-12-21.
+**Depends on:** none. T2 was blocked by #438, #469, #472, until it passed on 2026-12-21. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Wait for the release, then `checklist.md` → *Released*.** Every step but the closing one is done: T1 passed
 on 2026-12-20, T2 on 2026-12-21 with one failure excepted under #548, and the changelog was written on
@@ -422,7 +429,7 @@ The developer starts the application in Visual Studio and confirms it starts wit
 
 ### 14. T2
 
-**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done (2026-12-21), with one excepted failure owned by #548
 
 Two runs make up this record: this branch's own, below, and the shared run that finished the scope.
 
@@ -502,4 +509,4 @@ Internal: `unreleased.changed` in `changelog.en.json`, `nl.json` and `de.json` i
 | 10 | ✅ | A download answered with an error status fails, keeps the cached copy and logs the status; a failed download with no cached copy falls back to the local file | Unit test | `SourceCacheUpdaterTests.ResolveAsync_ErrorStatus_FallsBackToCachedCopyAndLogsWarning`, `.ResolveAsync_DownloadFailsWithNoCachedCopy_FallsBackToLocalFile`, each red under step 11's mutation, recorded there |
 | 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 12 | ✅ | T1: the application starts | Live | Step 13, the developer's confirmation |
-| 13 | ✅ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 13 | ❌ | T2 passes: the smoke set and `startup-and-degradation/07`, every step green | Live | Step 14's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. Set back 2026-12-29 (#473); see *Next action* |

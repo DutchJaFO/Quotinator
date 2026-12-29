@@ -3,11 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #419
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -19,9 +24,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
   neither this plan's Scope changes nor the issue says so.
 - Rows 9, 15, 16 and 17 cite steps that #438 removed from `startup-and-degradation/03`.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `startup-and-degradation/03`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `startup-and-degradation/03`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -287,7 +292,7 @@ half means anything alone. Where a row is one half of a pair, the other half is 
 | 17 | ✅ | The document would have caught the defect | Live (T2) | The same document against `quotinator:canary419`, built from `d05927f9`: the reset answered `200` with `text/html`, and `/version` `200` |
 | 18 | ✅ | The suite's duration is not materially worse | Live | Measured back to back on `Quotinator.Api.Tests`: 4m19s without the gate, 5m19s with it, same 1186 tests |
 | 19 | ✅ | The application starts | Live (T1) | Step 6: the developer ran it twice, 2026-10-04, on both schema paths. Against a database needing migrations (data 3 to 27, app 5 to 9), and against an empty data directory, which takes the baseline path instead. Both reached `Quotinator ready` with both listeners bound |
-| 20 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/03`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 20 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/03`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
 
 ---
 ## Observed effect

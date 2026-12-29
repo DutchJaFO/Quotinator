@@ -3,11 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #422
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -18,9 +23,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
 - `RepositoryStructureTests.ModalHeightCap.cs` and `ModalDialog.razor.cs` are missing from the scoped lists in
   `.editorconfig`.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `notifications-and-changelog/13`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `notifications-and-changelog/13`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -115,7 +120,7 @@ The application still starts. Nothing beyond startup.
 
 ### 7. T2
 
-**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 The smoke set, plus the document this changes: *A notification renders its title and body as separate
 things, and the detail dialog fits the viewport*. A rendering change takes a real screenshot through
@@ -173,7 +178,7 @@ row 2 follows the narrower scope.
 | 6 | ✅ | A screenshot records the rendered result | Live | `scripts/testing/capture-page.csx` against the detail dialog, at both viewports |
 | 7 | ✅ | Build and full test run are clean | Live | `dotnet build --configuration Release` then `dotnet test --configuration Release --verbosity normal -m:1`: 4519 passed across 11 projects, both `0 Warning(s)  0 Error(s)` |
 | 8 | ✅ | The application still starts | Live | T1, Visual Studio, developer's own action, confirmed 2026-10-10 on an upgraded database (Data v3 → v27, App v5 → v9) |
-| 9 | ✅ | T2 scope passes | Live | The smoke set plus the document named above, all green against an image built from this branch. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set and `notifications-and-changelog/13`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**. |
+| 9 | ❌ | T2 scope passes | Live | The smoke set plus the document named above, all green against an image built from this branch. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set and `notifications-and-changelog/13`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**.. Set back 2026-12-29 (#473); see *Next action* |
 
 ---
 

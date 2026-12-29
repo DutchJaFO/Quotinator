@@ -3,7 +3,7 @@
 **Status:** In progress
 **GitHub issue:** #424
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ---
 
@@ -21,6 +21,11 @@ from v1.9.0 (developer, 2026-09-27) so the test side is fixed on this branch.
 
 ## Next action
 
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
 **Refine this plan, then close the gaps below. Not ready for release.**
 
 Checked against the code on 2026-12-24, this issue does not meet the *Waiting for release* checklist:
@@ -31,9 +36,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
   issue records it.
 - `CLAUDE.md`'s command for refreshing a source file does not turn the refresh on, so it refreshes nothing.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `startup-and-degradation/07` and `import-and-staged-actions/14`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `startup-and-degradation/07` and `import-and-staged-actions/14`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -236,4 +241,4 @@ PowerShell 7 `??` operator, which Windows PowerShell 5.1 cannot parse.
 | 12 | ✅ | Build clean and the full suite green across three `-m:1` runs | Build | Step 9: 4,393 passed in each of three runs |
 | 13 | ✅ | The refresh is off by default, and turned on explicitly still works end to end | Automated (T2) | `startup-and-degradation/07`, red against `29b55805`, then green |
 | 14 | ✅ | The application still starts | Live (T1) | Step 9: the developer ran it 2026-10-02, reaching `Quotinator ready` with both listeners bound |
-| 15 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/07` and `import-and-staged-actions/14`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 15 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/07` and `import-and-staged-actions/14`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |

@@ -3,9 +3,14 @@
 **Status:** In progress
 **GitHub issue:** #309
 **Tiers required:** T1, T2
-**Depends on:** #80.
+**Depends on:** #80. T2 is blocked by #473.
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -18,9 +23,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
   the database is empty, and ADR 015 revised instead of a new ADR.
 - Rows 10 and 12 cite `GetDocumentAsync_DatabaseEmpty_FallsBackToFileService`, which was removed.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `notifications-and-changelog/07`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `notifications-and-changelog/07`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -573,7 +578,7 @@ remained by the time this step was reached; recorded as its own step in the veri
 rather than folded silently into 6/7's own entries, since it names a distinct requirement.
 
 ### 10. Full verification (T1, T2)
-**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done
 
 **Row 12's original plan (a #293-style Docker fault injection) is not meaningfully constructible for
 this database, and the verification method was changed rather than left unmet.** #293's own T2
@@ -1059,7 +1064,7 @@ the previous shape, returning the stale `0.9.0` where `1.0.0` was expected.
 | 32 | ✅ | Live: the startup read and the import report the same entry count, and the read is ordered after the import | Live (T1) | 2026-08-19 22:45, fresh database: `[Changelog - Init] schema created at baseline`, `refreshed 126 entries`, then `served 126 entries` on every read. No fallback line, no "holds no entries" line. Reversed from 22:27:21, where the read preceded the import |
 | 33 | ✅ | Live: on the fast-startup path that previously got it wrong, the read is ordered after the import | Live (T1) | 2026-08-19 22:46, already-populated main database (`v3 → v11`, no seeding delay: the same profile as 22:27): `refreshed 126 entries` then `served 126 entries`, reversed from 22:27:21. **A log cannot distinguish "waited" from "did not need to wait"**: the read now awaits readiness before querying at all, so correct ordering is structurally guaranteed rather than observed. That distinction is unobservable live by construction; `GetDocumentAsync_PreviousRunsContentStillPresent_…` is the conclusive coverage. This row confirms the guarantee holds in the exact conditions that previously failed |
 | 34 | ✅ | Smoke test 44's rewritten assertions hold | Live (T2) | 2026-08-19 against `quotinator:local`. `quotinatorchangelog.db` (970 KB) on disk beside `quotinatordata.db`; `refreshed 126 entries` then `served 126 entries`, counts matching; `/about` 200 with 43 changelog entries; fallback-line count 0 throughout. After restart: `schema is up to date (v1)` (persisted, not re-baselined), `refreshed 126 entries` (idempotent, not 252), `served 126 entries`, still 0 fallbacks |
-| 35 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `notifications-and-changelog/07`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 35 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `notifications-and-changelog/07`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
 
 ---
 

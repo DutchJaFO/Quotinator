@@ -3,9 +3,14 @@
 **Status:** In progress
 **GitHub issue:** #323
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -18,9 +23,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
 - The changelog says the long wait is fixed and that the limits were ten and thirty seconds. No release had a
   ten second limit.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -205,7 +210,7 @@ touched (see "Pre-existing warnings" below).
 | 5 | ✅ | `Quotinator:SourceRefreshConnectTimeoutSeconds` overrides the default when set | Unit test | `SourceCacheHttpClientTests.SourceCacheClient_ConnectTimeoutOverride_IsApplied` |
 | 6 | ✅ | No regression: a healthy refresh still downloads, converts, validates and caches | Unit test | Full suite `dotnet test --configuration Release -m:1` — 3,450 passed, 0 failed |
 | 7 | ✅ | T2 — container starts and refreshes sources with no added delay on a healthy network | Live | `docker build -f docker/Dockerfile -t quotinator:local .` + `docker run`; both sources logged `[Database - SourceRefresh] updated`, zero timeout/cancellation lines, startup 32.1 s wall-clock (dominated by the fresh-database seed of 799 quotes). Baseline smoke section 1 also green: `/health` healthy, `/version` `1.8.3` (not `1.0.0`, so `Directory.Build.props` reached the build context), `/quotes/random` served, `search?q=love` 20 items, `Casablanca&field=source` 9, `Churchill&field=author` 1, `Rick&field=character` 0 + `NoResults` as documented |
-| 8 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 8 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
 
 ---
 

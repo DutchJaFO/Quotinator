@@ -3,11 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #423
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -20,9 +25,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
 - The scope change about databases that never held content is not on the issue, and it relies on a
   notification that is no longer raised.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `backup/06` and `notifications-and-changelog/14`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `backup/06` and `notifications-and-changelog/14`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -289,7 +294,7 @@ The application still starts. Nothing beyond startup.
 
 ### 8. T2
 
-**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done, 2026-10-10, against `quotinator:local` built from this working tree. Eleven of
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done, 2026-10-10, against `quotinator:local` built from this working tree. Eleven of
 eleven documents run: the designated smoke set of nine, plus the two this issue changed, plus the
 issue's own live case.
 
@@ -402,4 +407,4 @@ whatever else the baseline itself put there.
 | 17 | ✅ | A refused content load is still reached and still reported | Live | *A startup that cannot take a backup loads nothing*, on its corrected setup |
 | 18 | ✅ | The recommendation's own layout is read on one container | Live | *Every kind renders what its layout promises*, with its second container dropped |
 | 19 | ✅ | The application still starts | Live | T1, Visual Studio, developer's own action: reached *Quotinator ready*, and the restart after a reset logged `0 quotes` with no seed line |
-| 20 | ✅ | T2 scope passes | Live | The smoke set, all nine, plus the two documents named above; the two pre-existing #438 defects met and recorded, not fixed here. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set and `backup/06` and `notifications-and-changelog/14`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**. |
+| 20 | ❌ | T2 scope passes | Live | The smoke set, all nine, plus the two documents named above; the two pre-existing #438 defects met and recorded, not fixed here. Set back 2026-11-21 (#503). **Passed 2026-12-24: the smoke set and `backup/06` and `notifications-and-changelog/14`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12**.. Set back 2026-12-29 (#473); see *Next action* |

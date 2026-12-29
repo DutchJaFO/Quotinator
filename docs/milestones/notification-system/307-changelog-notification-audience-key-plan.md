@@ -3,11 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #307
 **Tiers required:** T1, T2
-**Depends on:** #80.
+**Depends on:** #80. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -18,9 +23,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
 - The Verification table has two rows numbered 7 and a paragraph that splits it, and the plan both requires T1
   and says no tier applies.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -173,7 +178,7 @@ never a bare string literal.
 | 4 | ✅ | The same entry's `notification` key round-trips through `IChangelogService.GetForCulture` into `GetHighlightsFor` | Unit test | `ChangelogServiceTests.NotificationAudienceKey_RoundTripsThroughGetHighlightsFor` |
 | 5 | ✅ | `schemas/changelog.schema.json`'s `audienceHighlights` description documents the reserved `notification` key | Unit test | `ChangelogSchemaTests.ReservedNotificationKey_IsDocumentedInTheSchemaAndTheChecklist` — asserts the schema states the key is reserved and never falls back to the standard highlights |
 | 6 | ✅ | CLAUDE.md's Pre-Push Checklist references the convention | Unit test | Same test — asserts CLAUDE.md names `audienceHighlights.notification` and the never-falls-back rule. **Was two `Manual` rows reading "developer reads the updated file — pending confirmation"**, which left the issue open on a step nobody could run on demand; an issue must not depend on a verification step that cannot be executed (developer direction, 2026-08-29) |
-| 7 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 7 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
 **No front-end verification row, deliberately** (developer direction, 2026-08-29). This issue delivers a
 data contract and a lookup method; there is no UI it can drive on its own, and a row asserting "the
 highlight appears in the startup dialog" would be a step this issue cannot execute. Whether a flagged

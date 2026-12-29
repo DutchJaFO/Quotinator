@@ -1,13 +1,20 @@
 # #469: Applying a batch that does not exist answers 404 and changes nothing
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #469
 **Tiers required:** T1, T2
-**Depends on:** none. T2 was blocked by #438, #472, until it passed on 2026-12-21. Blocks #547.
+**Depends on:** none. T2 was blocked by #438, #472, until it passed on 2026-12-21. Blocks #547. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Waiting for release.** The dependency gate (`checklist.md` → *Waiting for release*) is met: #472 reached
 *Waiting for release* in `e91ec973`. #438 and #469 move there together, by the developer's decision of
@@ -386,7 +393,7 @@ App v5 to v9. The second ran with no database, applying the fresh baseline and s
 
 ### 10. T2
 
-**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done (2026-12-21), with one excepted failure owned by #548
 
 The smoke set, which includes `import-and-staged-actions/01`, plus `11-batch-id-validation`, which applies a
 batch through this route, against a build of the branch
@@ -448,4 +455,4 @@ when it is written, per `CLAUDE.md`'s changelog rules. Written at *Waiting for r
 | 7 | ✅ | `import-and-staged-actions/01` passes, step 8 reading `404` with the action still `Pending` | Live | Step 7's record |
 | 8 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 9 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 10 | ✅ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's |
+| 10 | ❌ | T2 passes: the smoke set plus `import-and-staged-actions/11`, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. `import-and-staged-actions/03` is #473's. Set back 2026-12-29 (#473); see *Next action* |

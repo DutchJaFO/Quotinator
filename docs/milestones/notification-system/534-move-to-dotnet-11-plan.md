@@ -1,13 +1,20 @@
 # #534: Move every project and build to .NET 11
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #534
 **Tiers required:** T1, T2
-**Depends on:** none (decision D)
+**Depends on:** none (decision D). T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Close the issue once the release that ships it is tagged**, per `checklist.md` → "Released". Every step is
 done, every verification row is ✅, T1 passed in the developer's Visual Studio run on 2026-12-13 (see *T1*
@@ -536,7 +543,7 @@ states none. The three `AboutDescription` strings change together (`TranslationC
 
 ### 12. T2 against the .NET 11 image
 
-**Status:** ✅ Done 2026-12-13: tests as expected
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done 2026-12-13: tests as expected
 
 Scope, per the automated-testing README: the smoke set; `api-surface/04` (operation ids, the OpenAPI
 document), and `api-surface/06` (the antiforgery cookie, under the changed Blazor antiforgery validation).
@@ -636,5 +643,5 @@ startup, and its browser-refresh forwarder being cancelled when a page navigated
 | 9 | ✅ | Tests pass with no warning | Live | Step 13: 12 test runs, 5,323 passed, none failed, `0 Warning(s)`, `0 Error(s)`; the Linux non-root run exits 0 |
 | 10 | ✅ | Docker build is clean, for linux/amd64 and linux/arm64 | Live | Step 8: `docker build -f docker/Dockerfile -t quotinator:local .` exit 0, no warning; `docker buildx build --platform linux/arm64 …` exit 0, no warning, and the arm64 image starts healthy |
 | 11 | ✅ | No vulnerable package | Live | Step 11: 25 projects scanned, no vulnerable package |
-| 12 | ✅ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run, every step passing except the three owned by #469, #472 and #503, which read as on .NET 10 and stay red in their own issues (decision D) |
+| 12 | ❌ | The .NET 11 image starts, reports healthy and serves the smoke set | T2 | Step 12: every document run, every step passing except the three owned by #469, #472 and #503, which read as on .NET 10 and stay red in their own issues (decision D). Set back 2026-12-29 (#473); see *Next action* |
 | 13 | ✅ | CI builds and tests on .NET 11 | Live | Step 14: run `49142955697` on `5e8335fd`, *Build & Test* and *Validate AppArmor profiles* green on `11.x`, `0 Warning(s)`, `0 Error(s)` |

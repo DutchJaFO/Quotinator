@@ -1,13 +1,20 @@
 # #503: A failing T2 step blocks the issue: remove the "Fully green after" exception and audit the issues it let through
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #503
 **Tiers required:** T1, T2
-**Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490.
+**Depends on:** #438, #462, #469, #472, #454. Blocks #457, #490. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Wait for the release, then `checklist.md` → *Released*.** Every step is done and every Verification row is ✅.
 T2 passes, with the failures decision I excepts (step 12), and T1 is step 14's. No question is open.
@@ -1058,7 +1065,7 @@ warnings, 0 errors. Boyscout pass on the touched C# files only.
 
 ### 12. T2
 
-**Status:** ✅ Run 2026-12-21 to 2026-12-23, every document in scope: every step that ran passes or is excepted
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Run 2026-12-21 to 2026-12-23, every document in scope: every step that ran passes or is excepted
 by decision I. `import-and-staged-actions/20` step 9 first failed on #454, which decision I does not except.
 **Answered 2026-12-23: #503 waits for #454.** `overview.md` records it in both directions, and #454 moved up in
 the order of operations, beside #503's other blockers; #503 still comes first, for the reason step 10 gives.
@@ -1167,7 +1174,7 @@ This plan declared T2 alone until 2026-12-24, which `release-verification.md` ne
 | 9 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1`, 0 warnings, 0 errors |
 | 10 | ✅ | #469 and #472 are in *Notification system*; the four owners outside it are excepted by decision I (#445 no longer blocks, 2026-12-18) | Live | `gh issue view 469 --json milestone -q .milestone.title` and the same for 472 print `Notification system`; `overview.md` names #347, #400, #404, #468 as excepted by decision I, and no map line lists them as a T2 blocker |
 | 11 | ✅ | `api-surface/06` brings its own cookies and asserts each case on the response's antiforgery cookie: none sent issues one, the same ring's is not replaced, another ring's is replaced and logs the pair once; and it declares itself deterministic | Live | Step 7's record: every step of `api-surface/06` passes; `Select-String -Path docs/automated-testing/api-surface/06-*.md -Pattern '^\*\*Deterministic:\*\* yes'` matches |
-| 12 | ✅ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record |
+| 12 | ❌ | T2 passes: the smoke set and every changed document, every step green or excepted by decision I | Live | Step 12's record. Set back 2026-12-29 (#473); see *Next action* |
 | 13 | ✅ | Both rules report a document that breaks them and pass one that does not, independently of today's documents | Unit test | `AutomatedTestingSuiteTests.MentionsOfFullyGreenAfter_*` (4) and `.StepsThatExcuseAFailure_*` (8): 12 pass; red with the rule bodies disabled (step 3) |
 | 14 | ✅ | Every owner from step 8 is a blocker in `overview.md` in both directions, and every row of the order of operations comes after what it depends on or is T2-blocked by, or step 10 records why | Live | Reading `overview.md`: (a) for each owner's map line, every issue listed names that owner on its map line; (b) every owner a map line names lists that issue; (c) no order row comes before an issue its map line depends on or is T2-blocked by, nor after one it blocks; the only exceptions are #503 and the #372/#373 pair, and step 10 records why. Order rows carry status only (2026-11-22) |
 | 15 | ✅ | No smoke document checks another feature or reads a secondary source: doc 14 compares no bundled file with its converter, and docs 03, 14, 19 and 06 read no `/version` content count | Unit test + Live | `TheResetDocument_CoversEveryContentCategory` and `SourceRefreshDocuments_SayTheRefreshIsOffByDefault` pass, each red before its change; `Select-String -Path docs/automated-testing/database-lifecycle/03-*.md, docs/automated-testing/import-and-staged-actions/14-*.md, docs/automated-testing/import-and-staged-actions/19-*.md, docs/automated-testing/startup-and-degradation/06-*.md -Pattern '^dotnet.*--(equals|greater-than) database\.'` returns nothing, and `Select-String -Path docs/automated-testing/import-and-staged-actions/14-*.md -Pattern 'converter produces'` return nothing |

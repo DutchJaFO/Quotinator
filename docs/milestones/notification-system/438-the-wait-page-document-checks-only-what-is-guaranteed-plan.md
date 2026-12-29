@@ -1,13 +1,20 @@
 # #438: The wait-page document checks only what is guaranteed, and an in-process test proves the server answers before initialisation finishes
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #438
 **Tiers required:** T1, T2
-**Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20.
+**Depends on:** none. T2 was blocked by #469, #472, whose fixes landed on 2026-12-20. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Wait for the release.** Every step is done: T2 ran on 2026-12-21 against `954de28e`, with one excepted failure
 owned by #548 (step 10), and the changelog entry is written (step 11). The *Waiting for release* checklist is
@@ -351,7 +358,7 @@ once on an existing database (Data migrated v3 to v30, App v5 to v9) and once wi
 
 ### 10. T2
 
-**Status:** ✅ Done (2026-12-21), with one excepted failure owned by #548
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done (2026-12-21), with one excepted failure owned by #548
 
 The smoke set, which includes the rewritten document and `import-and-staged-actions/19`, against a build of the
 branch once #469 and #472 have landed. Their smoke steps fail until then, and each of them is T2-blocked by
@@ -407,4 +414,4 @@ changelogs are left for the release. `dotnet test --configuration Release --filt
 | 10 | ✅ | The suite's index, smoke set and tool table hold | Unit test | `RepositoryStructureTests` and `AutomatedTestingSuiteTests` pass |
 | 11 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors: step 8's record, last at `b82d62e2` |
 | 12 | ✅ | T1: the application starts | Live | Step 9, the developer's confirmation |
-| 13 | ✅ | T2 passes: the smoke set, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548 |
+| 13 | ❌ | T2 passes: the smoke set, every step green | Live | Step 10's record; `startup-and-degradation/01` step 3 failed as an excepted failure owned by #548. Set back 2026-12-29 (#473); see *Next action* |

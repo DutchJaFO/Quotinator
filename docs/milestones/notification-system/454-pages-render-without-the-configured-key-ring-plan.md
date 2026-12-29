@@ -1,13 +1,20 @@
 # #454: The pages render when the configured key ring cannot be used
 
-**Status:** Waiting for release
+**Status:** In progress (T2)
 **GitHub issue:** #454
 **Tiers required:** T1, T2
-**Depends on:** none. Blocks #503, #327, #455 and #456.
+**Depends on:** none. Blocks #503, #327, #455 and #456. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**Set back by #473 (2026-12-29): wait for #473, then run T2 again.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**Written at *Waiting for release*, before the set-back:**
 
 **Wait for the release, then `checklist.md` → *Released*.** Every step but the closing one, step 12, is done, and
 every Verification row is ✅. T2 passed on 2026-12-23 with one excepted failure, owned by #548 (step 10).
@@ -326,7 +333,7 @@ same day, at `87fb78e3`, did not hold the fix and does not count.
 
 ### 10. T2
 
-**Status:** ✅ Done 2026-12-23. One step failed, the one excepted below.
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Done 2026-12-23. One step failed, the one excepted below.
 
 - **Canary first**: the new page steps of `startup-and-degradation/10`, `11` and `13` against an image built from the
   commit before step 4, tagged `quotinator:canary-454`. Each must fail, reading `500`.
@@ -395,5 +402,5 @@ still describes.
 | 11 | ✅ | The measurements are recorded for the ADR, and `CLAUDE.md` says what the application does | Live | Read *DataProtection keys* in `CLAUDE.md`: it describes the fallback and links *Measurements* in this plan |
 | 12 | ✅ | No regression | Unit test | Full `dotnet test --configuration Release --verbosity normal -m:1` and the Linux run, 0 warnings, 0 errors |
 | 13 | ✅ | T1: the application starts | Live | Step 9, the developer's own start and its log |
-| 14 | ✅ | T2 passes: step 10's whole scope, every step green or excepted by #503's decision I | Live | Step 10's record |
+| 14 | ❌ | T2 passes: step 10's whole scope, every step green or excepted by #503's decision I | Live | Step 10's record. Set back 2026-12-29 (#473); see *Next action* |
 | 15 | ✅ | `notifications-and-changelog/13` runs as written: single commands, its own data, every check kept | Live | Every step and the cleanup pass; its *Observed effect* is measured and its row is gone from the awaiting-measurement list, which `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` holds |

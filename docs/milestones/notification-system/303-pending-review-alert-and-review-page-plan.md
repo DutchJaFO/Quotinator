@@ -1,18 +1,23 @@
 # #303 — Notification + minimal review page: alert when a reseed leaves import actions pending review
 
-**Status:** In progress (T2 passed; waits for #302, #304, #312 and #319)
+**Status:** In progress (T2)
 **GitHub issue:** #303
 **Tiers required:** T1, T2
-**Depends on:** #278, #302, #304, #312, #319.
+**Depends on:** #278, #302, #304, #312, #319. T2 is blocked by #473.
 
 ---
 
 ## Next action
 
-**T2 passed 2026-12-24. Wait for #302, #304, #312 and #319, which this issue depends on and which are still in progress.**
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
+
+**T2 was recorded as passed on 2026-12-24. Also wait for #302, #304, #312 and #319, which this issue depends on and which are still in progress.**
 T1 is not recorded either.
 
-This issue's T2 scope is the smoke set and `import-and-staged-actions/20`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `import-and-staged-actions/20`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -333,7 +338,7 @@ deliberately not here — see Scope changes 6.
 | 45 | ✅ | Row 16's per-batch scoping is wired | Mutation | Replacing `DismissByTriggerAndBatchAsync` with the trigger-wide `DismissByTriggerAsync` fails both `ApplyBatch_DoesNotDismissAnotherBatchesReviewAlert` and `ApplyBatch_WhenFullyResolved_DismissesItsOwnReviewAlert` |
 | 46 | ✅ | Every named test is wired to behaviour, not passing incidentally | Mutation sweep | All 42 #303-referenced tests swept 2026-09-01 — disabling `AlertReviewPendingAsync` fails 8; the rest by targeted mutation (page statics in two opposing passes, executor guard/CanExecute/decide call, identity components, wire names, dismiss reason, Obsolete display mapping, baseline CHECK and structural drift) |
 | 47 | ✅ | The stored JSON keeps its wire property names, `batchId` included | Unit test | `ImportReviewPendingMetadataTests.Payload_RoundTripsAllFields`'s `AssertWireNames` — `batchId` is read back in SQL via `json_extract(Metadata, '$.batchId')`, so a rename breaks per-batch dismissal with no C# test noticing |
-| 48 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `import-and-staged-actions/20`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 48 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `import-and-staged-actions/20`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
 
 **T1 needs a staged conflict, because the bundled files cannot produce one** (developer, 2026-09-01).
 Neither T1 nor T2 can reach this issue's behaviour with bundled content alone: a first seed inserts

@@ -3,11 +3,16 @@
 **Status:** In progress
 **GitHub issue:** #350
 **Tiers required:** T1, T2
-**Depends on:** none.
+**Depends on:** none. T2 is blocked by #473.
 
 ---
 
 ## Next action
+
+**T2 is open again, set back by #473 (2026-12-29): run it again once #473 is done.** Every T2 document,
+the smoke set included, states at least one thing that none of its commands checks, which ADR 029 counts as a
+failing step. This issue's T2 scope includes the smoke set, so its T2 record stays as the record of that run, not
+as a pass. No fault in the application was found.
 
 **Refine this plan, then close the gaps below. Not ready for release.**
 
@@ -19,9 +24,9 @@ Checked against the code on 2026-12-24, this issue does not meet the *Waiting fo
 - The Scope changes section and the issue's comment do not both record the repair control, the restore left to
   #444, and #490's change to what the messages say.
 
-**T2 passed 2026-12-24.**
+**T2 was recorded as passed on 2026-12-24.**
 
-This issue's T2 scope is the smoke set and `startup-and-degradation/06`, `notifications-and-changelog/14` and `15`, and `backup/06`. Every step passes, except `startup-and-degradation/01` step 3, which
+This issue's T2 scope is the smoke set and `startup-and-degradation/06`, `notifications-and-changelog/14` and `15`, and `backup/06`. On that day every step was recorded as passing, except `startup-and-degradation/01` step 3, which
 fails exactly as #503's decision I excepts it for this milestone (#548); that document's later steps are
 unverified. The record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. #503's audit had set this issue back on 2026-11-21, so a T2 record
 below dated before then is the record of that run only.
@@ -556,7 +561,7 @@ path, so restore stays a named remedy an operator performs by hand.
 
 ### 10. Full suite, T1 and T2
 
-**Status:** ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done, 2026-10-14. Full suite, T2 and T1 all green, re-run after the reversal and the repair control.
+**Status:** ❌ Set back by #473 (2026-12-29); see *Next action*. Recorded before that: ✅ Passed 2026-12-24 under ADR 029; see *Next action*. Recorded before #503 set it back on 2026-11-21: ✅ Done, 2026-10-14. Full suite, T2 and T1 all green, re-run after the reversal and the repair control.
 
 **T1, 2026-10-14:** a standard migration start in Visual Studio, on a database at data v3 and app v5.
 The pre-migration backup was taken, 25 Data and 4 App migrations applied to v28 and v9, the banner
@@ -632,4 +637,4 @@ rather than the zeros that entry describes.
 | 15 | ✅ | Every degraded page that can carry a control offers the repair, not just the modal | Live | `startup-and-degradation/06` step 7: `resetButtons=1` on `/rest-api`, `/notifications`, `/import-review` and `/stats`; Cancel leaves `quotes` at `795`, Confirm from either surface takes `/health` to `200` with `quotes` at `0` |
 | 16 | ✅ | The live overshoot degrades, explains itself, and the remedy is reachable | Live | The same document, rewritten, confirmed red against a pre-issue build first |
 | 17 | ✅ | T1: the application still starts | Live | Developer started `Quotinator.Api` in Visual Studio, 2026-10-14: a standard migration start, backup taken, Data v3 to v28 and App v5 to v9 applied, ready with no errors |
-| 18 | ✅ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/06`, `notifications-and-changelog/14` and `15`, and `backup/06`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12 |
+| 18 | ❌ | T2 passes: the smoke set and this issue's own documents, every step green (ADR 029) | Live | Added 2026-11-21 by #503's audit. Passed 2026-12-24: the smoke set and `startup-and-degradation/06`, `notifications-and-changelog/14` and `15`, and `backup/06`, every step green or excepted by #503's decision I; the record is in [#503's plan](503-a-failing-t2-step-blocks-the-issue-plan.md#12-t2), step 12. Set back 2026-12-29 (#473); see *Next action* |
