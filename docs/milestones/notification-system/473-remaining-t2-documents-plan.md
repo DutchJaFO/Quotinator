@@ -1,6 +1,6 @@
 # #473: Run the remaining 60 T2 documents, and convert the 39 that use PowerShell
 
-**Status:** In progress (step 13)
+**Status:** In progress (step 14)
 **GitHub issue:** #473
 **Tiers required:** T1, T2
 **Depends on:** none. Blocks #501.
@@ -9,8 +9,8 @@
 
 ## Next action
 
-**The developer starts the application for T1, the last part of step 13.** Step 14 follows. No question is
-open.
+**Step 14: hand over.** Steps 1 to 13 are done, T1 included. The changes to the other issues' plans and the closing
+comment are drafts until the developer approves them.
 
 ### Decision, 2026-12-29
 
@@ -767,16 +767,21 @@ neither tool.
 
 ### 13. Build, unit tests and T1
 
-**Status:** 🟡 In progress
+**Status:** ✅ Done, 2026-12-29
 
 The full build and test run on Windows and on Linux, then the developer's own start for T1.
 
 **Results, 2026-12-29.** The Release build and both suites report 0 warnings and 0 errors. Windows: 5,546 of 5,546
-passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7 min 59 s. T1 is still to be done.
+passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7 min 59 s.
+
+**T1, 2026-12-29:** the developer started the application in Visual Studio at 13:39 and confirmed that it starts. It ran
+from `6cff4d3e` on `feature/notification-system`, whose `src/` is identical to this branch's. Their log shows
+`1.9.0-alpha` ready, every layer of the main database's final check passed, and an older database migrated from Data
+version 3 to 30 and App version 5 to 9. A Reset and a reseed after that both completed.
 
 ### 14. Hand over
 
-**Status:** ⬜ Not started
+**Status:** 🟡 In progress
 
 - Give each issue under *Waits* the documents that now pass, so its T2 can cite this record. #302's plan, row 29,
   names step 7 of `notif/11`, which is now `notif/17`.
@@ -806,6 +811,6 @@ passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7
 | 13 | ✅ | No regression in the documents that use a changed tool | Live | Step 12's record |
 | 14 | ✅ | T2 passes, apart from the steps #503's decision I excepts: the smoke set and all 61 documents | Live | Rows 6 and 13 |
 | 15 | ✅ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
-| 16 | ❌ | T1: the application starts | Live | Step 13, the developer's own start |
+| 16 | ✅ | T1: the application starts | Live | Step 13, the developer's own start |
 | 17 | ✅ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
 | 18 | ❌ | The findings are in the closing comment | Live | `gh issue view 473 --comments` shows this table |
