@@ -72,7 +72,9 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-impo
 
 **Expected:** at least one seed batch, their record counts adding up to more than `0`, and every one of
 them `applied`; at least one report line; an empty pending and an empty stale list; and a log line stating
-that source-alias staleness was **evaluated**.
+that source-alias staleness was **evaluated**. The report lines are read from the log until
+[#555](https://github.com/DutchJaFO/Quotinator/issues/555), the evaluation line until
+[#347](https://github.com/DutchJaFO/Quotinator/issues/347).
 
 **Each reading rules out a different way of producing those empty lists**, the same way
 [`16`](16-conflict-rule-staleness.md) sets out for conflict rules:

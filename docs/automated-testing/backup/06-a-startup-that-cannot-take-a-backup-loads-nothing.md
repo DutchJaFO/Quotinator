@@ -111,7 +111,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- file --expect-match-cou
 
 **Expected:** every command exits `0`: nothing thrown before the stop, the restart healthy with `/health`
 `200`, still `200` quotes, none of them found by genre, the refusal logged naming `BudgetExceeded`, and the
-filler the only file in `backups/`.
+filler the only file in `backups/`. The refusal is read from the log until
+[#553](https://github.com/DutchJaFO/Quotinator/issues/553).
 
 **On failure:** quotes found by genre mean the content loaded without its backup: the refusal this whole
 document is about did not happen. A health other than `200` means the refusal degraded the application,
@@ -175,7 +176,8 @@ Knowledgebase link beside it; then the action ran and finished, and the page sai
 ran without a backup, naming `BudgetExceeded`. All `200` genres are back, the refusal is no longer active,
 no backup was added (the filler is still the only file), and the skip is logged. One result notification
 records it: a `warning`, *The database was reseeded without a backup*, its payload naming the skipped
-backup and `BudgetExceeded`.
+backup and `BudgetExceeded`. The skip is also read from the log until
+[#553](https://github.com/DutchJaFO/Quotinator/issues/553).
 
 **The audit trail is not read here.** It is the database's record of its own actions, not what the user
 was told; the `BackupSkipped` row is held by `NotificationActionExecutorTests.Reseed_ReseedWithoutBackup_RecordsTheSkippedBackupInTheAuditTrail`.

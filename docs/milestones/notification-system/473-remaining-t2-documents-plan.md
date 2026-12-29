@@ -9,14 +9,14 @@
 
 ## Next action
 
-**The developer starts the application for T1, the last part of step 13.** Step 14 follows. No question is open; rows 4
-and 7 wait for issue numbers.
+**The developer starts the application for T1, the last part of step 13.** Step 14 follows. Row 7 waits for
+the Knowledgebase text of #556 and #557.
 
 ### Decision, 2026-12-29
 
-**Four log reads older than this issue stay for now, and an issue is filed to replace them.** They are in `backup/06`
-steps 2 and 5, `db/01` step 1 and `import/17` step 2 (the seed report line). Row 4 waits for that issue's number, which
-the three documents and the README's rule then name.
+**Four log reads older than this issue stay for now, and one issue per document removes them**, all in v1.9.0: #553 for
+`backup/06` steps 2 and 5, #554 for `db/01` step 1, and #555 for `import/17` step 2, the file report line. The steps and
+the README's rule name them.
 
 ### Decisions, 2026-12-25
 
@@ -590,7 +590,8 @@ As step 4.
   cleanly first. The run after that passed, 43 s, and on the canary step 4's Reset answered `409`, as the document says.
 - **`backup/03`**: first run passed, 29 s. Change: own data, a positive control for the exception count. Second run failed at step
   6: with one quote the database was so small that half of it left too little room to build a new one. That was the document's
-  data, now `1,000` written quotes. The run after that passed, 42 s. Its canary belongs to #502.
+  data, now `1,000` written quotes. The run after that passed, 42 s. Its canary belongs to #502. Found: with too little room for
+  a new database, that Reset answers an unhandled `500`: #556, whose own new document will assert the refusal.
 - **`backup/04`**: first run passed, 106 s. Change: own data, the database shown intact before the last Reset, the exceptions
   counted, a positive control. Second run failed at step 3, 29 s: the document allowed only `IOException`, and the refusal itself
   is an exception, handled into the `409`. It is now named and counted. The run after that passed, 48 s. Its canary belongs to
@@ -633,7 +634,9 @@ As step 4.
   excepts. Change: two files of its own, so the setting it compares is now the one for user imports, a positive control. Second
   run failed at step 1, 13 s: the document took `newest-wins` for the default policy, which is review. A manifest now states it.
   The run after that passed steps 1 to 6 and failed step 7 the same way, 64 s, pausing at a usage limit. Steps 8 to 10 did not
-  run. No canary run: what the steps detect is unchanged, and the purge half has its control inside the run.
+  run. No canary run: what the steps detect is unchanged, and the purge half has its control inside the run. Found: the export
+  holds a change's old value encoded twice. #557 covers that and two other differences in how changes are recorded, and
+  makes this document check the recorded values.
 - **`import/16`**: first run passed steps 1 and 2 and failed step 3 on the missing evaluation line, 72 s: #347, which #503's
   decision I excepts. No command needed changing, so that run stands. It counts no exceptions, so it got no control for them.
   `import/33` is its control.
@@ -791,7 +794,7 @@ passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7
 | 1 | ✅ | Each document step is a single command, and shared logic is a tested tool option | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock` passes; the TestProbe tests for its four additions pass, seen red in step 2; `notif/08` passes with `--accept-language` |
 | 2 | ✅ | Each document supplies its own data and asserts nothing about bundled content | Live | `rg --files-without-match "IncludeDefaultSources=false" docs/automated-testing` lists, of the 61, only `db/01`, `import/16` and `import/17`, whose subject is bundled content |
 | 3 | ✅ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
-| 4 | ❌ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue |
+| 4 | ✅ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue: #347, #525, #553, #554 or #555 |
 | 5 | ✅ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
 | 6 | ✅ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
 | 7 | ❌ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |

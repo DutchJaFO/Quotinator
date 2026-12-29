@@ -45,7 +45,8 @@ dotnet run --project tools/Quotinator.Tools.TestProbe -- log --container qt-db-0
 ```
 
 **Expected:** the app reports healthy, and the log records exactly one completed start, so the bundled
-seed and the capture that is part of it have finished.
+seed and the capture that is part of it have finished. The completed start is read from the log until
+[#554](https://github.com/DutchJaFO/Quotinator/issues/554).
 
 **On failure:** every step below reads this container. Stop rather than running them against an app
 that never finished seeding.

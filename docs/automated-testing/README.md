@@ -383,7 +383,17 @@ proves depending on it, is looking for exceptions at a convenient moment, not te
   keeps its `applying (\d+) pending` sum until [#525](https://github.com/DutchJaFO/Quotinator/issues/525)
   reports the migrations a startup applied.
 
-No new document adds a log read on the strength of this exception.
+**Three documents keep log reads that a response already covers, until their own issue removes them** (developer
+direction, 2026-12-29):
+
+- [`backup/06`](backup/06-a-startup-that-cannot-take-a-backup-loads-nothing.md), steps 2 and 5, until
+  [#553](https://github.com/DutchJaFO/Quotinator/issues/553).
+- [`database-lifecycle/01`](database-lifecycle/01-file-resource-capture-and-reconstruction.md), step 1, until
+  [#554](https://github.com/DutchJaFO/Quotinator/issues/554).
+- [`import-and-staged-actions/17`](import-and-staged-actions/17-source-alias-staleness.md), step 2's read of the
+  file reports, until [#555](https://github.com/DutchJaFO/Quotinator/issues/555).
+
+No new document adds a log read on the strength of these exceptions.
 
 **Where a test does read the log, it reads it before anything stops or restarts the container,
 `docker stop`, `docker restart`, or `test-env.csx destroy`** (developer direction, 2026-09-19). Stopping
