@@ -9,8 +9,14 @@
 
 ## Next action
 
-**Execute this plan from step 13.** One question is open, for row 4: four log reads older than this issue, in
-`backup/06` (two), `db/01` and `import/17` step 2, name no issue. Do they stay, or go?
+**The developer starts the application for T1, the last part of step 13.** Step 14 follows. No question is open; rows 4
+and 7 wait for issue numbers.
+
+### Decision, 2026-12-29
+
+**Four log reads older than this issue stay for now, and an issue is filed to replace them.** They are in `backup/06`
+steps 2 and 5, `db/01` step 1 and `import/17` step 2 (the seed report line). Row 4 waits for that issue's number, which
+the three documents and the README's rule then name.
 
 ### Decisions, 2026-12-25
 
@@ -762,6 +768,9 @@ neither tool.
 
 The full build and test run on Windows and on Linux, then the developer's own start for T1.
 
+**Results, 2026-12-29.** The Release build and both suites report 0 warnings and 0 errors. Windows: 5,546 of 5,546
+passed, in 8 min 40 s. Linux, in `quotinator:tests`: 5,546 of 5,546 passed, in 7 min 59 s. T1 is still to be done.
+
 ### 14. Hand over
 
 **Status:** ⬜ Not started
@@ -779,21 +788,21 @@ The full build and test run on Windows and on Linux, then the developer's own st
 
 | # | Status | Requirement | Method | Verification |
 |---|--------|-------------|--------|--------------|
-| 1 | ❌ | Each document step is a single command, and shared logic is a tested tool option | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock` passes; the TestProbe tests for its four additions pass, seen red in step 2; `notif/08` passes with `--accept-language` |
-| 2 | ❌ | Each document supplies its own data and asserts nothing about bundled content | Live | `rg --files-without-match "IncludeDefaultSources=false" docs/automated-testing` lists, of the 61, only `db/01`, `import/16` and `import/17`, whose subject is bundled content |
-| 3 | ❌ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
+| 1 | ✅ | Each document step is a single command, and shared logic is a tested tool option | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock` passes; the TestProbe tests for its four additions pass, seen red in step 2; `notif/08` passes with `--accept-language` |
+| 2 | ✅ | Each document supplies its own data and asserts nothing about bundled content | Live | `rg --files-without-match "IncludeDefaultSources=false" docs/automated-testing` lists, of the 61, only `db/01`, `import/16` and `import/17`, whose subject is bundled content |
+| 3 | ✅ | A case-insensitive comparison is tested in both casings with a value that must not match | Live | `id/02`, `id/05` and `notif/08` pass, each sending both casings and a value that matches nothing; steps 4 to 11 name any other document that makes such a comparison |
 | 4 | ❌ | Results rest on responses and data; the log is read only for exceptions, or where an issue owns the read | Live | `rg "TestProbe -- log" docs/automated-testing`: in the 61, each pattern is an exception count, a step whose subject is the log, or a read whose step names its issue |
-| 5 | ❌ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
-| 6 | ❌ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
+| 5 | ✅ | No step reads the database where an endpoint returns the value, and each read left is asserted and names its issue or the older build it reads | Live | `rg -l DbInspector docs/automated-testing` lists, of the 61, only `backup/07` and `notif/02`, `03`, `05` |
+| 6 | ✅ | Each of the 60 was run as it stood, and each of the 61 was run after its last change; a document that counts exceptions does so beside a positive control | Live | Steps 4 to 11 hold one line per document, 61 in all, every step green or excepted by #503's decision I |
 | 7 | ❌ | Each defect found has an issue and a Knowledgebase entry, and its step asserts the correct result | Live | `gh issue view <N>` for each defect named in steps 4 to 11; `KnowledgebaseLink_NamesAnEntryThatExists` passes |
-| 8 | ❌ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
-| 9 | ❌ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
-| 10 | ❌ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
+| 8 | ✅ | The canary was run where a conversion changed what the document detects | Live | Steps 4 to 11 name the failing step and the commit, or why the positive control is enough |
+| 9 | ✅ | *Observed effects awaiting measurement* holds only `import/31`, until #400 | Unit test | `TheAwaitingMeasurementList_MatchesTheUnmeasuredDocuments` passes with only `import/31` listed |
+| 10 | ✅ | The index no longer describes PowerShell documents as a known deviation | Live | `rg "corrected by #473" docs/automated-testing/README.md` finds nothing |
 | 11 | ✅ | A guard fails on any document carrying a PowerShell block | Unit test | `NoAutomatedTestingDocument_CarriesAPowerShellBlock`, red in step 3 naming 39 documents; its rule's tests, one per case in step 3 |
-| 12 | ❌ | Every expected test started red | Live | Step 2 and step 3 record the red runs; each document's first run is in steps 4 to 11 |
-| 13 | ❌ | No regression in the documents that use a changed tool | Live | Step 12's record |
-| 14 | ❌ | T2 passes: the smoke set and all 61 documents | Live | Rows 6 and 13 |
-| 15 | ❌ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
+| 12 | ✅ | Every expected test started red | Live | Step 2 and step 3 record the red runs; each document's first run is in steps 4 to 11 |
+| 13 | ✅ | No regression in the documents that use a changed tool | Live | Step 12's record |
+| 14 | ✅ | T2 passes, apart from the steps #503's decision I excepts: the smoke set and all 61 documents | Live | Rows 6 and 13 |
+| 15 | ✅ | No regression in the unit tests, on Windows and Linux | Unit test | `dotnet build --configuration Release`; `dotnet test --configuration Release --verbosity normal -m:1`; `docker build -f docker/Dockerfile.tests -t quotinator:tests .` and `docker run --rm quotinator:tests`: 0 warnings, 0 errors |
 | 16 | ❌ | T1: the application starts | Live | Step 13, the developer's own start |
 | 17 | ✅ | Splitting `notif/11` lost no check | Live | Step 5's table: each check is found in the document it names, and both fail against `aed54b2d` |
 | 18 | ❌ | The findings are in the closing comment | Live | `gh issue view 473 --comments` shows this table |
